@@ -1,5 +1,6 @@
 import { ActivityRow } from "@/components/activity/activity-row";
 import { PageHeader } from "@/components/page-header";
+import { ReportTabs } from "@/components/reports/report-tabs";
 import { PendingLink } from "@/components/pending-link";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import {
@@ -65,6 +66,7 @@ export default async function ActivityPage({
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
+        eyebrow="Reports"
         title="Activity"
         summary={
           <>
@@ -75,6 +77,8 @@ export default async function ActivityPage({
           </>
         }
       />
+
+      <ReportTabs view="activity" />
 
       <nav aria-label="Activity filters" className="flex flex-wrap gap-1">
         {ACTIVITY_FILTERS.map((option) => {

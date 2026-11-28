@@ -229,7 +229,7 @@ export default async function ReportsPage({
         }
       />
 
-      <ReportTabs kind={kind} />
+      <ReportTabs view={kind} />
 
       <ReportFilters kind={kind} filters={filters} />
 

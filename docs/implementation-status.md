@@ -24,6 +24,17 @@ Keep this file current. Do not report a task as complete until it has been verif
   (public, no deployment protection; serves `main` at `fca2d18`, with the hosted
   Supabase database seeded through `db:seed:hosted` and migrated through `0024` —
   25 tracked)
+- Navigation, 2026-11-29 (uncommitted, `feat/rail-ia`): the rail is seven
+  destinations, down from ten. Stocktake is a secondary action in the Inventory
+  header and Reorder one in the Purchase orders header; both keep their URLs, and
+  `app-nav.tsx` highlights the parent section through a new `also` list, so
+  `/stocktake` marks Inventory active and `/reorder` marks Purchase orders.
+  Activity keeps `/activity` but is now the sixth tab in the Reports row
+  (`REPORT_VIEWS` and `ReportTabs`, so the tab row stays put when a change is
+  followed into the log), and the rail marks Reports active on it; the
+  dashboard's Recent activity block already linked there. The phone's More sheet
+  drops from seven links to four. The unit test asserts the aliases and the
+  shorter sheet.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

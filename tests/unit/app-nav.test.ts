@@ -198,6 +198,51 @@ describe("the phone navigation", () => {
     expect(reports?.textContent).toContain("Current");
   });
 
+  it("marks a workflow's parent section while its own URL is open", async () => {
+    // Stocktake is a step inside Inventory and Reorder one inside Purchase
+    // orders: neither is a destination of its own, so the rail has to show the
+    // section the operator is actually working in.
+    await render("/stocktake");
+    expect(tabLinks().map((link) => link.getAttribute("aria-current"))).toEqual(
+      [null, null, "page"],
+    );
+    expect(moreButton().getAttribute("aria-current")).toBeNull();
+
+    await render("/reorder");
+    expect(tabLinks().map((link) => link.getAttribute("aria-current"))).toEqual(
+      [null, null, null],
+    );
+    expect(moreButton().getAttribute("aria-current")).toBe("true");
+
+    await openMore();
+    const sheet = dialog();
+    if (!sheet) throw new Error("No sheet rendered");
+    const orders = scatter<HTMLAnchorElement>(sheet, "a").find(
+      (link) => link.getAttribute("href") === "/purchase-orders",
+    );
+    expect(orders?.getAttribute("aria-current")).toBe("page");
+    expect(orders?.textContent).toContain("Current");
+  });
+
+  it("keeps the audit log inside Reports", async () => {
+    // Activity is a Reports tab now. Its URL is unchanged, so the rail has to
+    // show the section it belongs to rather than a destination of its own.
+    await render("/activity");
+    expect(tabLinks().map((link) => link.getAttribute("aria-current"))).toEqual(
+      [null, null, null],
+    );
+    expect(moreButton().getAttribute("aria-current")).toBe("true");
+
+    await openMore();
+    const sheet = dialog();
+    if (!sheet) throw new Error("No sheet rendered");
+    const reports = scatter<HTMLAnchorElement>(sheet, "a").find(
+      (link) => link.getAttribute("href") === "/reports",
+    );
+    expect(reports?.getAttribute("aria-current")).toBe("page");
+    expect(reports?.textContent).toContain("Current");
+  });
+
   it("opens the remaining screens in a modal sheet", async () => {
     await render("/products");
     await openMore();
@@ -212,15 +257,7 @@ describe("the phone navigation", () => {
       scatter<HTMLAnchorElement>(sheet, "a").map((link) =>
         link.getAttribute("href"),
       ),
-    ).toEqual([
-      "/stocktake",
-      "/suppliers",
-      "/purchase-orders",
-      "/reorder",
-      "/reports",
-      "/activity",
-      "/settings",
-    ]);
+    ).toEqual(["/suppliers", "/purchase-orders", "/reports", "/settings"]);
     expect(moreButton().getAttribute("aria-expanded")).toBe("true");
 
     // The page, the rail and the bar behind it are out of reach, and the page

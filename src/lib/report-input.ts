@@ -26,6 +26,19 @@ export const REPORT_LABELS: Record<ReportKind, string> = {
   valuation: "Valuation",
 };
 
+/**
+ * The Reports section's tabs. Activity is the sixth: it has no SQL report behind
+ * it and keeps its own URL, but it asks the same kind of question — a filtered
+ * read of the business's history — so it sits in this row instead of the rail.
+ */
+export const REPORT_VIEWS = [...REPORT_KINDS, "activity"] as const;
+export type ReportView = (typeof REPORT_VIEWS)[number];
+
+export const REPORT_VIEW_LABELS: Record<ReportView, string> = {
+  ...REPORT_LABELS,
+  activity: "Activity",
+};
+
 export const REPORT_NOTES: Record<ReportKind, string> = {
   stock: "Every active product with its position, cost and value at cost.",
   low: "Products at or below their reorder level, out of stock first.",

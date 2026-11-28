@@ -14,6 +14,14 @@ type Item = {
   short: string;
   /** The bottom bar's label: one word that fits a quarter of a phone. */
   tab: string;
+  /**
+   * Routes that belong to this section but keep their own URL — Stocktake under
+   * Inventory, Reorder under Purchase orders, Activity under Reports. The rail is
+   * a map of the work, not of every workflow: a count, a reorder suggestion and
+   * the audit log are steps inside a section, so they highlight it rather than
+   * adding a tenth destination.
+   */
+  also?: string[];
   icon: ReactNode;
 };
 
@@ -61,22 +69,10 @@ const ITEMS: Item[] = [
     label: "Inventory",
     short: "Inv",
     tab: "Stock",
+    also: ["/stocktake"],
     icon: (
       <svg {...iconProps}>
         <path d="M4 6h16M4 12h16M4 18h10" />
-      </svg>
-    ),
-  },
-  {
-    href: "/stocktake",
-    label: "Stocktake",
-    short: "Count",
-    tab: "Count",
-    icon: (
-      <svg {...iconProps}>
-        <rect x="5" y="4" width="14" height="17" rx="1.5" />
-        <path d="M9 3h6v3H9z" />
-        <path d="M9 13l2 2 4-4" />
       </svg>
     ),
   },
@@ -98,6 +94,7 @@ const ITEMS: Item[] = [
     label: "Purchase orders",
     short: "POs",
     tab: "Orders",
+    also: ["/reorder"],
     icon: (
       <svg {...iconProps}>
         <path d="M6 3h9l3 3v15H6z" />
@@ -106,38 +103,15 @@ const ITEMS: Item[] = [
     ),
   },
   {
-    href: "/reorder",
-    label: "Reorder",
-    short: "Ord",
-    tab: "Reorder",
-    icon: (
-      <svg {...iconProps}>
-        <path d="M20 7h-9M20 7l-3-3M20 7l-3 3" />
-        <path d="M4 17h9M4 17l3-3M4 17l3 3" />
-      </svg>
-    ),
-  },
-  {
     href: "/reports",
     label: "Reports",
     short: "Rep",
     tab: "Reports",
+    also: ["/activity"],
     icon: (
       <svg {...iconProps}>
         <path d="M4 20h16" />
         <path d="M7 20v-6M12 20V7M17 20v-9" />
-      </svg>
-    ),
-  },
-  {
-    href: "/activity",
-    label: "Activity",
-    short: "Act",
-    tab: "Activity",
-    icon: (
-      <svg {...iconProps}>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3.2 2" />
       </svg>
     ),
   },
@@ -159,6 +133,14 @@ function isActive(pathname: string, href: string): boolean {
   return href === "/"
     ? pathname === "/"
     : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** A section is active on its own routes and on the workflows it owns. */
+function isItemActive(pathname: string, item: Item): boolean {
+  return (
+    isActive(pathname, item.href) ||
+    (item.also ?? []).some((href) => isActive(pathname, href))
+  );
 }
 
 /**
@@ -213,7 +195,7 @@ export function AppNav() {
     moreButtonRef.current?.focus();
   }, [moreOpen]);
 
-  const moreActive = MORE.some((item) => isActive(pathname, item.href));
+  const moreActive = MORE.some((item) => isItemActive(pathname, item));
 
   return (
     <>
@@ -231,7 +213,7 @@ export function AppNav() {
         </Link>
         <nav aria-label="Primary" className="flex flex-1 flex-col gap-0.5 py-2">
           {ITEMS.map((item) => {
-            const active = isActive(pathname, item.href);
+            const active = isItemActive(pathname, item);
             return (
               <Link
                 key={item.href}
@@ -267,7 +249,7 @@ export function AppNav() {
           className="flex items-stretch gap-0.5 bg-rail px-1 pt-1 pb-[env(safe-area-inset-bottom)]"
         >
           {TABS.map((item) => {
-            const active = isActive(pathname, item.href);
+            const active = isItemActive(pathname, item);
             return (
               <Link
                 key={item.href}
@@ -355,7 +337,7 @@ export function AppNav() {
             className="flex flex-col px-3 pb-[calc(12px_+_env(safe-area-inset-bottom))]"
           >
             {MORE.map((item) => {
-              const active = isActive(pathname, item.href);
+              const active = isItemActive(pathname, item);
               return (
                 <Link
                   key={item.href}

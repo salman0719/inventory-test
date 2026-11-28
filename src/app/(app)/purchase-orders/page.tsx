@@ -2,7 +2,11 @@ import { PendingLink } from "@/components/pending-link";
 import { ResultsBusy } from "@/components/results-busy";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
-import { PageHeader, headerActionPrimary } from "@/components/page-header";
+import {
+  PageHeader,
+  headerActionPrimary,
+  headerActionSecondary,
+} from "@/components/page-header";
 import { PanelLink } from "@/components/panel-link";
 import { PurchaseOrderFilters } from "@/components/purchase-orders/purchase-order-filters";
 import { OrderPanelColumn } from "@/components/purchase-orders/order-panel-column";
@@ -101,19 +105,24 @@ export default async function PurchaseOrdersPage({
             </>
           }
           actions={
-            creating ? null : (
-              <PanelLink
-                href={hrefFor({
-                  new: "true",
-                  order: undefined,
-                  edit: undefined,
-                  saved: undefined,
-                })}
-                className={headerActionPrimary}
-              >
-                New order
-              </PanelLink>
-            )
+            <>
+              <PendingLink href="/reorder" className={headerActionSecondary}>
+                Reorder
+              </PendingLink>
+              {creating ? null : (
+                <PanelLink
+                  href={hrefFor({
+                    new: "true",
+                    order: undefined,
+                    edit: undefined,
+                    saved: undefined,
+                  })}
+                  className={headerActionPrimary}
+                >
+                  New order
+                </PanelLink>
+              )}
+            </>
           }
         />
 
