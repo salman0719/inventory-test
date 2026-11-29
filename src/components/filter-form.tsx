@@ -1,7 +1,7 @@
 "use client";
 
-import { PendingLink } from "@/components/pending-link";
 import { useRouter } from "next/navigation";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { useTransition, type ReactNode } from "react";
 import { LinkBusy, TransitionBusy, useResultsRegion } from "./results-busy";
 
@@ -54,23 +54,21 @@ export function FilterForm({
     >
       <TransitionBusy id="filters" pending={pending} />
       {children}
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="min-h-[36px] rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+        variant="primary"
+        pending={pending}
+        pendingLabel="Applying…"
       >
-        {pending ? "Applying…" : "Apply"}
-      </button>
+        Apply
+      </Button>
       {filtered ? (
-        <PendingLink
-          href={clearHref}
-          className="min-h-[36px] rounded border border-line bg-surface px-2.5 text-[12px] font-medium leading-[34px] hover:border-accent hover:text-accent"
-        >
+        <ButtonLink href={clearHref}>
           {/* Clear starts the same navigation Apply does, so the region has to hear
               about it too; otherwise only the bar moves and the rows stand still. */}
           <LinkBusy id="filters-clear" />
           Clear
-        </PendingLink>
+        </ButtonLink>
       ) : null}
       {inResultsRegion ? null : (
         <span role="status" className="sr-only">

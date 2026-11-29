@@ -16,6 +16,7 @@ import type {
   ScanWorkerRequest,
   ScanWorkerResponse,
 } from "@/lib/scan-worker-protocol";
+import { Button } from "@/components/ui/button";
 
 type ScanEnvironment = {
   support: ScannerSupport;
@@ -490,28 +491,25 @@ export function Scanner({
               </div>
               <div className="flex items-center gap-2">
                 {scanning ? (
-                  <button
-                    type="button"
-                    onClick={stopCamera}
-                    className="inline-flex min-h-[40px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                  >
+                  <Button type="button" size="lg" onClick={stopCamera}>
                     Stop camera
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
-                    onClick={() => void startCamera()}
+                    variant="primary"
+                    size="lg"
                     disabled={starting}
-                    className="inline-flex min-h-[40px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
-                  >
-                    {starting
-                      ? decoderLoading === "wasm"
+                    pending={starting}
+                    pendingLabel={
+                      decoderLoading === "wasm"
                         ? "Loading decoder…"
                         : "Starting camera…"
-                      : lowPower
-                        ? "Try camera anyway"
-                        : "Start camera"}
-                  </button>
+                    }
+                    onClick={() => void startCamera()}
+                  >
+                    {lowPower ? "Try camera anyway" : "Start camera"}
+                  </Button>
                 )}
                 <span aria-live="polite" className="text-[11px] text-ink-muted">
                   {scanning
@@ -568,12 +566,9 @@ export function Scanner({
                 className="min-h-[40px] min-w-0 flex-1 rounded border border-line bg-surface px-2.5 font-mono text-[13px] outline-none focus:border-accent"
                 placeholder="e.g. 9300675024235"
               />
-              <button
-                type="submit"
-                className="inline-flex min-h-[40px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-              >
+              <Button type="submit" size="lg">
                 Open
-              </button>
+              </Button>
             </div>
             <p className="text-[10.5px] text-ink-faint">
               A USB barcode scanner works here too: it types the code and

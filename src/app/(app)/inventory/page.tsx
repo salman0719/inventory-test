@@ -3,7 +3,8 @@ import { InventoryFilters } from "@/components/inventory/inventory-filters";
 import { InventoryPanelColumn } from "@/components/inventory/inventory-panel-column";
 import { InventoryTable } from "@/components/inventory/inventory-table";
 import { NoBusinessNotice } from "@/components/no-business-notice";
-import { PageHeader, headerActionSecondary } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { Pagination } from "@/components/pagination";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
 import { ResultsBusy } from "@/components/results-busy";
@@ -126,9 +127,9 @@ export default async function InventoryPage({
             </>
           }
           actions={
-            <PendingLink href="/stocktake" className={headerActionSecondary}>
+            <ButtonLink href="/stocktake" variant="secondary">
               Stocktake
-            </PendingLink>
+            </ButtonLink>
           }
         />
 

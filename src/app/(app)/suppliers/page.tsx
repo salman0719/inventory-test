@@ -2,11 +2,8 @@ import { PendingLink } from "@/components/pending-link";
 import { ResultsBusy } from "@/components/results-busy";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
-import {
-  PageHeader,
-  headerActionPrimary,
-  headerActionSecondary,
-} from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { PanelLink } from "@/components/panel-link";
 import { SupplierFilters } from "@/components/suppliers/supplier-filters";
 import { SupplierPanelColumn } from "@/components/suppliers/supplier-panel-column";
@@ -86,23 +83,21 @@ export default async function SuppliersPage({
           }
           actions={
             <>
-              <PendingLink
-                href="/import?kind=suppliers"
-                className={headerActionSecondary}
-              >
+              <ButtonLink href="/import?kind=suppliers" variant="secondary">
                 Import
-              </PendingLink>
+              </ButtonLink>
               {creating ? null : (
-                <PanelLink
+                <ButtonLink
+                  panel
                   href={hrefFor({
                     new: "true",
                     supplier: undefined,
                     edit: undefined,
                   })}
-                  className={headerActionPrimary}
+                  variant="primary"
                 >
                   New supplier
-                </PanelLink>
+                </ButtonLink>
               )}
             </>
           }

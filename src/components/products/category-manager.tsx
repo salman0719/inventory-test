@@ -8,13 +8,8 @@ import {
   type CategoryRenameState,
 } from "@/app/(app)/products/actions";
 import type { CategoryOption } from "@/lib/products";
+import { Button } from "@/components/ui/button";
 import { CategoryForm } from "./category-form";
-
-const ROW_BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent disabled:opacity-60";
-
-const DELETE_BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium text-danger hover:border-danger hover:text-danger disabled:opacity-60";
 
 export function CategoryManager({
   categories,
@@ -91,20 +86,17 @@ function CategoryRow({
                 className="h-9 w-full min-w-0 rounded border border-line bg-surface px-2 text-[13px]"
               />
             </label>
-            <button
+            <Button
               type="submit"
-              disabled={renamePending}
-              className="inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+              variant="primary"
+              pending={renamePending}
+              pendingLabel="Saving…"
             >
-              {renamePending ? "Saving…" : "Save"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className={ROW_BUTTON}
-            >
+              Save
+            </Button>
+            <Button type="button" onClick={() => setEditing(false)}>
               Cancel
-            </button>
+            </Button>
           </form>
         ) : (
           <>
@@ -117,14 +109,13 @@ function CategoryRow({
             </span>
             {canEdit ? (
               <>
-                <button
+                <Button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className={ROW_BUTTON}
                   aria-label={`Rename ${category.name}`}
                 >
                   Rename
-                </button>
+                </Button>
                 <form
                   action={deleteAction}
                   onSubmit={(event) => {
@@ -140,14 +131,15 @@ function CategoryRow({
                   }}
                 >
                   <input type="hidden" name="id" value={category.id} />
-                  <button
+                  <Button
                     type="submit"
-                    disabled={deletePending}
-                    className={DELETE_BUTTON}
+                    variant="danger"
+                    pending={deletePending}
+                    pendingLabel="Deleting…"
                     aria-label={`Delete ${category.name}`}
                   >
-                    {deletePending ? "Deleting…" : "Delete"}
-                  </button>
+                    Delete
+                  </Button>
                 </form>
               </>
             ) : null}

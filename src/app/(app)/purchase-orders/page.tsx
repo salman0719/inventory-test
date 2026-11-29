@@ -1,13 +1,8 @@
-import { PendingLink } from "@/components/pending-link";
 import { ResultsBusy } from "@/components/results-busy";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
-import {
-  PageHeader,
-  headerActionPrimary,
-  headerActionSecondary,
-} from "@/components/page-header";
-import { PanelLink } from "@/components/panel-link";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { PurchaseOrderFilters } from "@/components/purchase-orders/purchase-order-filters";
 import { OrderPanelColumn } from "@/components/purchase-orders/order-panel-column";
 import { PurchaseOrderTable } from "@/components/purchase-orders/purchase-order-table";
@@ -16,9 +11,6 @@ import { formatMoney } from "@/lib/product-input";
 import { parseOrderFilter } from "@/lib/purchase-order-input";
 import { getPurchaseOrdersPage } from "@/lib/purchase-orders";
 import { getSessionUser } from "@/lib/session";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -106,21 +98,22 @@ export default async function PurchaseOrdersPage({
           }
           actions={
             <>
-              <PendingLink href="/reorder" className={headerActionSecondary}>
+              <ButtonLink href="/reorder" variant="secondary">
                 Reorder
-              </PendingLink>
+              </ButtonLink>
               {creating ? null : (
-                <PanelLink
+                <ButtonLink
+                  panel
                   href={hrefFor({
                     new: "true",
                     order: undefined,
                     edit: undefined,
                     saved: undefined,
                   })}
-                  className={headerActionPrimary}
+                  variant="primary"
                 >
                   New order
-                </PanelLink>
+                </ButtonLink>
               )}
             </>
           }
@@ -153,19 +146,17 @@ export default async function PurchaseOrdersPage({
                       : "Create an order for one supplier, then receive it in full or in parts as deliveries arrive."}
                   </p>
                   {filtered ? (
-                    <PendingLink
-                      href="/purchase-orders"
-                      className={`${BUTTON} mt-4`}
-                    >
+                    <ButtonLink href="/purchase-orders" className="mt-4">
                       Clear filters
-                    </PendingLink>
+                    </ButtonLink>
                   ) : (
-                    <PanelLink
+                    <ButtonLink
+                      panel
                       href={hrefFor({ new: "true" })}
-                      className={`${BUTTON} mt-4`}
+                      className="mt-4"
                     >
                       New order
-                    </PanelLink>
+                    </ButtonLink>
                   )}
                 </div>
               )}

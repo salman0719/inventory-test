@@ -3,16 +3,13 @@
 import { PendingLink } from "@/components/pending-link";
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
-import { PanelLink } from "@/components/panel-link";
 import { setArchived } from "@/app/(app)/suppliers/actions";
 import { ArchiveForm } from "@/components/archive-form";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { EMPTY_SUPPLIER } from "@/lib/supplier-defaults";
 import { formatQuantity } from "@/lib/product-input";
 import type { SuppliedProduct, SupplierSummary } from "@/lib/suppliers";
 import { SupplierForm } from "./supplier-form";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 /**
  * Supplier detail. On a phone the frame pins the name and Close at the top and
@@ -40,9 +37,9 @@ export function SupplierPanel({
   const actions =
     mode === "detail" && supplier ? (
       <>
-        <PanelLink href={editHref ?? closeHref} className={BUTTON}>
+        <ButtonLink panel href={editHref ?? closeHref}>
           Edit
-        </PanelLink>
+        </ButtonLink>
         <ArchiveForm action={setArchived}>
           <input type="hidden" name="id" value={supplier.id} />
           <input
@@ -50,9 +47,9 @@ export function SupplierPanel({
             name="archived"
             value={supplier.isArchived ? "false" : "true"}
           />
-          <button type="submit" className={BUTTON}>
+          <Button type="submit">
             {supplier.isArchived ? "Restore" : "Archive"}
-          </button>
+          </Button>
         </ArchiveForm>
       </>
     ) : undefined;
@@ -65,13 +62,14 @@ export function SupplierPanel({
           <h2 className="min-w-0 truncate text-[13px] font-semibold">
             {title}
           </h2>
-          <PanelLink
+          <ButtonLink
+            panel
             href={closeHref}
             aria-label="Close supplier panel"
-            className={`${BUTTON} ml-auto shrink-0`}
+            className="ml-auto shrink-0"
           >
             Close
-          </PanelLink>
+          </ButtonLink>
         </>
       }
       footer={actions}

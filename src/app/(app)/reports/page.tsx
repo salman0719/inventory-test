@@ -1,5 +1,6 @@
 import { PendingLink } from "@/components/pending-link";
-import { PageHeader, headerActionSecondary } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { buttonClass } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { Pagination } from "@/components/pagination";
@@ -221,7 +222,7 @@ export default async function ReportsPage({
           canViewValues ? (
             <a
               href={reportExportHref(kind, { ...filters, page: 1 })}
-              className={headerActionSecondary}
+              className={buttonClass({ variant: "secondary" })}
             >
               Export CSV
             </a>

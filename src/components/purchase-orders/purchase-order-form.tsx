@@ -5,7 +5,7 @@ import {
   saveOrder,
   type OrderFormState,
 } from "@/app/(app)/purchase-orders/actions";
-import { PanelLink } from "@/components/panel-link";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { suggestedDeliveryDate } from "@/lib/purchase-order-input";
 
 /**
@@ -259,8 +259,10 @@ export function PurchaseOrderForm({
           );
         })}
 
-        <button
+        <Button
           type="button"
+          size="sm"
+          className="mt-0.5 self-start"
           onClick={() =>
             setRows((current) => [
               ...current,
@@ -268,10 +270,9 @@ export function PurchaseOrderForm({
             ])
           }
           disabled={supplierId === ""}
-          className="mt-0.5 inline-flex min-h-[32px] items-center self-start rounded border border-line px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent disabled:opacity-50"
         >
           Add line
-        </button>
+        </Button>
       </div>
 
       <label className="flex flex-col gap-1">
@@ -296,24 +297,19 @@ export function PurchaseOrderForm({
       ) : null}
 
       <div className="mt-0.5 flex items-center gap-2">
-        <button
+        <Button
           type="submit"
-          disabled={pending || supplierId === ""}
-          className="inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+          variant="primary"
+          disabled={supplierId === ""}
+          pending={pending}
+          pendingLabel="Saving…"
         >
-          {pending
-            ? "Saving…"
-            : mode === "create"
-              ? "Save draft"
-              : "Save changes"}
-        </button>
+          {mode === "create" ? "Save draft" : "Save changes"}
+        </Button>
         {/* Closes the panel the same way its Close button does: no page render. */}
-        <PanelLink
-          href={cancelHref}
-          className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
-        >
+        <ButtonLink panel href={cancelHref}>
           Cancel
-        </PanelLink>
+        </ButtonLink>
       </div>
     </form>
   );

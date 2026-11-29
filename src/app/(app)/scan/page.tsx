@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { NoBusinessNotice } from "@/components/no-business-notice";
-import { PageHeader, headerActionSecondary } from "@/components/page-header";
-import { PendingLink } from "@/components/pending-link";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { Scanner } from "@/components/scan/scanner";
 import { getActiveBusiness } from "@/lib/businesses";
 import { resolveScan } from "@/lib/scan";
@@ -47,9 +47,9 @@ export default async function ScanPage({
         title="Scan"
         summary="Find a product by its barcode, SKU or QR label."
         actions={
-          <PendingLink href="/products" className={headerActionSecondary}>
+          <ButtonLink href="/products" variant="secondary">
             Products
-          </PendingLink>
+          </ButtonLink>
         }
       />
 

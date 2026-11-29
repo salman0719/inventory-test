@@ -48,6 +48,8 @@ vi.mock("next/link", () => ({
       { href: props.href, className: props.className },
       props.children as never,
     ),
+  // The panel's links carry the pending cue, which asks its enclosing link.
+  useLinkStatus: () => ({ pending: false }),
 }));
 
 const { ProductPanel } = await import("@/components/products/product-panel");

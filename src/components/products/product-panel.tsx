@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { setArchived, useLastPaidCost } from "@/app/(app)/products/actions";
 import { ArchiveForm } from "@/components/archive-form";
 import { PanelFrame } from "@/components/panel-frame";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { EMPTY_PRODUCT } from "@/lib/product-defaults";
 import { formatMoney, formatQuantity, stockStatus } from "@/lib/product-input";
 import type {
@@ -13,13 +14,9 @@ import type {
   ProductSummary,
   SupplierOption,
 } from "@/lib/products";
-import { PanelLink } from "../panel-link";
 import { ProductForm } from "./product-form";
 import { ProductSuppliers } from "./product-suppliers";
 import { StatusLabel } from "./status-label";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 function formatDay(iso: string): string {
   const date = new Date(iso);
@@ -67,9 +64,9 @@ export function ProductPanel({
   const actions =
     mode === "detail" && product && canViewValues ? (
       <>
-        <PanelLink href={editHref ?? closeHref} className={BUTTON}>
+        <ButtonLink panel href={editHref ?? closeHref}>
           Edit
-        </PanelLink>
+        </ButtonLink>
         <ArchiveForm action={setArchived}>
           <input type="hidden" name="id" value={product.id} />
           <input
@@ -77,9 +74,9 @@ export function ProductPanel({
             name="archived"
             value={product.isArchived ? "false" : "true"}
           />
-          <button type="submit" className={BUTTON}>
+          <Button type="submit">
             {product.isArchived ? "Restore" : "Archive"}
-          </button>
+          </Button>
         </ArchiveForm>
       </>
     ) : undefined;
@@ -97,13 +94,14 @@ export function ProductPanel({
               </p>
             ) : null}
           </div>
-          <PanelLink
+          <ButtonLink
+            panel
             href={closeHref}
             aria-label="Close product panel"
-            className={`${BUTTON} ml-auto shrink-0`}
+            className="ml-auto shrink-0"
           >
             Close
-          </PanelLink>
+          </ButtonLink>
         </>
       }
       footer={actions}
@@ -212,9 +210,9 @@ function ProductBody({
       </dl>
 
       <div className="px-3 pb-3">
-        <a href={`/products/labels?product=${product.id}`} className={BUTTON}>
+        <ButtonLink href={`/products/labels?product=${product.id}`}>
           Print label
-        </a>
+        </ButtonLink>
       </div>
 
       <ProductSuppliers
@@ -254,9 +252,7 @@ function ProductBody({
                   {/* Only the product is posted: the action re-reads the latest
                       price, so the amount cannot be forged. */}
                   <input type="hidden" name="productId" value={product.id} />
-                  <button type="submit" className={BUTTON}>
-                    Use as cost
-                  </button>
+                  <Button type="submit">Use as cost</Button>
                 </form>
               )}
               {price.entries.length > 1 ? (

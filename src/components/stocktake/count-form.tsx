@@ -6,6 +6,7 @@ import {
   type StocktakeFormState,
 } from "@/app/(app)/stocktake/actions";
 import { formatQuantity } from "@/lib/product-input";
+import { Button } from "@/components/ui/button";
 
 const TH =
   "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
@@ -154,20 +155,21 @@ export function CountForm({
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="submit"
           name="intent"
           value="save"
-          disabled={pending}
-          className="inline-flex min-h-[36px] items-center justify-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent disabled:opacity-60"
+          pending={pending}
+          pendingLabel="Saving…"
         >
-          {pending ? "Saving…" : "Save counts"}
-        </button>
-        <button
+          Save counts
+        </Button>
+        <Button
           type="submit"
           name="intent"
           value="complete"
-          disabled={pending}
+          variant="primary"
+          pending={pending}
           onClick={(event) => {
             if (
               !window.confirm(
@@ -177,10 +179,9 @@ export function CountForm({
               event.preventDefault();
             }
           }}
-          className="inline-flex min-h-[36px] items-center justify-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
         >
           Complete stocktake
-        </button>
+        </Button>
       </div>
     </form>
   );

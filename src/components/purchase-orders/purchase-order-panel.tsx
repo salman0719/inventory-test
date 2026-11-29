@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
-import { PanelLink } from "@/components/panel-link";
+import { ButtonLink } from "@/components/ui/button";
 import { formatMoney, formatQuantity } from "@/lib/product-input";
 import { canReceive, outstandingQuantity } from "@/lib/purchase-order-input";
 import type { PurchaseOrderDetail } from "@/lib/purchase-orders";
@@ -10,9 +10,6 @@ import { CloseShortForm } from "./close-short-form";
 import { OrderActions } from "./order-actions";
 import { OrderStatusLabel } from "./order-status-label";
 import { ReceiveForm, type ReceivableLine } from "./receive-form";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 /** What just happened, in the operator's words rather than the status code. */
 const SAVED_MESSAGES: Record<string, string> = {
@@ -96,13 +93,14 @@ export function PurchaseOrderPanel({
               {order.supplierName}
             </p>
           </div>
-          <PanelLink
+          <ButtonLink
+            panel
             href={closeHref}
             aria-label="Close order panel"
-            className={`${BUTTON} ml-auto shrink-0`}
+            className="ml-auto shrink-0"
           >
             Close
-          </PanelLink>
+          </ButtonLink>
         </>
       }
     >
@@ -159,9 +157,9 @@ export function PurchaseOrderPanel({
 
       {order.status === "draft" && canViewValues ? (
         <div className="flex items-center gap-2 border-t border-line px-3 py-2">
-          <PanelLink href={editHref} className={BUTTON}>
+          <ButtonLink panel href={editHref}>
             Edit draft
-          </PanelLink>
+          </ButtonLink>
           <span className="text-[11px] text-ink-muted">
             A draft is not visible to the supplier yet.
           </span>

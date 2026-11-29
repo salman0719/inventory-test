@@ -5,7 +5,7 @@ import {
   saveProduct,
   type ProductFormState,
 } from "@/app/(app)/products/actions";
-import { PanelLink } from "@/components/panel-link";
+import { Button, ButtonLink } from "@/components/ui/button";
 import type { ProductDefaults } from "@/lib/product-defaults";
 import type {
   CategoryOption,
@@ -284,20 +284,18 @@ export function ProductForm({
       ) : null}
 
       <div className="mt-1 flex items-center gap-2">
-        <button
+        <Button
           type="submit"
-          disabled={pending}
-          className="inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+          variant="primary"
+          pending={pending}
+          pendingLabel="Saving…"
         >
-          {pending ? "Saving…" : "Save product"}
-        </button>
+          Save product
+        </Button>
         {/* Closes the panel the same way its Close button does: no page render. */}
-        <PanelLink
-          href={cancelHref}
-          className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
-        >
+        <ButtonLink panel href={cancelHref}>
           Cancel
-        </PanelLink>
+        </ButtonLink>
       </div>
     </form>
   );

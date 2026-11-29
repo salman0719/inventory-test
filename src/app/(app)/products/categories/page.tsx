@@ -1,6 +1,6 @@
 import { NoBusinessNotice } from "@/components/no-business-notice";
-import { PageHeader, headerActionSecondary } from "@/components/page-header";
-import { PendingLink } from "@/components/pending-link";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { CategoryManager } from "@/components/products/category-manager";
 import { getActiveBusiness } from "@/lib/businesses";
 import { listCategories } from "@/lib/products";
@@ -32,9 +32,9 @@ export default async function CategoriesPage() {
           </>
         }
         actions={
-          <PendingLink href="/products" className={headerActionSecondary}>
+          <ButtonLink href="/products" variant="secondary">
             Back to products
-          </PendingLink>
+          </ButtonLink>
         }
       />
 

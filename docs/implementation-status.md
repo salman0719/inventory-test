@@ -24,7 +24,7 @@ Keep this file current. Do not report a task as complete until it has been verif
   (public, no deployment protection; serves `main` at `fca2d18`, with the hosted
   Supabase database seeded through `db:seed:hosted` and migrated through `0024` —
   25 tracked)
-- Navigation, 2026-11-29 (uncommitted, `feat/rail-ia`): the rail is seven
+- Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and
   `app-nav.tsx` highlights the parent section through a new `also` list, so
@@ -35,6 +35,22 @@ Keep this file current. Do not report a task as complete until it has been verif
   dashboard's Recent activity block already linked there. The phone's More sheet
   drops from seven links to four. The unit test asserts the aliases and the
   shorter sheet.
+- Component inventory, 2026-11-29: the audit's F1
+  now has a Button primitive at `src/components/ui/button.tsx` — `Button`,
+  `ButtonLink` (a route link with the pending cue, or a panel link) and
+  `buttonClass` for anchors that are not links to this app, with
+  `primary | secondary | ghost | danger` and `sm | md | lg`, plus a pending label
+  that swaps "Save" for "Saving…". `md` (36 px) is the admin chrome; `lg`
+  (40 px) is for a one-handed surface that sits beside 40 px fields, which is the
+  scan screen. Migrated: every header action, the product, supplier, order and
+  stock panels, the product, supplier, category, movement, stocktake, receiving
+  and purchase-order forms, the filter bar, the category manager, Settings, both
+  CSV import workbenches and the scanner. That removed the seven copy-pasted
+  `BUTTON` constants, the workbenches' `PRIMARY`/`SECONDARY` and the header's own
+  action classes; the hidden file input's `label` uses `buttonClass` so a file
+  picker looks like the primary button beside it. Not migrated yet: the admin
+  screens, auth, the navigation, and icon-only buttons, which keep their bespoke
+  geometry.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   closeShortOrder,
   type OrderActionState,
@@ -47,13 +48,14 @@ export function CloseShortForm({ orderId }: { orderId: string }) {
           {state.error}
         </p>
       ) : null}
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="inline-flex min-h-[36px] items-center justify-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-danger hover:text-danger disabled:opacity-60"
+        variant="danger"
+        pending={pending}
+        pendingLabel="Closing…"
       >
-        {pending ? "Closing…" : "Close balance short"}
-      </button>
+        Close balance short
+      </Button>
     </form>
   );
 }

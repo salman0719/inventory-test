@@ -1,9 +1,8 @@
 "use client";
 
-import { PendingLink } from "@/components/pending-link";
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
-import { PanelLink } from "@/components/panel-link";
+import { ButtonLink } from "@/components/ui/button";
 import { formatMoney, formatQuantity, stockStatus } from "@/lib/product-input";
 import { StatusLabel } from "@/components/products/status-label";
 import {
@@ -12,9 +11,6 @@ import {
 } from "@/lib/stock-input";
 import type { InventoryItem, StockMovement } from "@/lib/stock";
 import { MovementForm } from "./movement-form";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 function formatMoment(iso: string): string {
   const date = new Date(iso);
@@ -60,19 +56,20 @@ export function InventoryPanel({
             <h2 className="truncate text-[13px] font-semibold">{item.name}</h2>
             <p className="font-mono text-[10.5px] text-ink-faint">{item.sku}</p>
           </div>
-          <PanelLink
+          <ButtonLink
+            panel
             href={closeHref}
             aria-label="Close stock panel"
-            className={`${BUTTON} ml-auto shrink-0`}
+            className="ml-auto shrink-0"
           >
             Close
-          </PanelLink>
+          </ButtonLink>
         </>
       }
       footer={
-        <PendingLink href={`/products?product=${item.id}`} className={BUTTON}>
+        <ButtonLink href={`/products?product=${item.id}`}>
           Open in catalogue
-        </PendingLink>
+        </ButtonLink>
       }
     >
       {saved ? (

@@ -2,14 +2,11 @@
 
 import { hrefWithPanel, usePanels } from "@/components/panel-host";
 import { PanelLoader, PanelNotice } from "@/components/panel-loader";
-import { PanelLink } from "@/components/panel-link";
+import { ButtonLink } from "@/components/ui/button";
 import type { OrderPanelPayload } from "@/lib/order-panel";
 import { DetailPanel } from "../detail-panel";
 import { PurchaseOrderForm } from "./purchase-order-form";
 import { PurchaseOrderPanel } from "./purchase-order-panel";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 /**
  * The order panel's column, on the shared loader: draft editor or received/ordered
@@ -59,13 +56,14 @@ export function OrderPanelColumn() {
                       ? `Edit ${data.detail.order.orderNumber}`
                       : "New purchase order"}
                   </h2>
-                  <PanelLink
+                  <ButtonLink
+                    panel
                     href={closeHref}
                     aria-label="Close order panel"
-                    className={`${BUTTON} ml-auto shrink-0`}
+                    className="ml-auto shrink-0"
                   >
                     Close
-                  </PanelLink>
+                  </ButtonLink>
                 </header>
                 <div className="px-3 py-3">
                   <PurchaseOrderForm

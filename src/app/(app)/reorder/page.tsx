@@ -1,13 +1,11 @@
 import { NoBusinessNotice } from "@/components/no-business-notice";
-import { PageHeader, headerActionSecondary } from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { PendingLink } from "@/components/pending-link";
 import { ReorderGroup } from "@/components/reorder/reorder-group";
 import { getActiveBusiness } from "@/lib/businesses";
 import { getReorderPage } from "@/lib/reorder";
 import { getSessionUser } from "@/lib/session";
-
-const BUTTON =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 /**
  * Reorder: what to buy, supplier by supplier.
@@ -39,9 +37,9 @@ export default async function ReorderPage() {
           </>
         }
         actions={
-          <PendingLink href="/products" className={headerActionSecondary}>
+          <ButtonLink href="/products" variant="secondary">
             Edit target stock
-          </PendingLink>
+          </ButtonLink>
         }
       />
 
@@ -72,9 +70,9 @@ export default async function ReorderPage() {
             stock. Lower a target or record stock leaving to see a suggestion
             here.
           </p>
-          <PendingLink href="/products" className={`${BUTTON} mt-4`}>
+          <ButtonLink href="/products" className="mt-4">
             Open products
-          </PendingLink>
+          </ButtonLink>
         </div>
       ) : (
         <div className="flex flex-col gap-3">

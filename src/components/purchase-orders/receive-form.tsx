@@ -6,6 +6,7 @@ import {
   type OrderActionState,
 } from "@/app/(app)/purchase-orders/actions";
 import { formatQuantity } from "@/lib/product-input";
+import { Button } from "@/components/ui/button";
 
 export type ReceivableLine = {
   id: string;
@@ -96,13 +97,15 @@ export function ReceiveForm({
         </p>
       ) : null}
 
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="mt-0.5 inline-flex min-h-[36px] items-center justify-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+        variant="primary"
+        className="mt-0.5"
+        pending={pending}
+        pendingLabel="Recording delivery…"
       >
-        {pending ? "Recording delivery…" : "Receive delivery"}
-      </button>
+        Receive delivery
+      </Button>
     </form>
   );
 }

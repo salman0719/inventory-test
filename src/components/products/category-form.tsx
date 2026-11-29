@@ -5,6 +5,7 @@ import {
   addCategory,
   type CategoryFormState,
 } from "@/app/(app)/products/actions";
+import { Button } from "@/components/ui/button";
 
 export function CategoryForm() {
   const [state, formAction, pending] = useActionState<
@@ -26,13 +27,15 @@ export function CategoryForm() {
           className="h-9 w-[190px] rounded border border-line bg-surface px-2.5 text-[13px]"
         />
       </label>
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="mt-[18px] inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+        variant="primary"
+        pending={pending}
+        pendingLabel="Adding…"
+        className="mt-[18px]"
       >
-        {pending ? "Adding…" : "Add"}
-      </button>
+        Add
+      </Button>
 
       {state.error ? (
         <p role="alert" className="w-full text-[12px] text-danger">

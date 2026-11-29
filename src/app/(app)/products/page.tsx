@@ -2,11 +2,8 @@ import { PendingLink } from "@/components/pending-link";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { Pagination } from "@/components/pagination";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
-import {
-  PageHeader,
-  headerActionPrimary,
-  headerActionSecondary,
-} from "@/components/page-header";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { PanelLink } from "@/components/panel-link";
 import { ProductFilters } from "@/components/products/product-filters";
 import { ProductPanelColumn } from "@/components/products/product-panel-column";
@@ -139,35 +136,30 @@ export default async function ProductsPage({
           }
           actions={
             <>
-              <PendingLink href="/scan" className={headerActionSecondary}>
+              <ButtonLink href="/scan" variant="secondary">
                 Scan
-              </PendingLink>
-              <PendingLink
-                href={labelsHref()}
-                className={headerActionSecondary}
-              >
+              </ButtonLink>
+              <ButtonLink href={labelsHref()} variant="secondary">
                 Print labels
-              </PendingLink>
-              <PendingLink href="/import" className={headerActionSecondary}>
+              </ButtonLink>
+              <ButtonLink href="/import" variant="secondary">
                 Import
-              </PendingLink>
-              <PendingLink
-                href="/products/categories"
-                className={headerActionSecondary}
-              >
+              </ButtonLink>
+              <ButtonLink href="/products/categories" variant="secondary">
                 Categories
-              </PendingLink>
+              </ButtonLink>
               {creating ? null : (
-                <PanelLink
+                <ButtonLink
+                  panel
                   href={hrefFor({
                     new: "true",
                     product: undefined,
                     edit: undefined,
                   })}
-                  className={headerActionPrimary}
+                  variant="primary"
                 >
                   New product
-                </PanelLink>
+                </ButtonLink>
               )}
             </>
           }

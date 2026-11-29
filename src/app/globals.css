@@ -165,13 +165,16 @@ tbody[data-skeleton] {
     min-height: 44px;
   }
 
-  label:has(> input[type="checkbox"]) {
+  label:has(> input[type="checkbox"]),
+  /* A file picker is the primary action, not body text: its label is the tap target. */
+  label:has(> input[type="file"]) {
     min-height: 44px;
   }
 
   a[class*="min-h-[32px]"],
   a[class*="min-h-[36px]"],
-  a[class*="min-h-[38px]"] {
+  a[class*="min-h-[38px]"],
+  a[class*="min-h-[40px]"] {
     min-height: 44px;
   }
 

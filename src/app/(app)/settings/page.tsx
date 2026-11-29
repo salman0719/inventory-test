@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { NoBusinessNotice } from "@/components/no-business-notice";
+import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { getActiveBusiness } from "@/lib/businesses";
 import { getSessionUser } from "@/lib/session";
@@ -62,18 +62,10 @@ export default async function SettingsPage() {
           </p>
         </header>
         <div className="flex flex-wrap items-center gap-2 px-3 py-3">
-          <Link
-            href="/import"
-            className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-          >
-            Import products
-          </Link>
-          <Link
-            href="/import?kind=suppliers"
-            className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-          >
+          <ButtonLink href="/import">Import products</ButtonLink>
+          <ButtonLink href="/import?kind=suppliers">
             Import suppliers
-          </Link>
+          </ButtonLink>
           <span className="text-[11px] text-ink-muted">
             Supplier export and the round-trip follow in the next slice.
           </span>

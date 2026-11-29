@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   recordMovement,
   type MovementFormState,
@@ -134,13 +135,15 @@ export function MovementForm({
         </p>
       ) : null}
 
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="mt-0.5 inline-flex min-h-[36px] items-center justify-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+        variant="primary"
+        className="mt-0.5"
+        pending={pending}
+        pendingLabel="Recording…"
       >
-        {pending ? "Recording…" : "Record movement"}
-      </button>
+        Record movement
+      </Button>
     </form>
   );
 }

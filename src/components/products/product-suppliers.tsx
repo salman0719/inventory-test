@@ -8,12 +8,11 @@ import {
   type SupplierLinkFormState,
 } from "@/app/(app)/products/actions";
 import type { ProductSupplierLink, SupplierOption } from "@/lib/products";
+import { Button } from "@/components/ui/button";
 
 const INPUT =
   "h-8 w-full rounded border border-line bg-surface px-2 text-[12px]";
 const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
-const BUTTON =
-  "inline-flex min-h-[30px] items-center rounded border border-line bg-surface px-2 text-[11.5px] font-medium hover:border-accent hover:text-accent disabled:opacity-50";
 
 function leadTimeLabel(days: number | null): string {
   if (days === null) return "no lead time";
@@ -132,9 +131,14 @@ export function ProductSuppliers({
                     className={INPUT}
                   />
                 </label>
-                <button type="submit" disabled={adding} className={BUTTON}>
-                  {adding ? "Adding…" : "Add supplier"}
-                </button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  pending={adding}
+                  pendingLabel="Adding…"
+                >
+                  Add supplier
+                </Button>
               </div>
             </>
           )}
@@ -164,9 +168,9 @@ function DefaultLinkForm({
     <form action={action} className="flex items-center gap-1.5">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="linkId" value={linkId} />
-      <button type="submit" disabled={pending} className={BUTTON}>
-        {pending ? "Saving…" : "Make default"}
-      </button>
+      <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
+        Make default
+      </Button>
       {state?.error ? (
         <span role="alert" className="text-[11px] text-danger">
           {state.error}
@@ -191,13 +195,15 @@ function RemoveLinkForm({
     <form action={action} className="flex items-center gap-1.5">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="linkId" value={linkId} />
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className={`${BUTTON} hover:border-danger hover:text-danger`}
+        size="sm"
+        variant="danger"
+        pending={pending}
+        pendingLabel="Removing…"
       >
-        {pending ? "Removing…" : "Remove"}
-      </button>
+        Remove
+      </Button>
       {state?.error ? (
         <span role="alert" className="text-[11px] text-danger">
           {state.error}

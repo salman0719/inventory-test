@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
 import {
@@ -24,15 +23,12 @@ import {
   type ImportOptions,
 } from "@/lib/import-input";
 import { formatMoney } from "@/lib/product-input";
+import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { ImportHistory } from "./import-history";
 import { readCsvFile } from "./read-csv-file";
 
 const INPUT = "h-9 rounded border border-line bg-surface px-2 text-[13px]";
 const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
-const SECONDARY =
-  "inline-flex min-h-[36px] items-center justify-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50";
-const PRIMARY =
-  "inline-flex min-h-[36px] items-center justify-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-faint";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -301,7 +297,12 @@ export function ImportWorkbench({
                 </p>
               </header>
               <div className="flex flex-col gap-2 px-3 py-3">
-                <label className={`${PRIMARY} w-fit cursor-pointer`}>
+                <label
+                  className={buttonClass({
+                    variant: "primary",
+                    className: "w-fit cursor-pointer",
+                  })}
+                >
                   Choose a file
                   <input
                     ref={fileRef}
@@ -330,13 +331,13 @@ export function ImportWorkbench({
                 </p>
               </header>
               <div className="flex flex-col gap-2 px-3 py-3">
-                <button
+                <Button
                   type="button"
+                  className="w-fit"
                   onClick={downloadTemplate}
-                  className={`${SECONDARY} w-fit`}
                 >
                   Download template
-                </button>
+                </Button>
                 <p className="text-[11px] text-ink-muted">
                   Required columns: Product name and SKU. Unit, cost and reorder
                   level have defaults.
@@ -360,13 +361,9 @@ export function ImportWorkbench({
                 {headers.length === 1 ? "" : "s"}
               </p>
             </div>
-            <button
-              type="button"
-              className={`${SECONDARY} ml-auto`}
-              onClick={anotherFile}
-            >
+            <Button type="button" className="ml-auto" onClick={anotherFile}>
               Choose another file
-            </button>
+            </Button>
           </header>
 
           <div className="flex flex-wrap items-end gap-3 border-b border-line px-3 py-2.5">
@@ -559,17 +556,19 @@ export function ImportWorkbench({
                 : "Map Product name and SKU to continue."}
             </p>
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" className={SECONDARY} onClick={anotherFile}>
+              <Button type="button" onClick={anotherFile}>
                 Back
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={PRIMARY}
+                variant="primary"
                 disabled={busy || !mappingComplete}
+                pending={busy}
+                pendingLabel="Checking…"
                 onClick={() => preview()}
               >
-                {busy ? "Checking…" : "Continue to review"}
-              </button>
+                Continue to review
+              </Button>
             </div>
           </div>
         </section>
@@ -609,25 +608,13 @@ export function ImportWorkbench({
               {result.skipped > 0 ? `, ${result.skipped} skipped` : ""}.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Link
-                href="/products"
-                className="inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
-              >
+              <ButtonLink href="/products" variant="primary">
                 Open products
-              </Link>
-              <Link
-                href="/activity"
-                className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-              >
-                View activity
-              </Link>
-              <button
-                type="button"
-                className="min-h-[36px] px-2 text-[12px] font-medium text-ink-muted hover:text-accent"
-                onClick={anotherFile}
-              >
+              </ButtonLink>
+              <ButtonLink href="/activity">View activity</ButtonLink>
+              <Button type="button" variant="ghost" onClick={anotherFile}>
                 Import another file
-              </button>
+              </Button>
             </div>
           </section>
 
@@ -937,31 +924,30 @@ function ReviewStep({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <button type="button" className={SECONDARY} onClick={onBack}>
+          <Button type="button" onClick={onBack}>
             Back to matching
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={`${PRIMARY} ml-auto`}
+            variant="primary"
+            className="ml-auto"
             disabled={
               busy ||
               importable === 0 ||
               (counts.errorRows > 0 && !options.partial)
             }
+            pending={busy}
+            pendingLabel="Importing…"
             onClick={onConfirm}
           >
-            {busy
-              ? "Importing…"
-              : counts.errorRows > 0 && !options.partial
-                ? `Fix ${counts.errorRows} row${
-                    counts.errorRows === 1 ? "" : "s"
-                  } to continue`
-                : counts.errorRows > 0
-                  ? `Import ${importable} valid, skip ${skipped}`
-                  : `Import ${importable} product${
-                      importable === 1 ? "" : "s"
-                    }`}
-          </button>
+            {counts.errorRows > 0 && !options.partial
+              ? `Fix ${counts.errorRows} row${
+                  counts.errorRows === 1 ? "" : "s"
+                } to continue`
+              : counts.errorRows > 0
+                ? `Import ${importable} valid, skip ${skipped}`
+                : `Import ${importable} product${importable === 1 ? "" : "s"}`}
+          </Button>
         </div>
       </div>
     </section>

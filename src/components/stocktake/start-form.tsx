@@ -6,6 +6,7 @@ import {
   type StocktakeFormState,
 } from "@/app/(app)/stocktake/actions";
 import type { CategoryOption } from "@/lib/products";
+import { Button } from "@/components/ui/button";
 
 const INPUT =
   "h-9 w-full rounded border border-line bg-surface px-2 text-[13px]";
@@ -75,13 +76,15 @@ export function StartStocktakeForm({
         </p>
       ) : null}
 
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="inline-flex min-h-[36px] items-center justify-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60 sm:w-fit"
+        variant="primary"
+        className="sm:w-fit"
+        pending={pending}
+        pendingLabel="Opening sheet…"
       >
-        {pending ? "Opening sheet…" : "Start counting"}
-      </button>
+        Start counting
+      </Button>
     </form>
   );
 }
