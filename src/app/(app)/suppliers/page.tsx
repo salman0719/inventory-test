@@ -1,10 +1,9 @@
-import { PendingLink } from "@/components/pending-link";
 import { ResultsBusy } from "@/components/results-busy";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
 import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
-import { PanelLink } from "@/components/panel-link";
+import { Notice } from "@/components/ui/notice";
 import { SupplierFilters } from "@/components/suppliers/supplier-filters";
 import { SupplierPanelColumn } from "@/components/suppliers/supplier-panel-column";
 import { SupplierTable } from "@/components/suppliers/supplier-table";
@@ -113,41 +112,31 @@ export default async function SuppliersPage({
                 hrefFor={(id) => hrefFor({ supplier: id })}
               />
             ) : (
-              <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-                <p className="text-[13px] font-medium">
-                  {filtered
+              <Notice
+                title={
+                  filtered
                     ? "No suppliers match those filters"
-                    : "No suppliers yet"}
-                </p>
-                <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-                  {filtered
-                    ? "Clear the filters, or search for a different name, contact or email."
-                    : "Add the first supplier so products and purchase orders can point at it."}
-                </p>
-                {filtered ? (
-                  <PendingLink
-                    href="/suppliers"
-                    className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                  >
-                    Clear filters
-                  </PendingLink>
-                ) : (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    <PanelLink
-                      href={hrefFor({ new: "true" })}
-                      className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                    >
-                      New supplier
-                    </PanelLink>
-                    <PendingLink
-                      href="/import?kind=suppliers"
-                      className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                    >
-                      Import a CSV
-                    </PendingLink>
-                  </div>
-                )}
-              </div>
+                    : "No suppliers yet"
+                }
+                action={
+                  filtered ? (
+                    <ButtonLink href="/suppliers">Clear filters</ButtonLink>
+                  ) : (
+                    <>
+                      <ButtonLink panel href={hrefFor({ new: "true" })}>
+                        New supplier
+                      </ButtonLink>
+                      <ButtonLink href="/import?kind=suppliers">
+                        Import a CSV
+                      </ButtonLink>
+                    </>
+                  )
+                }
+              >
+                {filtered
+                  ? "Clear the filters, or search for a different name, contact or email."
+                  : "Add the first supplier so products and purchase orders can point at it."}
+              </Notice>
             )}
           </PanelGrid>
         </ResultsBusy>

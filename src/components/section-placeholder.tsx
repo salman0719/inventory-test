@@ -1,5 +1,6 @@
-import { PendingLink } from "@/components/pending-link";
 import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 /**
  * Shared shell for sections that are not built yet. It states what is coming and
@@ -23,20 +24,16 @@ export function SectionPlaceholder({
   return (
     <section className="flex flex-col gap-4">
       <PageHeader title={title} summary={description} />
-      <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-        <p className="text-[13px] font-medium">{emptyTitle}</p>
-        <p className="mx-auto mt-1 max-w-[48ch] text-[12px] text-ink-muted">
-          {emptyBody}
-        </p>
-        {nextHref && nextLabel ? (
-          <PendingLink
-            href={nextHref}
-            className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-          >
-            {nextLabel}
-          </PendingLink>
-        ) : null}
-      </div>
+      <Notice
+        title={emptyTitle}
+        action={
+          nextHref && nextLabel ? (
+            <ButtonLink href={nextHref}>{nextLabel}</ButtonLink>
+          ) : undefined
+        }
+      >
+        {emptyBody}
+      </Notice>
     </section>
   );
 }

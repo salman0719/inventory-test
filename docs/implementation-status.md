@@ -70,8 +70,7 @@ Keep this file current. Do not report a task as complete until it has been verif
   selects, the rejection note — are `md` in the admin chrome and `lg` on the
   auth panel, where the old boxes were already 40 px. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
-  `max-w-*`. Not migrated yet: the per-row checkboxes, the dashed notice blocks
-  and the status chips.
+  `max-w-*`. Not migrated yet: the per-row checkboxes.
 - Tables, 2026-11-30 (`edf6b5c`): the second half of F2.
   `src/components/ui/table.tsx` holds `Table`, `TableHead`, `Th`, `Td` and
   `TableRow`: one header band, one cell padding, and `numeric` for the
@@ -103,6 +102,17 @@ Keep this file current. Do not report a task as complete until it has been verif
   `OrderStatusChip` and the admin `StatusChip` keep their names and status maps
   and are one line over the primitive. Not on it: the open-order pill in the
   reorder groups, which is a header summary rather than a record's state.
+- Notices, 2026-11-30 (04d9521): one `Notice` in `ui/notice.tsx` draws the
+  sixteen dashed empty and permission panels and the inline dashed note on the
+  stocktake screen. It takes a `title`, the body as children and an `action`
+  slot, so a screen still chooses its own `ButtonLink` variant and whether the
+  button opens a panel, while the border, the padding, the copy column and the
+  gap above the actions are one edit. `variant="inline"` is the same border
+  without the panel, for the one muted sentence rather than a whole empty state.
+  Normalised by the move: the admin overview's panel was 10 px shorter than the
+  rest, the copy column was 46, 48 or 52 characters depending on the file and is
+  now 48, and the empty-state calls to action stopped retyping a 36 px link
+  class — they are `ButtonLink`s now.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

@@ -1,6 +1,7 @@
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PendingLink } from "@/components/pending-link";
 import { ReorderGroup } from "@/components/reorder/reorder-group";
 import { getActiveBusiness } from "@/lib/businesses";
@@ -63,17 +64,13 @@ export default async function ReorderPage() {
       </div>
 
       {data.groups.length === 0 ? (
-        <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-          <p className="text-[13px] font-medium">Nothing to reorder</p>
-          <p className="mx-auto mt-1 max-w-[52ch] text-[12px] text-ink-muted">
-            Every active product with a supplier is at or above its target
-            stock. Lower a target or record stock leaving to see a suggestion
-            here.
-          </p>
-          <ButtonLink href="/products" className="mt-4">
-            Open products
-          </ButtonLink>
-        </div>
+        <Notice
+          title="Nothing to reorder"
+          action={<ButtonLink href="/products">Open products</ButtonLink>}
+        >
+          Every active product with a supplier is at or above its target stock.
+          Lower a target or record stock leaving to see a suggestion here.
+        </Notice>
       ) : (
         <div className="flex flex-col gap-3">
           {data.groups.map((group) => (

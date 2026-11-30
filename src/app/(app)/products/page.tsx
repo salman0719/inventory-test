@@ -1,10 +1,9 @@
-import { PendingLink } from "@/components/pending-link";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { Pagination } from "@/components/pagination";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
 import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
-import { PanelLink } from "@/components/panel-link";
+import { Notice } from "@/components/ui/notice";
 import { ProductFilters } from "@/components/products/product-filters";
 import { ProductPanelColumn } from "@/components/products/product-panel-column";
 import { ProductTable } from "@/components/products/product-table";
@@ -183,41 +182,33 @@ export default async function ProductsPage({
                 canViewValues={canViewValues}
               />
             ) : (
-              <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-                <p className="text-[13px] font-medium">
-                  {filtered
+              <Notice
+                title={
+                  filtered
                     ? "No products match those filters"
-                    : "No products yet"}
-                </p>
-                <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-                  {filtered
-                    ? "Clear the filters, or search for a different name, SKU or barcode."
-                    : "Add the first product to start the catalogue, or seed the demo data with npm run db:seed."}
-                </p>
-                {filtered ? (
-                  <PendingLink
-                    href="/products"
-                    className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                  >
-                    Clear filters
-                  </PendingLink>
-                ) : (
-                  <div className="mt-4 flex flex-wrap justify-center gap-2">
-                    <PanelLink
-                      href={hrefFor({ new: "true" })}
-                      className="inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
-                    >
-                      New product
-                    </PanelLink>
-                    <PendingLink
-                      href="/import"
-                      className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                    >
-                      Import a CSV
-                    </PendingLink>
-                  </div>
-                )}
-              </div>
+                    : "No products yet"
+                }
+                action={
+                  filtered ? (
+                    <ButtonLink href="/products">Clear filters</ButtonLink>
+                  ) : (
+                    <>
+                      <ButtonLink
+                        panel
+                        variant="primary"
+                        href={hrefFor({ new: "true" })}
+                      >
+                        New product
+                      </ButtonLink>
+                      <ButtonLink href="/import">Import a CSV</ButtonLink>
+                    </>
+                  )
+                }
+              >
+                {filtered
+                  ? "Clear the filters, or search for a different name, SKU or barcode."
+                  : "Add the first product to start the catalogue, or seed the demo data with npm run db:seed."}
+              </Notice>
             )}
 
             <Pagination

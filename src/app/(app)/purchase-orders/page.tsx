@@ -3,6 +3,7 @@ import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
 import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PurchaseOrderFilters } from "@/components/purchase-orders/purchase-order-filters";
 import { OrderPanelColumn } from "@/components/purchase-orders/order-panel-column";
 import { PurchaseOrderTable } from "@/components/purchase-orders/purchase-order-table";
@@ -134,31 +135,28 @@ export default async function PurchaseOrdersPage({
                   canViewValues={canViewValues}
                 />
               ) : (
-                <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-                  <p className="text-[13px] font-medium">
-                    {filtered
+                <Notice
+                  title={
+                    filtered
                       ? "No orders match those filters"
-                      : "No purchase orders yet"}
-                  </p>
-                  <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-                    {filtered
-                      ? "Clear the filters, or search for a different order number or supplier."
-                      : "Create an order for one supplier, then receive it in full or in parts as deliveries arrive."}
-                  </p>
-                  {filtered ? (
-                    <ButtonLink href="/purchase-orders" className="mt-4">
-                      Clear filters
-                    </ButtonLink>
-                  ) : (
-                    <ButtonLink
-                      panel
-                      href={hrefFor({ new: "true" })}
-                      className="mt-4"
-                    >
-                      New order
-                    </ButtonLink>
-                  )}
-                </div>
+                      : "No purchase orders yet"
+                  }
+                  action={
+                    filtered ? (
+                      <ButtonLink href="/purchase-orders">
+                        Clear filters
+                      </ButtonLink>
+                    ) : (
+                      <ButtonLink panel href={hrefFor({ new: "true" })}>
+                        New order
+                      </ButtonLink>
+                    )
+                  }
+                >
+                  {filtered
+                    ? "Clear the filters, or search for a different order number or supplier."
+                    : "Create an order for one supplier, then receive it in full or in parts as deliveries arrive."}
+                </Notice>
               )}
 
               {orders.length === 100 ? (

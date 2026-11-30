@@ -1,4 +1,4 @@
-import { PendingLink } from "@/components/pending-link";
+import { Notice } from "@/components/ui/notice";
 import { InventoryFilters } from "@/components/inventory/inventory-filters";
 import { InventoryPanelColumn } from "@/components/inventory/inventory-panel-column";
 import { InventoryTable } from "@/components/inventory/inventory-table";
@@ -153,24 +153,22 @@ export default async function InventoryPage({
                 canViewValues={canViewValues}
               />
             ) : (
-              <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-                <p className="text-[13px] font-medium">
-                  {filtered
+              <Notice
+                title={
+                  filtered
                     ? "No products match those filters"
-                    : "No products yet"}
-                </p>
-                <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-                  {filtered
-                    ? "Clear the filters, or search for a different name or SKU."
-                    : "Add products in the catalogue first; their stock positions appear here."}
-                </p>
-                <PendingLink
-                  href={filtered ? "/inventory" : "/products"}
-                  className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                >
-                  {filtered ? "Clear filters" : "Open products"}
-                </PendingLink>
-              </div>
+                    : "No products yet"
+                }
+                action={
+                  <ButtonLink href={filtered ? "/inventory" : "/products"}>
+                    {filtered ? "Clear filters" : "Open products"}
+                  </ButtonLink>
+                }
+              >
+                {filtered
+                  ? "Clear the filters, or search for a different name or SKU."
+                  : "Add products in the catalogue first; their stock positions appear here."}
+              </Notice>
             )}
 
             <Pagination

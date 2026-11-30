@@ -1,4 +1,5 @@
-import { PendingLink } from "@/components/pending-link";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import type { ReactNode } from "react";
@@ -290,17 +291,8 @@ function EmptyReport({
   label: string;
 }) {
   return (
-    <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-      <p className="text-[13px] font-medium">{title}</p>
-      <p className="mx-auto mt-1 max-w-[52ch] text-[12px] text-ink-muted">
-        {body}
-      </p>
-      <PendingLink
-        href={href}
-        className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-      >
-        {label}
-      </PendingLink>
-    </div>
+    <Notice title={title} action={<ButtonLink href={href}>{label}</ButtonLink>}>
+      {body}
+    </Notice>
   );
 }

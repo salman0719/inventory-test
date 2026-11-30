@@ -3,6 +3,7 @@ import Link from "next/link";
 import { StatusChip } from "@/components/admin/status-chip";
 import { PageHeader } from "@/components/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { Input, Select, labelClass } from "@/components/ui/field";
 import { formatDay, listRegistrations, waitingLabel } from "@/lib/admin";
 import { parseRegistrationFilter } from "@/lib/admin-input";
@@ -99,16 +100,13 @@ export default async function RegistrationsPage({
       </form>
 
       {rows.length === 0 ? (
-        <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-          <p className="text-[13px] font-medium">
-            {filtered ? "No registrations match" : "No registrations yet"}
-          </p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-            {filtered
-              ? "Clear the filters, or search for a different name, address or business."
-              : "Every self-service registration appears here once the applicant confirms their address."}
-          </p>
-        </div>
+        <Notice
+          title={filtered ? "No registrations match" : "No registrations yet"}
+        >
+          {filtered
+            ? "Clear the filters, or search for a different name, address or business."
+            : "Every self-service registration appears here once the applicant confirms their address."}
+        </Notice>
       ) : (
         <ul className="divide-y divide-line rounded border border-line bg-surface">
           {rows.map((row) => (

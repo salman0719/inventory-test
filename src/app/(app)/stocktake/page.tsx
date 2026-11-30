@@ -4,6 +4,7 @@ import { NoBusinessNotice } from "@/components/no-business-notice";
 import { DataCard, ListCard } from "@/components/list-card";
 import { PageHeader } from "@/components/page-header";
 import { PendingLink } from "@/components/pending-link";
+import { Notice } from "@/components/ui/notice";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { getActiveBusiness } from "@/lib/businesses";
 import { formatQuantity } from "@/lib/product-input";
@@ -124,10 +125,10 @@ export default async function StocktakePage({
           <StartStocktakeForm categories={categories} />
         </div>
       ) : (
-        <p className="rounded border border-dashed border-line px-3 py-2.5 text-[12px] text-ink-muted">
+        <Notice variant="inline">
           Counting is limited to owners and staff. You can read every sheet and
           its adjustments.
-        </p>
+        </Notice>
       )}
 
       {sessions.length === 0 ? (

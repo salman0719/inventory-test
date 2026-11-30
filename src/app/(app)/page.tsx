@@ -1,4 +1,5 @@
-import { PendingLink } from "@/components/pending-link";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { AttentionTable } from "@/components/dashboard/attention-table";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
@@ -50,19 +51,13 @@ export default async function DashboardPage() {
       />
 
       {summary.products === 0 ? (
-        <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-          <p className="text-[13px] font-medium">No products yet</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-            Add products and their opening stock, and this page will show what
-            is low, what is on order and what moved.
-          </p>
-          <PendingLink
-            href="/products"
-            className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-          >
-            Open products
-          </PendingLink>
-        </div>
+        <Notice
+          title="No products yet"
+          action={<ButtonLink href="/products">Open products</ButtonLink>}
+        >
+          Add products and their opening stock, and this page will show what is
+          low, what is on order and what moved.
+        </Notice>
       ) : (
         <AttentionTable
           items={attention}

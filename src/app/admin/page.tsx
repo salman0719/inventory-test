@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusChip } from "@/components/admin/status-chip";
 import { PageHeader } from "@/components/page-header";
+import { Notice } from "@/components/ui/notice";
 import {
   formatDay,
   getAdminOverview,
@@ -90,14 +91,11 @@ export default async function AdminOverviewPage() {
         </div>
 
         {pending.length === 0 ? (
-          <div className="rounded border border-dashed border-line bg-panel px-4 py-10 text-center">
-            <p className="text-[13px] font-medium">Nothing waiting</p>
-            <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-              A registration appears here once the applicant opens the link in
-              their confirmation email. Accounts that never confirm are counted
-              above but cannot be reviewed.
-            </p>
-          </div>
+          <Notice title="Nothing waiting">
+            A registration appears here once the applicant opens the link in
+            their confirmation email. Accounts that never confirm are counted
+            above but cannot be reviewed.
+          </Notice>
         ) : (
           <ul className="divide-y divide-line rounded border border-line bg-surface">
             {pending.map((request) => (

@@ -2,6 +2,7 @@ import { ActivityRow } from "@/components/activity/activity-row";
 import { PageHeader } from "@/components/page-header";
 import { ReportTabs } from "@/components/reports/report-tabs";
 import { PendingLink } from "@/components/pending-link";
+import { Notice } from "@/components/ui/notice";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import {
   ACTIVITY_FILTERS,
@@ -101,16 +102,15 @@ export default async function ActivityPage({
       </nav>
 
       {entries.length === 0 ? (
-        <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-          <p className="text-[13px] font-medium">
-            {filtered ? "Nothing of this kind yet" : "Nothing has happened yet"}
-          </p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-            {filtered
-              ? "Choose Everything to see the rest of the history."
-              : "Adding a product, ordering stock or receiving a delivery is recorded here, with who did it."}
-          </p>
-        </div>
+        <Notice
+          title={
+            filtered ? "Nothing of this kind yet" : "Nothing has happened yet"
+          }
+        >
+          {filtered
+            ? "Choose Everything to see the rest of the history."
+            : "Adding a product, ordering stock or receiving a delivery is recorded here, with who did it."}
+        </Notice>
       ) : (
         <ActivityFeed entries={entries} />
       )}

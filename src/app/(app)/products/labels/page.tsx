@@ -3,6 +3,8 @@ import QRCode from "qrcode";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PageHeader } from "@/components/page-header";
 import { PendingLink } from "@/components/pending-link";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PrintButton } from "@/components/products/print-button";
 import { resolveAppOrigin } from "@/lib/app-origin";
 import { getActiveBusiness } from "@/lib/businesses";
@@ -168,20 +170,14 @@ export default async function ProductLabelsPage({
           </div>
         </>
       ) : (
-        <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-          <p className="text-[13px] font-medium">No products to label</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-            {productId
-              ? "That product is not in this business."
-              : "Clear the filters or add a product, then print again."}
-          </p>
-          <PendingLink
-            href="/products"
-            className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-          >
-            Back to products
-          </PendingLink>
-        </div>
+        <Notice
+          title="No products to label"
+          action={<ButtonLink href="/products">Back to products</ButtonLink>}
+        >
+          {productId
+            ? "That product is not in this business."
+            : "Clear the filters or add a product, then print again."}
+        </Notice>
       )}
     </div>
   );

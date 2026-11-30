@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { Input, labelClass } from "@/components/ui/field";
 import { formatDay, listBusinesses, type BusinessSummary } from "@/lib/admin";
 import { parseAdminSearch } from "@/lib/admin-input";
@@ -67,12 +68,9 @@ export default async function BusinessesPage({
       </form>
 
       {rows.length === 0 ? (
-        <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-          <p className="text-[13px] font-medium">No businesses match</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-            Search a full or partial business name.
-          </p>
-        </div>
+        <Notice title="No businesses match">
+          Search a full or partial business name.
+        </Notice>
       ) : (
         <ul className="divide-y divide-line rounded border border-line bg-surface">
           {rows.map((row) => (

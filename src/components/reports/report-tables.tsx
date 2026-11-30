@@ -12,6 +12,7 @@ import type {
 import { DataCard } from "@/components/list-card";
 import { StatusChip, StatusLabel } from "@/components/products/status-label";
 import { OrderStatusLabel } from "@/components/purchase-orders/order-status-label";
+import { Notice } from "@/components/ui/notice";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 
 function formatDay(value: string | null): string {
@@ -385,15 +386,10 @@ export function ValuationReportTable({
 
   if (!canViewValues) {
     return (
-      <div className="rounded border border-dashed border-line bg-panel px-4 py-12 text-center">
-        <p className="text-[13px] font-medium">
-          Stock value is hidden for your role
-        </p>
-        <p className="mx-auto mt-1 max-w-[46ch] text-[12px] text-ink-muted">
-          Valuation is visible to owners and staff. The stock and movements
-          reports still show quantities.
-        </p>
-      </div>
+      <Notice title="Stock value is hidden for your role">
+        Valuation is visible to owners and staff. The stock and movements
+        reports still show quantities.
+      </Notice>
     );
   }
 
