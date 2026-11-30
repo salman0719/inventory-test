@@ -1,6 +1,7 @@
 import { formatMoney, formatQuantity, stockStatus } from "@/lib/product-input";
 import type { ProductSummary } from "@/lib/products";
 import { ListCardSkeletons } from "@/components/skeletons";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ListCard } from "../list-card";
 import { PanelLink } from "../panel-link";
@@ -38,9 +39,13 @@ export function ProductTable({
               <>
                 {product.name}
                 {product.isArchived ? (
-                  <span className="ml-2 rounded border border-line px-1.5 py-0.5 align-middle text-[10px] tracking-[0.06em] text-ink-muted uppercase">
+                  <Badge
+                    tone="neutral"
+                    variant="tag"
+                    className="ml-2 align-middle"
+                  >
                     Archived
-                  </span>
+                  </Badge>
                 ) : null}
               </>
             }
@@ -114,9 +119,9 @@ export function ProductTable({
                       {product.sku}
                     </span>
                     {product.isArchived ? (
-                      <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[10px] tracking-[0.06em] text-ink-muted uppercase">
+                      <Badge tone="neutral" variant="tag" className="ml-2">
                         Archived
-                      </span>
+                      </Badge>
                     ) : null}
                   </Td>
                   <Td className="text-ink-muted">

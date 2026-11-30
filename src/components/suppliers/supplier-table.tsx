@@ -1,5 +1,6 @@
 import type { SupplierSummary } from "@/lib/suppliers";
 import { ListCardSkeletons } from "@/components/skeletons";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ListCard } from "../list-card";
 import { PanelLink } from "../panel-link";
@@ -34,19 +35,9 @@ export function SupplierTable({
               "—"
             }
             badge={
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap ${
-                  supplier.isArchived
-                    ? "border border-line bg-panel text-ink-muted"
-                    : "bg-success-soft text-success"
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-                />
+              <Badge tone={supplier.isArchived ? "neutral" : "success"} dot>
                 {supplier.isArchived ? "Archived" : "Active"}
-              </span>
+              </Badge>
             }
             figures={[{ label: "Products", value: supplier.productCount }]}
           />
@@ -83,9 +74,9 @@ export function SupplierTable({
                       {supplier.name}
                     </PanelLink>
                     {supplier.isArchived ? (
-                      <span className="ml-2 rounded border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                      <Badge tone="neutral" variant="tag" className="ml-2">
                         Archived
-                      </span>
+                      </Badge>
                     ) : null}
                     {supplier.email ? (
                       <div className="text-[11px] text-ink-faint">

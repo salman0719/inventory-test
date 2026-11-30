@@ -1,31 +1,21 @@
 import type { RegistrationStatus } from "@/lib/admin";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 
 /**
  * The one place a registration's state gets a colour, so the queue, the detail panel
  * and the overview cannot disagree about what "pending" looks like.
  */
-const TONE: Record<RegistrationStatus, { label: string; className: string }> = {
-  pending: {
-    label: "Waiting",
-    className: "border-warning-soft bg-warning-soft text-warning",
-  },
-  approved: {
-    label: "Approved",
-    className: "border-success-soft bg-success-soft text-success",
-  },
-  rejected: {
-    label: "Rejected",
-    className: "border-danger-soft bg-danger-soft text-danger",
-  },
+const TONE: Record<RegistrationStatus, { label: string; tone: BadgeTone }> = {
+  pending: { label: "Waiting", tone: "warning" },
+  approved: { label: "Approved", tone: "success" },
+  rejected: { label: "Rejected", tone: "danger" },
 };
 
 export function StatusChip({ status }: { status: RegistrationStatus }) {
-  const tone = TONE[status];
+  const { label, tone } = TONE[status];
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.02em] ${tone.className}`}
-    >
-      {tone.label}
-    </span>
+    <Badge tone={tone} variant="decision">
+      {label}
+    </Badge>
   );
 }

@@ -95,6 +95,14 @@ Keep this file current. Do not report a task as complete until it has been verif
   hand-written title recipes — the 14 px panel heading and the 17 px admin
   heading — are gone. Not on it: the centred 404, which is an error message
   outside the shell rather than a page header.
+- Badges, 2026-11-30 (87a6b8e): one `Badge` in `ui/badge.tsx` draws the
+  stock, order and registration chips and every active/archived marker. It takes
+  a `tone` from the role tokens, a `variant` for the three roles — `pill` beside
+  a row or a card, `decision` for an admin decision, `tag` for a marker inside a
+  line of text — and `dot` for the dot-plus-word shape. `StatusChip`,
+  `OrderStatusChip` and the admin `StatusChip` keep their names and status maps
+  and are one line over the primitive. Not on it: the open-order pill in the
+  reorder groups, which is a header summary rather than a record's state.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

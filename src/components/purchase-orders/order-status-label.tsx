@@ -1,10 +1,11 @@
 import { ORDER_LABELS, type OrderStatus } from "@/lib/purchase-order-input";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 
 /**
  * Status is a dot plus a word, like the stock label: colour is never the only
  * signal. Draft and cancelled are deliberately quiet; received is the only green.
  */
-const TONES: Record<OrderStatus, string> = {
+const DOTS: Record<OrderStatus, string> = {
   draft: "bg-ink-faint",
   ordered: "bg-accent",
   partially_received: "bg-warning",
@@ -17,7 +18,7 @@ export function OrderStatusLabel({ status }: { status: OrderStatus }) {
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span
         aria-hidden
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${TONES[status]}`}
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[status]}`}
       />
       <span>{ORDER_LABELS[status]}</span>
     </span>
@@ -25,24 +26,18 @@ export function OrderStatusLabel({ status }: { status: OrderStatus }) {
 }
 
 /** The same dot and word in a tinted pill, for the phone's cards. */
-const CHIPS: Record<OrderStatus, string> = {
-  draft: "border border-line bg-panel text-ink-muted",
-  ordered: "bg-accent-soft text-accent",
-  partially_received: "bg-warning-soft text-warning",
-  received: "bg-success-soft text-success",
-  cancelled: "border border-line bg-panel text-ink-faint",
+const TONES: Record<OrderStatus, BadgeTone> = {
+  draft: "neutral",
+  ordered: "accent",
+  partially_received: "warning",
+  received: "success",
+  cancelled: "faint",
 };
 
 export function OrderStatusChip({ status }: { status: OrderStatus }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap ${CHIPS[status]}`}
-    >
-      <span
-        aria-hidden
-        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-      />
-      <span>{ORDER_LABELS[status]}</span>
-    </span>
+    <Badge tone={TONES[status]} dot>
+      {ORDER_LABELS[status]}
+    </Badge>
   );
 }
