@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { NavPending } from "./nav-pending";
 import { useModalSheet } from "./use-modal-sheet";
 
@@ -324,13 +325,9 @@ export function AppNav() {
           />
           <div className="flex items-center gap-3 px-3 pt-2 pb-1">
             <h2 className="text-[14px] font-semibold">More</h2>
-            <button
-              type="button"
-              onClick={closeMore}
-              className="ml-auto min-h-[36px] rounded border border-line px-2.5 text-[12px] font-medium"
-            >
+            <Button type="button" onClick={closeMore} className="ml-auto">
               Close
-            </button>
+            </Button>
           </div>
           <nav
             aria-label="More sections"

@@ -6,6 +6,7 @@ import {
   markOrdered,
   type OrderActionState,
 } from "@/app/(app)/purchase-orders/actions";
+import { Button } from "@/components/ui/button";
 import type { OrderStatus } from "@/lib/purchase-order-input";
 
 /**
@@ -34,13 +35,14 @@ export function OrderActions({
       {status === "draft" ? (
         <form action={markAction}>
           <input type="hidden" name="id" value={orderId} />
-          <button
+          <Button
             type="submit"
-            disabled={marking}
-            className="inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+            variant="primary"
+            pending={marking}
+            pendingLabel="Marking…"
           >
-            {marking ? "Marking…" : "Mark as ordered"}
-          </button>
+            Mark as ordered
+          </Button>
         </form>
       ) : null}
 
@@ -57,13 +59,14 @@ export function OrderActions({
         }}
       >
         <input type="hidden" name="id" value={orderId} />
-        <button
+        <Button
           type="submit"
-          disabled={cancelling}
-          className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-danger hover:text-danger disabled:opacity-60"
+          variant="danger"
+          pending={cancelling}
+          pendingLabel="Cancelling…"
         >
-          {cancelling ? "Cancelling…" : "Cancel order"}
-        </button>
+          Cancel order
+        </Button>
       </form>
 
       {markState.error || cancelState.error ? (

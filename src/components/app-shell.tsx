@@ -6,6 +6,7 @@ import { isPlatformAdmin } from "@/lib/admin";
 import { getActiveBusiness } from "@/lib/businesses";
 import { PAGE_CONTENT_ID } from "@/lib/nav";
 import { getSessionUser } from "@/lib/session";
+import { Button } from "@/components/ui/button";
 import { AppNav } from "./app-nav";
 import { BusinessSwitcher } from "./business-switcher";
 import { BusinessSwitcherSkeleton, LoadingAnnouncement } from "./skeletons";
@@ -83,7 +84,7 @@ async function UserMenu() {
         // it, and anything with different metrics broke the header's baseline.
         <Link
           href="/admin"
-          className="hidden min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent min-[600px]:inline-flex"
+          className="hidden min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent min-[600px]:inline-flex"
         >
           Admin
         </Link>
@@ -92,12 +93,7 @@ async function UserMenu() {
         {user.email}
       </span>
       <form action={signOut}>
-        <button
-          type="submit"
-          className="min-h-[36px] rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
-        >
-          Sign out
-        </button>
+        <Button type="submit">Sign out</Button>
       </form>
     </div>
   );

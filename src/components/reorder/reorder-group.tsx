@@ -6,6 +6,7 @@ import {
   type ReorderFormState,
 } from "@/app/(app)/reorder/actions";
 import { formatQuantity } from "@/lib/product-input";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/field";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
@@ -323,13 +324,16 @@ export function ReorderGroup({
                 ? " · every suggestion here is already on the draft"
                 : ""}
             </p>
-            <button
+            <Button
               type="submit"
-              disabled={pending || selected.size === 0}
-              className="ml-auto inline-flex min-h-[36px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60"
+              variant="primary"
+              className="ml-auto"
+              disabled={selected.size === 0}
+              pending={pending}
+              pendingLabel="Saving…"
             >
-              {pending ? "Saving…" : actionLabel}
-            </button>
+              {actionLabel}
+            </Button>
           </div>
         ) : (
           <p className="border-t border-line px-3 py-2 text-[11.5px] text-ink-muted">

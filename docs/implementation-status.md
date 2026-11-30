@@ -52,8 +52,16 @@ Keep this file current. Do not report a task as complete until it has been verif
   forms followed (`f72ffd3`): the queue's Filter and Clear, the approve,
   reject, attach and confirm controls, the admin sign-out and both auth submits,
   at `md` beside their `md` fields and `sm` where the old control was 30–32 px.
-  Not migrated yet: the navigation and icon-only buttons, which keep their
-  bespoke geometry.
+- Buttons in the shell and sheets, 2026-11-30 (8d53fef): thirteen raw
+  `<button>`s stopped retyping the secondary and primary recipes — the shell's
+  Sign out, the More and Filters sheets' Close, the phone Filters trigger and
+  Apply filters, the order's Mark as ordered and Cancel order, the reorder
+  group's submit, the error panel's and panel loader's retry, the panel notice's
+  Close panel, the print button and both awaiting-approval sign-outs. Where a
+  control wrote its own "Saving…"/"Marking…" ternary, it passes `pending` and
+  `pendingLabel` instead. Four stay local by design: the More tab shares
+  `tabClass` with its `<Link>` siblings, the two sheet scrims are an invisible
+  hit area rather than a control, and the purchase-order line's × is icon-only.
 - Fields, 2026-11-29 (`bc31651`): the first half of F2.
   `src/components/ui/field.tsx` holds `Input`, `Select`, `Textarea` and `Field`
   (label + control + hint), plus `fieldClass` for a field that brings its own

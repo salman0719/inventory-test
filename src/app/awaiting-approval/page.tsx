@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { signOut, signOutAndRegister } from "@/app/(app)/actions";
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { isPlatformAdmin } from "@/lib/admin";
 import { getSessionUser } from "@/lib/session";
@@ -147,23 +148,15 @@ export default async function AwaitingApprovalPage() {
                 so registering this address starts by signing out.
               </p>
               <form action={signOutAndRegister}>
-                <button
-                  type="submit"
-                  className="mt-2 inline-flex min-h-[40px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                >
+                <Button type="submit" size="lg" className="mt-2">
                   Sign out and register
-                </button>
+                </Button>
               </form>
             </>
           )}
 
           <form action={signOut} className="mt-4 border-t border-line pt-3">
-            <button
-              type="submit"
-              className="min-h-[36px] rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
-            >
-              Sign out
-            </button>
+            <Button type="submit">Sign out</Button>
           </form>
         </div>
       </div>

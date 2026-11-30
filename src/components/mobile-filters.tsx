@@ -9,6 +9,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { Button } from "@/components/ui/button";
 import { FilterSearch } from "./filter-search";
 import { PendingLink } from "./pending-link";
 import { TransitionBusy, useResultsRegion } from "./results-busy";
@@ -114,13 +115,13 @@ export function MobileFilters({
           label={searchLabel}
           className="min-w-0 flex-1"
         />
-        <button
+        <Button
           ref={buttonRef}
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-line bg-surface px-3 text-[12.5px] font-medium"
+          className="shrink-0"
         >
           Filters
           {chips.length > 0 ? (
@@ -128,7 +129,7 @@ export function MobileFilters({
               {chips.length}
             </span>
           ) : null}
-        </button>
+        </Button>
       </div>
 
       {chips.length > 0 ? (
@@ -183,13 +184,9 @@ export function MobileFilters({
           />
           <div className="flex items-center gap-3 px-3 pt-2 pb-1">
             <h2 className="text-[14px] font-semibold">Filters</h2>
-            <button
-              type="button"
-              onClick={close}
-              className="ml-auto min-h-[36px] rounded border border-line px-2.5 text-[12px] font-medium"
-            >
+            <Button type="button" onClick={close} className="ml-auto">
               Close
-            </button>
+            </Button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-3">
             {children}
@@ -204,15 +201,15 @@ export function MobileFilters({
                 Clear
               </PendingLink>
             ) : null}
-            <button
+            <Button
               type="submit"
-              disabled={pending}
-              className={`min-h-[44px] rounded bg-accent px-3 text-[12px] font-semibold text-on-accent disabled:opacity-60 ${
-                filtered ? "flex-[2]" : "flex-1"
-              }`}
+              variant="primary"
+              className={filtered ? "flex-[2]" : "flex-1"}
+              pending={pending}
+              pendingLabel="Applying…"
             >
-              {pending ? "Applying…" : "Apply filters"}
-            </button>
+              Apply filters
+            </Button>
           </div>
         </div>
       </div>

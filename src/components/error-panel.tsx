@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+
 /**
  * The app's error panel, shared by the shell boundary (`(app)/error.tsx`) and the
  * root boundary (`app/error.tsx`). The root one exists because a failure in the
@@ -16,13 +18,9 @@ export function ErrorPanel({ onRetry }: { onRetry: () => void }) {
         Stk could not read this screen&rsquo;s data. Check that the database is
         up and seeded, then try again.
       </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium"
-      >
+      <Button type="button" onClick={onRetry} className="mt-4">
         Try again
-      </button>
+      </Button>
     </div>
   );
 }

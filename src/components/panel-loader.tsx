@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { PanelLink } from "./panel-link";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 /**
  * The one fetch body behind every panel column.
@@ -21,9 +21,6 @@ type State<T> =
   | { status: "loading" }
   | { status: "ready"; data: T }
   | { status: "error"; message: string };
-
-const MESSAGE_BUTTON =
-  "mt-3 inline-flex min-h-[36px] items-center rounded border border-line px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent";
 
 export function PanelLoader<T>({
   url,
@@ -81,19 +78,19 @@ export function PanelLoader<T>({
         <p className="mt-1 text-[12px] text-ink-muted">
           The list is unchanged. Try again, or close the panel.
         </p>
-        <button
+        <Button
           type="button"
+          className="mt-3"
           onClick={() => {
             setState({ status: "loading" });
             setAttempt((value) => value + 1);
           }}
-          className={MESSAGE_BUTTON}
         >
           Try again
-        </button>
-        <PanelLink href={closeHref} className={`${MESSAGE_BUTTON} ml-2`}>
+        </Button>
+        <ButtonLink panel href={closeHref} className="mt-3 ml-2">
           Close panel
-        </PanelLink>
+        </ButtonLink>
       </div>
     );
   }
@@ -115,9 +112,9 @@ export function PanelNotice({
     <div className="rounded border border-line bg-surface px-3 py-6 text-center">
       <p className="text-[13px] font-medium">{title}</p>
       <p className="mt-1 text-[12px] text-ink-muted">{body}</p>
-      <PanelLink href={closeHref} className={MESSAGE_BUTTON}>
+      <ButtonLink panel href={closeHref} className="mt-3">
         Close panel
-      </PanelLink>
+      </ButtonLink>
     </div>
   );
 }
