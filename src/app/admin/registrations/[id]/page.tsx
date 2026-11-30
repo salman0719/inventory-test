@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { approveRegistration, rejectRegistration } from "@/app/admin/actions";
 import { StatusChip } from "@/components/admin/status-chip";
+import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea, labelClass } from "@/components/ui/field";
 import {
   formatDay,
   getAdminBusiness,
@@ -198,14 +200,11 @@ export default async function RegistrationPage({
             </p>
             <form action={approveRegistration} className="mt-2.5">
               <input type="hidden" name="requestId" value={registration.id} />
-              <button
-                type="submit"
-                className="min-h-[36px] rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
-              >
+              <Button type="submit" variant="primary">
                 {candidates.length > 0
                   ? "Approve as a new business anyway"
                   : "Approve and open the business"}
-              </button>
+              </Button>
             </form>
 
             <div className="mt-3 border-t border-line pt-2.5">
@@ -222,24 +221,16 @@ export default async function RegistrationPage({
                 className="mt-2 flex flex-wrap items-end gap-2"
               >
                 <label className="flex min-w-[200px] flex-1 flex-col gap-1">
-                  <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-                    Business name
-                  </span>
-                  <input
+                  <span className={labelClass}>Business name</span>
+                  <Input
                     type="search"
                     name="q"
                     defaultValue={search}
                     maxLength={80}
                     placeholder="Bean & Gone"
-                    className="min-h-[34px] rounded border border-line bg-surface px-2 text-[12.5px]"
                   />
                 </label>
-                <button
-                  type="submit"
-                  className="min-h-[34px] rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-                >
-                  Search
-                </button>
+                <Button type="submit">Search</Button>
               </form>
 
               {search !== "" ? (
@@ -285,23 +276,16 @@ export default async function RegistrationPage({
             <form action={rejectRegistration} className="mt-2.5">
               <input type="hidden" name="requestId" value={registration.id} />
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-                  Note to the applicant
-                </span>
-                <textarea
+                <span className={labelClass}>Note to the applicant</span>
+                <Textarea
                   name="note"
-                  rows={3}
                   maxLength={500}
                   placeholder="We could not verify the business."
-                  className="rounded border border-line bg-surface px-2 py-1.5 text-[12.5px]"
                 />
               </label>
-              <button
-                type="submit"
-                className="mt-2 min-h-[36px] rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-danger hover:text-danger"
-              >
+              <Button type="submit" variant="danger" className="mt-2">
                 Reject this registration
-              </button>
+              </Button>
             </form>
           </section>
         </div>
@@ -365,25 +349,21 @@ function AttachForm({
     >
       <input type="hidden" name="requestId" value={requestId} />
       <input type="hidden" name="businessId" value={business.id} />
-      <label className="flex flex-col gap-0.5">
-        <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-          Role
-        </span>
-        <select
+      <label className="flex flex-col gap-1">
+        <span className={labelClass}>Role</span>
+        <Select
+          size="sm"
           name="role"
           defaultValue="staff"
-          className="min-h-[32px] rounded border border-line bg-surface px-2 text-[12px]"
+          className="min-[600px]:w-auto"
         >
           <option value="staff">Staff</option>
           <option value="viewer">Viewer</option>
-        </select>
+        </Select>
       </label>
-      <button
-        type="submit"
-        className="min-h-[32px] rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
-      >
+      <Button type="submit" size="sm">
         Attach to this business
-      </button>
+      </Button>
     </form>
   );
 }

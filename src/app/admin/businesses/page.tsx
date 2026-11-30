@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Input, labelClass } from "@/components/ui/field";
 import { formatDay, listBusinesses, type BusinessSummary } from "@/lib/admin";
 import { parseAdminSearch } from "@/lib/admin-input";
 import { getSessionUser } from "@/lib/session";
@@ -42,31 +43,22 @@ export default async function BusinessesPage({
         className="flex flex-wrap items-end gap-2 rounded border border-line bg-panel px-3 py-2.5"
       >
         <label className="flex min-w-[220px] flex-1 flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Search
-          </span>
-          <input
+          <span className={labelClass}>Search</span>
+          <Input
             type="search"
             name="q"
             defaultValue={search}
             maxLength={80}
             placeholder="Business name"
-            className="min-h-[34px] rounded border border-line bg-surface px-2 text-[12.5px]"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-[34px] rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
-        >
+        <Button type="submit" variant="primary">
           Search
-        </button>
+        </Button>
         {search ? (
-          <Link
-            href="/admin/businesses"
-            className="min-h-[34px] content-center text-[12px] text-ink-muted hover:text-accent"
-          >
+          <ButtonLink href="/admin/businesses" variant="ghost">
             Clear
-          </Link>
+          </ButtonLink>
         ) : null}
       </form>
 

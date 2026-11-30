@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState, type ChangeEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/field";
 import { register, type RegisterState } from "./actions";
-
-const INPUT =
-  "h-10 w-full rounded border border-line bg-surface px-2.5 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
 
 const BUSINESS_TYPE_LABELS = [
   { value: "cafe", label: "Café or restaurant" },
@@ -74,65 +72,57 @@ export function RegisterForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Your name</span>
-        <input
+      <Field label="Your name">
+        <Input
           {...bind("fullName")}
+          size="lg"
           required
           autoComplete="name"
           maxLength={80}
-          className={INPUT}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Business name</span>
-        <input
+      <Field label="Business name">
+        <Input
           {...bind("businessName")}
+          size="lg"
           required
           autoComplete="organization"
           maxLength={80}
-          className={INPUT}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Business type</span>
-        <select {...bind("businessType")} className={INPUT}>
+      <Field label="Business type">
+        <Select {...bind("businessType")} size="lg">
           {BUSINESS_TYPE_LABELS.map((type) => (
             <option key={type.value} value={type.value}>
               {type.label}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Email</span>
-        <input
+      <Field label="Email">
+        <Input
           {...bind("email")}
+          size="lg"
           type="email"
           required
           autoComplete="username"
-          className={INPUT}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Password</span>
-        <input
+      <Field label="Password" hint="At least 8 characters.">
+        <Input
           {...bind("password")}
+          size="lg"
           type="password"
           required
           minLength={8}
           maxLength={72}
           autoComplete="new-password"
-          className={INPUT}
         />
-        <span className="text-[11px] text-ink-faint">
-          At least 8 characters.
-        </span>
-      </label>
+      </Field>
 
       {state.error ? (
         <p
@@ -143,13 +133,16 @@ export function RegisterForm() {
         </p>
       ) : null}
 
-      <button
+      <Button
         type="submit"
-        disabled={pending}
-        className="mt-1 inline-flex min-h-[44px] items-center justify-center rounded bg-accent px-3 text-[13px] font-semibold text-on-accent disabled:opacity-60"
+        variant="primary"
+        size="lg"
+        className="mt-1"
+        pending={pending}
+        pendingLabel="Creating the account…"
       >
-        {pending ? "Creating the account…" : "Create account"}
-      </button>
+        Create account
+      </Button>
 
       <p className="text-[11px] text-ink-faint">
         Every business is checked by hand before it opens, so the next step

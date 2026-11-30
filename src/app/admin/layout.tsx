@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/(app)/actions";
+import { Button } from "@/components/ui/button";
 import { isPlatformAdmin } from "@/lib/admin";
 import { listBusinesses } from "@/lib/businesses";
 import { getSessionUser } from "@/lib/session";
@@ -82,12 +83,9 @@ export default async function AdminLayout({
               {user.email}
             </span>
             <form action={signOut}>
-              <button
-                type="submit"
-                className="min-h-[32px] rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
-              >
+              <Button type="submit" size="sm">
                 Sign out
-              </button>
+              </Button>
             </form>
           </div>
         </div>

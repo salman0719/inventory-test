@@ -48,9 +48,13 @@ Keep this file current. Do not report a task as complete until it has been verif
   CSV import workbenches and the scanner. That removed the seven copy-pasted
   `BUTTON` constants, the workbenches' `PRIMARY`/`SECONDARY` and the header's own
   action classes; the hidden file input's `label` uses `buttonClass` so a file
-  picker looks like the primary button beside it. Not migrated yet: the admin screens, auth, the navigation, and icon-only buttons, which keep their
+  picker looks like the primary button beside it. The admin screens and the auth
+  forms followed (`f72ffd3`): the queue's Filter and Clear, the approve,
+  reject, attach and confirm controls, the admin sign-out and both auth submits,
+  at `md` beside their `md` fields and `sm` where the old control was 30–32 px.
+  Not migrated yet: the navigation and icon-only buttons, which keep their
   bespoke geometry.
-- Fields, 2026-11-29 (uncommitted): the first half of F2.
+- Fields, 2026-11-29 (`bc31651`): the first half of F2.
   `src/components/ui/field.tsx` holds `Input`, `Select`, `Textarea` and `Field`
   (label + control + hint), plus `fieldClass` for a field that brings its own
   behaviour and the shared `labelClass`/`hintClass` tokens. Sizes are `sm` 32,
@@ -60,11 +64,15 @@ Keep this file current. Do not report a task as complete until it has been verif
   close-short, stocktake start and count, and category forms, the supplier-link
   and reorder quantity rows, all four filter bars and their search, the category
   rename row, the business switcher, the scan field and both import workbenches.
-  That removed thirteen `INPUT`/`LABEL`/`SELECT` constants; only the auth
-  form still defines one. Because the repo has no
+  That removed thirteen `INPUT`/`LABEL`/`SELECT` constants; the admin screens
+  and both auth forms followed (`f72ffd3`) and removed the last two, so no
+  form keeps its own. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
-  `max-w-*`. Not migrated yet: the admin screens and the auth forms (14 controls),
-  and the per-row checkboxes. `TH`/`TD`, the dashed notice blocks, the status
+  `max-w-*`. The admin screens and the auth forms followed (`f72ffd3`): their
+  fourteen controls — search boxes, the status and role selects, the rejection
+  note — are `md` in the admin chrome and `lg` on the auth panel, where the old
+  boxes were already 40 px. Not migrated yet:
+  the per-row checkboxes. `TH`/`TD`, the dashed notice blocks, the status
   chips and the remaining `h1` blocks are still untouched.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
