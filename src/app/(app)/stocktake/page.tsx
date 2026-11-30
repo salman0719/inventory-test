@@ -132,13 +132,10 @@ export default async function StocktakePage({
       )}
 
       {sessions.length === 0 ? (
-        <div className="rounded border border-line bg-surface px-3 py-10 text-center">
-          <p className="text-[13px] font-medium">No stocktakes yet</p>
-          <p className="mx-auto mt-1 max-w-[52ch] text-[12px] text-ink-muted">
-            Start one above to compare what is on the shelf with what the ledger
-            holds.
-          </p>
-        </div>
+        <Notice title="No stocktakes yet">
+          Start one above to compare what is on the shelf with what the ledger
+          holds.
+        </Notice>
       ) : (
         <>
           <div className="flex flex-col gap-2 min-[900px]:hidden">

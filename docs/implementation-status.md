@@ -113,6 +113,10 @@ Keep this file current. Do not report a task as complete until it has been verif
   rest, the copy column was 46, 48 or 52 characters depending on the file and is
   now 48, and the empty-state calls to action stopped retyping a 36 px link
   class — they are `ButtonLink`s now.
+- Stocktake empty state, 2026-11-30 (e82b24b): the one solid panel left on
+  that screen, "No stocktakes yet", is a `Notice` too, so every empty state on a
+  screen that uses a notice now shares one shape rather than a bordered box
+  beside a dashed one.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review
