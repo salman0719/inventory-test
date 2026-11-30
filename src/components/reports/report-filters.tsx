@@ -1,4 +1,5 @@
 import { FilterForm } from "@/components/filter-form";
+import { Select, labelClass } from "@/components/ui/field";
 import { FilterSearch } from "@/components/filter-search";
 import { MobileFilters, type FilterChip } from "@/components/mobile-filters";
 import {
@@ -11,9 +12,6 @@ import {
   type ReportFilters as Filters,
   type ReportKind,
 } from "@/lib/report-input";
-
-const SELECT =
-  "h-11 w-full rounded border border-line bg-surface px-2 text-[13px] text-ink min-[600px]:h-9 min-[600px]:w-auto";
 
 /** The current report without one filter; the phone's chips are links to it. */
 function hrefWith(values: Record<string, string | undefined>): string {
@@ -121,13 +119,11 @@ export function ReportFilters({
 
       {kind === "stock" ? (
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Status
-          </span>
-          <select
+          <span className={labelClass}>Status</span>
+          <Select
             name="status"
             defaultValue={filters.status === "all" ? "" : filters.status}
-            className={SELECT}
+            className="min-[600px]:w-auto"
           >
             <option value="">All stock</option>
             {REPORT_STATUSES.filter(
@@ -138,22 +134,20 @@ export function ReportFilters({
               </option>
             ))}
             <option value="ok">In stock</option>
-          </select>
+          </Select>
         </label>
       ) : null}
 
       {kind === "movements" ? (
         <>
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              Type
-            </span>
-            <select
+            <span className={labelClass}>Type</span>
+            <Select
               name="type"
               defaultValue={
                 filters.movementType === "all" ? "" : filters.movementType
               }
-              className={SELECT}
+              className="min-[600px]:w-auto"
             >
               <option value="">All types</option>
               {MOVEMENT_TYPE_FILTERS.filter((type) => type !== "all").map(
@@ -163,28 +157,24 @@ export function ReportFilters({
                   </option>
                 ),
               )}
-            </select>
+            </Select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              From
-            </span>
+            <span className={labelClass}>From</span>
             <input
               type="date"
               name="from"
               defaultValue={filters.from}
-              className={`${SELECT} min-[600px]:w-[150px]`}
+              className="min-[600px]:w-[150px]"
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              To
-            </span>
+            <span className={labelClass}>To</span>
             <input
               type="date"
               name="to"
               defaultValue={filters.to}
-              className={`${SELECT} min-[600px]:w-[150px]`}
+              className="min-[600px]:w-[150px]"
             />
           </label>
         </>
@@ -192,15 +182,13 @@ export function ReportFilters({
 
       {kind === "orders" ? (
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Status
-          </span>
-          <select
+          <span className={labelClass}>Status</span>
+          <Select
             name="status"
             defaultValue={
               filters.orderStatus === "all" ? "" : filters.orderStatus
             }
-            className={SELECT}
+            className="min-[600px]:w-auto"
           >
             <option value="">All orders</option>
             {ORDER_REPORT_STATUSES.filter((status) => status !== "all").map(
@@ -210,7 +198,7 @@ export function ReportFilters({
                 </option>
               ),
             )}
-          </select>
+          </Select>
         </label>
       ) : null}
     </div>
@@ -225,13 +213,11 @@ export function ReportFilters({
           filtered={filtered}
         >
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              Search
-            </span>
+            <span className={labelClass}>Search</span>
             <FilterSearch
               value={filters.q}
               placeholder={searchPlaceholder}
-              className="h-9 w-[220px] rounded border border-line bg-surface px-2.5 text-[13px]"
+              className="max-w-[220px]"
             />
           </label>
           {fields}

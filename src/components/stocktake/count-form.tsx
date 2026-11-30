@@ -7,12 +7,11 @@ import {
 } from "@/app/(app)/stocktake/actions";
 import { formatQuantity } from "@/lib/product-input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 
 const TH =
   "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
 const TD = "px-2.5 py-1.5 align-middle";
-const INPUT =
-  "h-8 w-24 rounded border border-line bg-surface px-1.5 text-right font-mono text-[12px]";
 
 export type CountLine = {
   id: string;
@@ -73,7 +72,9 @@ export function CountForm({
                   {line.unitOfMeasure}
                 </span>
               </span>
-              <input
+              <Input
+                size="sm"
+                mono
                 inputMode="decimal"
                 aria-label={`Counted quantity for ${line.productName}`}
                 value={counts[line.id] ?? ""}
@@ -84,7 +85,7 @@ export function CountForm({
                   }))
                 }
                 placeholder="—"
-                className="h-11 w-24 rounded border border-line bg-surface px-2 text-right font-mono text-[13px]"
+                className="max-w-24 text-right"
               />
             </div>
           </div>
@@ -119,7 +120,9 @@ export function CountForm({
                   </span>
                 </td>
                 <td className={`${TD} text-right`}>
-                  <input
+                  <Input
+                    size="sm"
+                    mono
                     name={`count:${line.id}`}
                     inputMode="decimal"
                     aria-label={`Counted quantity for ${line.productName}`}
@@ -131,7 +134,7 @@ export function CountForm({
                       }))
                     }
                     placeholder="—"
-                    className={INPUT}
+                    className="ml-auto max-w-24 text-right"
                   />
                 </td>
               </tr>

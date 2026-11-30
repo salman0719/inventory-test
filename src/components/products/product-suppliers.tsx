@@ -9,10 +9,7 @@ import {
 } from "@/app/(app)/products/actions";
 import type { ProductSupplierLink, SupplierOption } from "@/lib/products";
 import { Button } from "@/components/ui/button";
-
-const INPUT =
-  "h-8 w-full rounded border border-line bg-surface px-2 text-[12px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
+import { Input, Select, labelClass } from "@/components/ui/field";
 
 function leadTimeLabel(days: number | null): string {
   if (days === null) return "no lead time";
@@ -98,7 +95,7 @@ export function ProductSuppliers({
       {canEdit ? (
         <form action={addAction} className="mt-2 flex flex-col gap-1.5">
           <input type="hidden" name="productId" value={productId} />
-          <span className={LABEL}>Add another supplier</span>
+          <span className={labelClass}>Add another supplier</span>
           {available.length === 0 ? (
             <p className="text-[11.5px] text-ink-faint">
               Every active supplier is already linked.
@@ -106,29 +103,30 @@ export function ProductSuppliers({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-1.5">
-                <select name="supplierId" required className={INPUT}>
+                <Select size="sm" name="supplierId" required>
                   <option value="">Choose a supplier</option>
                   {available.map((supplier) => (
                     <option key={supplier.id} value={supplier.id}>
                       {supplier.name}
                     </option>
                   ))}
-                </select>
-                <input
+                </Select>
+                <Input
+                  size="sm"
+                  mono
                   name="supplierSku"
                   maxLength={60}
                   placeholder="their code (optional)"
-                  className={`${INPUT} font-mono`}
                 />
               </div>
               <div className="flex flex-wrap items-end gap-1.5">
                 <label className="flex min-w-[150px] flex-1 flex-col gap-1">
-                  <span className={LABEL}>Lead time override</span>
-                  <input
+                  <span className={labelClass}>Lead time override</span>
+                  <Input
+                    size="sm"
                     name="leadTimeDays"
                     inputMode="numeric"
                     placeholder="supplier default"
-                    className={INPUT}
                   />
                 </label>
                 <Button

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fieldClass } from "@/components/ui/field";
 
 type Props = {
   /** The search term the URL currently carries. */
@@ -8,6 +9,7 @@ type Props = {
   placeholder: string;
   /** Accessible name, for a field that is not inside its own label. */
   label?: string;
+  /** Layout only — width and flex behaviour. The field shape comes from `fieldClass`. */
   className: string;
 };
 
@@ -40,7 +42,7 @@ function SearchInput({
       onChange={(event) => setTerm(event.target.value)}
       placeholder={placeholder}
       aria-label={label}
-      className={className}
+      className={fieldClass({ className })}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import {
   closeShortOrder,
   type OrderActionState,
@@ -35,13 +36,12 @@ export function CloseShortForm({ orderId }: { orderId: string }) {
       <p className="text-[11px] text-ink-muted">
         Use this when the rest is not coming. The order closes as received.
       </p>
-      <input
+      <Input
         name="reason"
         maxLength={500}
         required
         placeholder="Why is the rest not coming?"
         aria-label="Why the order is closing short"
-        className="h-9 rounded border border-line bg-surface px-2 text-[12px]"
       />
       {state.error ? (
         <p role="alert" className="text-[12px] text-danger">

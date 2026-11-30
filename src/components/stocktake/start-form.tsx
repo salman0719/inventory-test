@@ -7,10 +7,7 @@ import {
 } from "@/app/(app)/stocktake/actions";
 import type { CategoryOption } from "@/lib/products";
 import { Button } from "@/components/ui/button";
-
-const INPUT =
-  "h-9 w-full rounded border border-line bg-surface px-2 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
+import { Field, Input, Select } from "@/components/ui/field";
 
 /**
  * Start a sheet. The filters are stored with the session and decide which products
@@ -32,13 +29,11 @@ export function StartStocktakeForm({
   return (
     <form action={formAction} className="flex flex-col gap-2.5">
       <div className="grid gap-2 sm:grid-cols-[200px_minmax(0,1fr)]">
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Category</span>
-          <select
+        <Field label="Category">
+          <Select
             name="categoryId"
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
-            className={INPUT}
           >
             <option value="">All categories</option>
             {categories.map((category) => (
@@ -46,20 +41,18 @@ export function StartStocktakeForm({
                 {category.name}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Field>
 
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Name or SKU contains</span>
-          <input
+        <Field label="Name or SKU contains">
+          <Input
             name="search"
             maxLength={80}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Leave empty to count everything"
-            className={INPUT}
           />
-        </label>
+        </Field>
       </div>
 
       <p className="text-[11px] text-ink-muted">

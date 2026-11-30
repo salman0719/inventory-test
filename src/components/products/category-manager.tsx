@@ -9,6 +9,7 @@ import {
 } from "@/app/(app)/products/actions";
 import type { CategoryOption } from "@/lib/products";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { CategoryForm } from "./category-form";
 
 export function CategoryManager({
@@ -77,13 +78,13 @@ function CategoryRow({
             <input type="hidden" name="id" value={category.id} />
             <label className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="sr-only">Category name</span>
-              <input
+              <Input
                 name="name"
                 required
                 maxLength={60}
                 defaultValue={category.name}
                 aria-label={`Rename ${category.name}`}
-                className="h-9 w-full min-w-0 rounded border border-line bg-surface px-2 text-[13px]"
+                className="min-w-0"
               />
             </label>
             <Button

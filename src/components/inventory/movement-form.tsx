@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/field";
 import {
   recordMovement,
   type MovementFormState,
@@ -12,10 +13,6 @@ import {
   type MovementDirection,
   type MovementType,
 } from "@/lib/stock-input";
-
-const INPUT =
-  "h-9 w-full rounded border border-line bg-surface px-2 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
 
 /**
  * The only control that changes stock. It offers stock in, stock out and an
@@ -59,60 +56,54 @@ export function MovementForm({
       <input type="hidden" name="productId" value={productId} />
 
       <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2">
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Movement</span>
-          <select
+        <Field label="Movement">
+          <Select
             name="movementType"
             value={movementType}
             onChange={(event) =>
               setMovementType(event.target.value as MovementType)
             }
-            className={INPUT}
           >
             {MOVEMENT_TYPES.map((type) => (
               <option key={type} value={type}>
                 {MOVEMENT_LABELS[type]}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Field>
 
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Quantity ({unit})</span>
-          <input
+        <Field label={`Quantity (${unit})`}>
+          <Input
             name="quantity"
             required
             inputMode="decimal"
             placeholder="0"
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            className={`${INPUT} font-mono`}
+            mono
           />
-        </label>
+        </Field>
       </div>
 
       {movementType === "adjustment" ? (
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Direction</span>
-          <select
+        <Field label="Direction">
+          <Select
             name="direction"
             value={direction}
             onChange={(event) =>
               setDirection(event.target.value as MovementDirection)
             }
-            className={INPUT}
           >
             <option value="in">Add to stock</option>
             <option value="out">Remove from stock</option>
-          </select>
-        </label>
+          </Select>
+        </Field>
       ) : null}
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>
-          Reason{movementType === "adjustment" ? " (required)" : " (optional)"}
-        </span>
-        <input
+      <Field
+        label={`Reason${movementType === "adjustment" ? " (required)" : " (optional)"}`}
+      >
+        <Input
           name="reason"
           maxLength={200}
           value={reason}
@@ -122,9 +113,8 @@ export function MovementForm({
               ? "Stock-take correction, damage, sample…"
               : "Delivery note, supplier, note…"
           }
-          className={INPUT}
         />
-      </label>
+      </Field>
 
       {state.error ? (
         <p

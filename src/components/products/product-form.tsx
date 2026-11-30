@@ -6,16 +6,13 @@ import {
   type ProductFormState,
 } from "@/app/(app)/products/actions";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ProductDefaults } from "@/lib/product-defaults";
 import type {
   CategoryOption,
   ProductSupplierLink,
   SupplierOption,
 } from "@/lib/products";
-
-const INPUT =
-  "h-9 w-full rounded border border-line bg-surface px-2 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
 
 const UNITS = [
   "ea",
@@ -128,72 +125,62 @@ export function ProductForm({
     <form action={formAction} className="flex flex-col gap-2.5">
       <input type="hidden" name="id" value={defaults.id} />
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Name</span>
-        <input {...bind("name")} required maxLength={120} className={INPUT} />
-      </label>
+      <Field label="Name">
+        <Input {...bind("name")} required maxLength={120} />
+      </Field>
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>SKU</span>
-          <input
-            {...bind("sku")}
-            required
-            maxLength={40}
-            className={`${INPUT} font-mono`}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Unit</span>
-          <input
+        <Field label="SKU">
+          <Input {...bind("sku")} required maxLength={40} mono />
+        </Field>
+        <Field label="Unit">
+          <Input
             {...bind("unitOfMeasure")}
             required
             maxLength={12}
             list="product-units"
-            className={INPUT}
           />
           <datalist id="product-units">
             {UNITS.map((unit) => (
               <option key={unit} value={unit} />
             ))}
           </datalist>
-        </label>
+        </Field>
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Barcode</span>
-        <input
+      <Field
+        label="Barcode"
+        hint="Used by the scanner. Leave it blank when the product has no barcode."
+      >
+        <Input
           {...bind("barcode")}
           maxLength={80}
           placeholder="optional — the manufacturer's barcode"
-          className={`${INPUT} font-mono`}
+          mono
         />
-        <span className="text-[11px] text-ink-faint">
-          Used by the scanner. Leave it blank when the product has no barcode.
-        </span>
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Category</span>
-        <select {...bind("categoryId")} className={INPUT}>
+      <Field label="Category">
+        <Select {...bind("categoryId")}>
           <option value="">No category</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Default supplier</span>
-        <select
+      <Field
+        label="Default supplier"
+        hint="A product needs a default supplier. Add other suppliers from the product panel after saving."
+      >
+        <Select
           name="supplierId"
           value={fields.supplierId}
           onChange={(event) => chooseSupplier(event.target.value)}
           required
           disabled={suppliers.length === 0}
-          className={`${INPUT} disabled:text-ink-muted`}
         >
           <option value="">
             {suppliers.length === 0 ? "No suppliers yet" : "Choose a supplier"}
@@ -203,76 +190,50 @@ export function ProductForm({
               {supplier.name}
             </option>
           ))}
-        </select>
-        <span className="text-[11px] text-ink-faint">
-          A product needs a default supplier. Add other suppliers from the
-          product panel after saving.
-        </span>
-      </label>
+        </Select>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Default supplier code</span>
-        <input
+      <Field label="Default supplier code">
+        <Input
           {...bind("supplierSku")}
           maxLength={60}
           placeholder="optional — the code on their invoice"
-          className={`${INPUT} font-mono`}
+          mono
         />
-      </label>
+      </Field>
 
       <div className="grid grid-cols-3 gap-2">
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Cost</span>
-          <input
-            {...bind("costPrice")}
-            required
-            inputMode="decimal"
-            className={`${INPUT} font-mono`}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Sell</span>
-          <input
+        <Field label="Cost">
+          <Input {...bind("costPrice")} required inputMode="decimal" mono />
+        </Field>
+        <Field label="Sell">
+          <Input
             {...bind("sellingPrice")}
             inputMode="decimal"
             placeholder="optional"
-            className={`${INPUT} font-mono`}
+            mono
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Reorder</span>
-          <input
-            {...bind("reorderLevel")}
-            required
-            inputMode="decimal"
-            className={`${INPUT} font-mono`}
-          />
-        </label>
+        </Field>
+        <Field label="Reorder">
+          <Input {...bind("reorderLevel")} required inputMode="decimal" mono />
+        </Field>
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Target stock</span>
-        <input
+      <Field
+        label="Target stock"
+        hint="Reorder suggestions aim for this level. Leave it blank to use twice the reorder level."
+      >
+        <Input
           {...bind("targetStockLevel")}
           inputMode="decimal"
           placeholder="optional"
-          className={`${INPUT} font-mono`}
+          mono
         />
-        <span className="text-[11px] text-ink-faint">
-          Reorder suggestions aim for this level. Leave it blank to use twice
-          the reorder level.
-        </span>
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Description</span>
-        <textarea
-          {...bind("description")}
-          rows={3}
-          maxLength={2000}
-          className="w-full rounded border border-line bg-surface px-2 py-1.5 text-[13px]"
-        />
-      </label>
+      <Field label="Description">
+        <Textarea {...bind("description")} rows={3} maxLength={2000} />
+      </Field>
 
       {state.error ? (
         <p

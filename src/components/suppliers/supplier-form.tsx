@@ -6,11 +6,8 @@ import {
   type SupplierFormState,
 } from "@/app/(app)/suppliers/actions";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Field, Input, Textarea } from "@/components/ui/field";
 import type { SupplierDefaults } from "@/lib/supplier-defaults";
-
-const INPUT =
-  "h-9 w-full rounded border border-line bg-surface px-2 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
 
 function toField(value: string | null): string {
   return value ?? "";
@@ -70,78 +67,57 @@ export function SupplierForm({
     <form action={formAction} className="flex flex-col gap-2.5">
       <input type="hidden" name="id" value={defaults.id} />
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Business name</span>
-        <input {...bind("name")} required maxLength={120} className={INPUT} />
-      </label>
+      <Field label="Business name">
+        <Input {...bind("name")} required maxLength={120} />
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Contact name</span>
-        <input
-          {...bind("contactName")}
-          maxLength={80}
-          placeholder="optional"
-          className={INPUT}
-        />
-      </label>
+      <Field label="Contact name">
+        <Input {...bind("contactName")} maxLength={80} placeholder="optional" />
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Email</span>
-        <input
+      <Field label="Email">
+        <Input
           {...bind("email")}
           type="email"
           maxLength={120}
           placeholder="optional"
-          className={INPUT}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Phone</span>
-        <input
-          {...bind("phone")}
-          maxLength={40}
-          placeholder="optional"
-          className={INPUT}
-        />
-      </label>
+      <Field label="Phone">
+        <Input {...bind("phone")} maxLength={40} placeholder="optional" />
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Lead time (days)</span>
-        <input
+      <Field
+        label="Lead time (days)"
+        hint="Calendar days from ordering to delivery. Used to pre-fill the expected date on a draft order."
+      >
+        <Input
           {...bind("leadTimeDays")}
           inputMode="numeric"
           maxLength={3}
           placeholder="optional"
-          className={`${INPUT} font-mono`}
+          mono
         />
-        <span className="text-[11px] text-ink-faint">
-          Calendar days from ordering to delivery. Used to pre-fill the expected
-          date on a draft order.
-        </span>
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Address</span>
-        <textarea
+      <Field label="Address">
+        <Textarea
           {...bind("address")}
           rows={2}
           maxLength={200}
           placeholder="optional"
-          className="w-full rounded border border-line bg-surface px-2 py-1.5 text-[13px]"
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Notes</span>
-        <textarea
+      <Field label="Notes">
+        <Textarea
           {...bind("notes")}
           rows={3}
           maxLength={2000}
           placeholder="delivery days, order cut-off, account terms"
-          className="w-full rounded border border-line bg-surface px-2 py-1.5 text-[13px]"
         />
-      </label>
+      </Field>
 
       {state.error ? (
         <p

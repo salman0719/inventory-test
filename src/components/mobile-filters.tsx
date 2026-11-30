@@ -112,7 +112,7 @@ export function MobileFilters({
           value={q}
           placeholder={searchPlaceholder}
           label={searchLabel}
-          className="h-11 min-w-0 flex-1 rounded border border-line bg-surface px-2.5 text-[13px]"
+          className="min-w-0 flex-1"
         />
         <button
           ref={buttonRef}

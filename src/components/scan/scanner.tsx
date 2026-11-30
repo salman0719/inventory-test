@@ -17,6 +17,7 @@ import type {
   ScanWorkerResponse,
 } from "@/lib/scan-worker-protocol";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 
 type ScanEnvironment = {
   support: ScannerSupport;
@@ -556,14 +557,16 @@ export function Scanner({
               Barcode or SKU
             </label>
             <div className="flex gap-2">
-              <input
+              <Input
                 id="scan-code"
+                size="lg"
+                mono
                 name="code"
                 defaultValue={code ?? ""}
                 required
                 autoComplete="off"
                 spellCheck={false}
-                className="min-h-[40px] min-w-0 flex-1 rounded border border-line bg-surface px-2.5 font-mono text-[13px] outline-none focus:border-accent"
+                className="min-w-0 flex-1"
                 placeholder="e.g. 9300675024235"
               />
               <Button type="submit" size="lg">

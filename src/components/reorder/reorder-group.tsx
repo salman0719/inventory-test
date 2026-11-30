@@ -6,15 +6,13 @@ import {
   type ReorderFormState,
 } from "@/app/(app)/reorder/actions";
 import { formatQuantity } from "@/lib/product-input";
+import { Input } from "@/components/ui/field";
 import { quantityField } from "@/lib/purchase-order-input";
 import type { ReorderSupplierGroup } from "@/lib/reorder";
 
 const TH =
   "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
 const TD = "px-2.5 py-1.5 align-middle";
-const INPUT =
-  "h-8 w-20 rounded border border-line bg-surface px-1.5 text-right font-mono text-[12px] disabled:bg-panel disabled:text-ink-faint";
-
 function leadTimeLabel(days: number | null): string {
   if (days === null) return "No lead time recorded";
   if (days === 0) return "Usually same day";
@@ -288,7 +286,9 @@ export function ReorderGroup({
                     </td>
                     <td className={`${TD} text-right`}>
                       {interactive ? (
-                        <input
+                        <Input
+                          size="sm"
+                          mono
                           name={`quantity:${row.productId}`}
                           value={
                             quantities[row.productId] ??
@@ -303,7 +303,7 @@ export function ReorderGroup({
                           inputMode="decimal"
                           disabled={row.onDraft}
                           aria-label={`Quantity to order for ${row.name}`}
-                          className={INPUT}
+                          className="max-w-20 text-right"
                         />
                       ) : (
                         <span className="font-mono">

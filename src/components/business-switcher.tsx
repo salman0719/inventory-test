@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Select } from "@/components/ui/field";
 import { selectBusiness } from "@/app/(app)/actions";
 import type { BusinessOption } from "@/lib/active-business";
 import { RouteProgress } from "./route-progress";
@@ -47,7 +48,7 @@ export function BusinessSwitcher({
           <span className="hidden text-[10px] uppercase tracking-[0.07em] text-ink-muted sm:inline">
             Business
           </span>
-          <select
+          <Select
             value={active?.id ?? ""}
             disabled={pending}
             onChange={(event) => {
@@ -60,7 +61,7 @@ export function BusinessSwitcher({
                 await selectBusiness(businessId);
               });
             }}
-            className="h-9 max-w-[180px] rounded border border-line bg-surface px-2 text-[13px] font-medium text-ink disabled:opacity-60 sm:max-w-none"
+            className="max-w-[180px] font-medium sm:max-w-none"
             aria-label="Active business"
           >
             {businesses.map((business) => (
@@ -68,7 +69,7 @@ export function BusinessSwitcher({
                 {business.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {active ? (
           <span className="hidden rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] uppercase tracking-[0.06em] text-ink-muted sm:inline">

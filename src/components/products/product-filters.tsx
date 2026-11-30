@@ -1,4 +1,5 @@
 import { FilterForm } from "@/components/filter-form";
+import { Select, labelClass } from "@/components/ui/field";
 import { FilterSearch } from "@/components/filter-search";
 import { MobileFilters, type FilterChip } from "@/components/mobile-filters";
 import type { CategoryOption } from "@/lib/products";
@@ -11,9 +12,6 @@ const SORT_LABELS: Record<ProductSort, string> = {
   onhand: "On hand, high to low",
   updated: "Recently updated",
 };
-
-const SELECT =
-  "h-11 w-full rounded border border-line bg-surface px-2 text-[13px] text-ink min-[600px]:h-9 min-[600px]:w-auto";
 
 /** The current view without one filter; the phone's chips are links to it. */
 function hrefWith(values: Record<string, string | undefined>): string {
@@ -85,30 +83,30 @@ export function ProductFilters({
       className="flex flex-col gap-3 min-[600px]:contents"
     >
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-          Category
-        </span>
-        <select name="cat" defaultValue={categoryId} className={SELECT}>
+        <span className={labelClass}>Category</span>
+        <Select
+          name="cat"
+          defaultValue={categoryId}
+          className="min-[600px]:w-auto"
+        >
           <option value="">All categories</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name} ({category.productCount})
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-          Sort
-        </span>
-        <select name="sort" defaultValue={sort} className={SELECT}>
+        <span className={labelClass}>Sort</span>
+        <Select name="sort" defaultValue={sort} className="min-[600px]:w-auto">
           {PRODUCT_SORTS.map((option) => (
             <option key={option} value={option}>
               {SORT_LABELS[option]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <label className="flex min-h-[44px] items-center gap-1.5 text-[12px] min-[600px]:min-h-[36px]">
@@ -129,13 +127,11 @@ export function ProductFilters({
       <div className="hidden min-[600px]:block">
         <FilterForm action="/products" filtered={filtered}>
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              Search
-            </span>
+            <span className={labelClass}>Search</span>
             <FilterSearch
               value={q}
               placeholder="Name, SKU or barcode"
-              className="h-9 w-[190px] rounded border border-line bg-surface px-2.5 text-[13px]"
+              className="max-w-[190px]"
             />
           </label>
           {fields}

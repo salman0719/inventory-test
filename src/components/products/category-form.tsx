@@ -6,6 +6,7 @@ import {
   type CategoryFormState,
 } from "@/app/(app)/products/actions";
 import { Button } from "@/components/ui/button";
+import { Input, labelClass } from "@/components/ui/field";
 
 export function CategoryForm() {
   const [state, formAction, pending] = useActionState<
@@ -16,15 +17,13 @@ export function CategoryForm() {
   return (
     <form action={formAction} className="flex flex-wrap items-start gap-2">
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-          New category
-        </span>
-        <input
+        <span className={labelClass}>New category</span>
+        <Input
           name="name"
           required
           maxLength={60}
           placeholder="e.g. Packaging"
-          className="h-9 w-[190px] rounded border border-line bg-surface px-2.5 text-[13px]"
+          className="max-w-[190px]"
         />
       </label>
       <Button

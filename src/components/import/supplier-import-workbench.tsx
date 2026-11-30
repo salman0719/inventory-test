@@ -1,5 +1,6 @@
 "use client";
 
+import { Select, labelClass } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
 import {
@@ -24,9 +25,6 @@ import {
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { ImportHistory } from "./import-history";
 import { readCsvFile } from "./read-csv-file";
-
-const INPUT = "h-9 rounded border border-line bg-surface px-2 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -355,7 +353,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
 
           <div className="flex flex-wrap items-end gap-3 border-b border-line px-3 py-2.5">
             <label className="flex flex-col gap-1">
-              <span className={`${LABEL} flex items-center gap-1.5`}>
+              <span className={` flex items-center gap-1.5`}>
                 Header row
                 {suggestedHeaderRow === headerRow ? (
                   <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-success">
@@ -363,12 +361,11 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                   </span>
                 ) : null}
               </span>
-              <select
+              <Select
                 value={headerRow}
                 onChange={(event) =>
                   chooseHeaderRow(Number(event.target.value))
                 }
-                className={INPUT}
               >
                 {Array.from(
                   {
@@ -383,7 +380,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                     Row {number}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
 
@@ -420,8 +417,8 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                   ) || "—"}
                 </p>
                 <label className="flex flex-col gap-1">
-                  <span className={LABEL}>Import as</span>
-                  <select
+                  <span className={labelClass}>Import as</span>
+                  <Select
                     aria-label={`Import ${headers[match.index] ?? "column"} as`}
                     value={match.field ?? ""}
                     onChange={(event) =>
@@ -430,7 +427,6 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                         event.target.value as SupplierField | "",
                       )
                     }
-                    className={`${INPUT} w-full`}
                   >
                     <option value="">Ignore this column</option>
                     {SUPPLIER_FIELDS.map((field) => (
@@ -439,7 +435,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                         {field.required ? " (required)" : ""}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </li>
             ))}
@@ -487,7 +483,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                       ) || "—"}
                     </td>
                     <td className="px-3 py-2 align-top">
-                      <select
+                      <Select
                         aria-label={`Import ${headers[match.index] ?? "column"} as`}
                         value={match.field ?? ""}
                         onChange={(event) =>
@@ -496,7 +492,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                             event.target.value as SupplierField | "",
                           )
                         }
-                        className={`${INPUT} w-full min-w-[180px]`}
+                        className="min-w-[180px]"
                       >
                         <option value="">Ignore this column</option>
                         {SUPPLIER_FIELDS.map((field) => (
@@ -505,7 +501,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                             {field.required ? " (required)" : ""}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                   </tr>
                 ))}
@@ -856,7 +852,7 @@ function Figure({
 }) {
   return (
     <div>
-      <dt className={LABEL}>{label}</dt>
+      <dt className={labelClass}>{label}</dt>
       <dd
         className={`font-mono text-[15px] ${
           tone === "success"

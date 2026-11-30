@@ -6,6 +6,14 @@ import {
   type OrderFormState,
 } from "@/app/(app)/purchase-orders/actions";
 import { Button, ButtonLink } from "@/components/ui/button";
+import {
+  Field,
+  Input,
+  Select,
+  Textarea,
+  hintClass,
+  labelClass,
+} from "@/components/ui/field";
 import { suggestedDeliveryDate } from "@/lib/purchase-order-input";
 
 /**
@@ -61,10 +69,6 @@ function toRows(defaults: OrderFormDefaults): Row[] {
     unitCost: line.unitCost,
   }));
 }
-
-const INPUT =
-  "h-9 w-full rounded border border-line bg-surface px-2 text-[13px]";
-const LABEL = "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
 
 export function PurchaseOrderForm({
   mode,
@@ -132,14 +136,19 @@ export function PurchaseOrderForm({
     <form action={formAction} className="flex flex-col gap-2.5">
       <input type="hidden" name="id" value={defaults.id} />
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Supplier</span>
-        <select
+      <Field
+        label="Supplier"
+        hint={
+          mode === "edit"
+            ? "Changing the supplier clears the lines."
+            : undefined
+        }
+      >
+        <Select
           name="supplierId"
           required
           value={supplierId}
           onChange={(event) => chooseSupplier(event.target.value)}
-          className={INPUT}
         >
           <option value="">
             {suppliers.length === 0 ? "No suppliers yet" : "Choose a supplier"}
@@ -149,35 +158,28 @@ export function PurchaseOrderForm({
               {supplier.name}
             </option>
           ))}
-        </select>
-        {mode === "edit" ? (
-          <span className="text-[11px] text-ink-faint">
-            Changing the supplier clears the lines.
-          </span>
-        ) : null}
-      </label>
+        </Select>
+      </Field>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Expected delivery</span>
-        <input
+      <Field label="Expected delivery">
+        <Input
           type="date"
           name="expectedDeliveryAt"
           value={expectedDeliveryAt}
           onChange={(event) => setExpectedDeliveryAt(event.target.value)}
-          className={INPUT}
         />
         {supplierLeadTime !== null && supplierLeadTime !== undefined ? (
-          <span className="text-[11px] text-ink-faint">
+          <span className={hintClass}>
             {supplierLeadTime === 0
               ? "This supplier usually delivers the same day. "
               : `This supplier usually takes ${supplierLeadTime} calendar ${supplierLeadTime === 1 ? "day" : "days"}. `}
             The date is a suggestion you can change.
           </span>
         ) : null}
-      </label>
+      </Field>
 
       <div className="flex flex-col gap-1.5">
-        <span className={LABEL}>Lines</span>
+        <span className={labelClass}>Lines</span>
         {rows.map((row) => {
           const product = products.find(
             (option) => option.id === row.productId,
@@ -189,12 +191,12 @@ export function PurchaseOrderForm({
             >
               <label className="flex min-w-0 flex-col gap-1">
                 <span className="sr-only">Product</span>
-                <select
+                <Select
                   name="productId"
                   value={row.productId}
                   onChange={(event) => chooseProduct(row, event.target.value)}
                   disabled={supplierId === ""}
-                  className={`${INPUT} min-w-0 disabled:text-ink-muted`}
+                  className="min-w-0"
                 >
                   <option value="">
                     {supplierId === ""
@@ -208,11 +210,11 @@ export function PurchaseOrderForm({
                       {option.name} ({option.sku})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="flex flex-col gap-1">
                 <span className="sr-only">Quantity</span>
-                <input
+                <Input
                   name="quantity"
                   inputMode="decimal"
                   placeholder="0"
@@ -220,7 +222,7 @@ export function PurchaseOrderForm({
                   onChange={(event) =>
                     updateRow(row.key, { quantity: event.target.value })
                   }
-                  className={`${INPUT} font-mono`}
+                  mono
                 />
                 <span className="text-[10.5px] text-ink-faint">
                   {product?.unitOfMeasure ?? "qty"}
@@ -228,7 +230,7 @@ export function PurchaseOrderForm({
               </label>
               <label className="flex flex-col gap-1">
                 <span className="sr-only">Unit cost</span>
-                <input
+                <Input
                   name="unitCost"
                   inputMode="decimal"
                   placeholder="0.00"
@@ -236,7 +238,7 @@ export function PurchaseOrderForm({
                   onChange={(event) =>
                     updateRow(row.key, { unitCost: event.target.value })
                   }
-                  className={`${INPUT} font-mono`}
+                  mono
                 />
                 <span className="text-[10.5px] text-ink-faint">unit cost</span>
               </label>
@@ -275,17 +277,15 @@ export function PurchaseOrderForm({
         </Button>
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className={LABEL}>Notes</span>
-        <textarea
+      <Field label="Notes">
+        <Textarea
           name="notes"
           rows={2}
           maxLength={2000}
           defaultValue={defaults.notes}
           placeholder="Delivery instructions, account reference…"
-          className="w-full rounded border border-line bg-surface px-2 py-1.5 text-[13px]"
         />
-      </label>
+      </Field>
 
       {state.error ? (
         <p

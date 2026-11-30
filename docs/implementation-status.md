@@ -48,9 +48,24 @@ Keep this file current. Do not report a task as complete until it has been verif
   CSV import workbenches and the scanner. That removed the seven copy-pasted
   `BUTTON` constants, the workbenches' `PRIMARY`/`SECONDARY` and the header's own
   action classes; the hidden file input's `label` uses `buttonClass` so a file
-  picker looks like the primary button beside it. Not migrated yet: the admin
-  screens, auth, the navigation, and icon-only buttons, which keep their bespoke
-  geometry.
+  picker looks like the primary button beside it. Not migrated yet: the admin screens, auth, the navigation, and icon-only buttons, which keep their
+  bespoke geometry.
+- Fields, 2026-11-29 (uncommitted): the first half of F2.
+  `src/components/ui/field.tsx` holds `Input`, `Select`, `Textarea` and `Field`
+  (label + control + hint), plus `fieldClass` for a field that brings its own
+  behaviour and the shared `labelClass`/`hintClass` tokens. Sizes are `sm` 32,
+  `md` 36 and `lg` 40 px; the touch rule in `globals.css` still floors every
+  control at 44 px below 900 px, so a form is 36 px on a desktop and 44 px on a
+  phone. Migrated: the product, supplier, movement, purchase-order, receiving,
+  close-short, stocktake start and count, and category forms, the supplier-link
+  and reorder quantity rows, all four filter bars and their search, the category
+  rename row, the business switcher, the scan field and both import workbenches.
+  That removed thirteen `INPUT`/`LABEL`/`SELECT` constants; only the auth
+  form still defines one. Because the repo has no
+  class-merge utility, the base is `w-full` and a narrower field caps itself with
+  `max-w-*`. Not migrated yet: the admin screens and the auth forms (14 controls),
+  and the per-row checkboxes. `TH`/`TD`, the dashed notice blocks, the status
+  chips and the remaining `h1` blocks are still untouched.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

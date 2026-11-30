@@ -7,6 +7,7 @@ import {
 } from "@/app/(app)/purchase-orders/actions";
 import { formatQuantity } from "@/lib/product-input";
 import { Button } from "@/components/ui/button";
+import { Input, labelClass } from "@/components/ui/field";
 
 export type ReceivableLine = {
   id: string;
@@ -77,12 +78,12 @@ export function ReceiveForm({
               <SplitField name="rejected" label="Rejected" defaultValue="0" />
             </div>
 
-            <input
+            <Input
+              size="sm"
               name="reason"
               maxLength={500}
               placeholder="What was wrong? (needed for damaged or rejected)"
               aria-label={`What was wrong with ${line.productName}`}
-              className="h-8 rounded border border-line bg-surface px-1.5 text-[11px]"
             />
           </div>
         ))}
@@ -123,15 +124,15 @@ function SplitField({
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-        {label}
-      </span>
-      <input
+      <span className={labelClass}>{label}</span>
+      <Input
         id={id}
+        size="sm"
+        mono
         name={name}
         inputMode="decimal"
         defaultValue={defaultValue}
-        className="h-8 w-full rounded border border-line bg-surface px-1.5 text-right font-mono text-[12px]"
+        className="text-right"
       />
     </label>
   );
