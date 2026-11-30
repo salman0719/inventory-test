@@ -70,7 +70,13 @@ Keep this file current. Do not report a task as complete until it has been verif
   selects, the rejection note — are `md` in the admin chrome and `lg` on the
   auth panel, where the old boxes were already 40 px. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
-  `max-w-*`. Not migrated yet: the per-row checkboxes.
+  `max-w-*`.
+- Checkboxes, 2026-11-30 (72bbd52): `src/components/ui/checkbox.tsx` holds
+  `Checkbox` at `sm` 14, `md` 16 and `lg` 20 px, with `accent-accent` and the
+  disabled opacity named once. The reorder group's row and select-all boxes,
+  both filter bars and the options on each import workbench are on it. Only the
+  reorder boxes had named the accent before, so the filters and the import
+  options ticked in the browser's own blue, at 16 px and at its default size.
 - Tables, 2026-11-30 (`edf6b5c`): the second half of F2.
   `src/components/ui/table.tsx` holds `Table`, `TableHead`, `Th`, `Td` and
   `TableRow`: one header band, one cell padding, and `numeric` for the

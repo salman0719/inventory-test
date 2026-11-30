@@ -1,4 +1,5 @@
 import { FilterForm } from "@/components/filter-form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, labelClass } from "@/components/ui/field";
 import { FilterSearch } from "@/components/filter-search";
 import { MobileFilters, type FilterChip } from "@/components/mobile-filters";
@@ -110,13 +111,7 @@ export function ProductFilters({
       </label>
 
       <label className="flex min-h-[44px] items-center gap-1.5 text-[12px] min-[600px]:min-h-[36px]">
-        <input
-          type="checkbox"
-          name="archived"
-          value="true"
-          defaultChecked={archived}
-          className="h-4 w-4"
-        />
+        <Checkbox name="archived" value="true" defaultChecked={archived} />
         Include archived
       </label>
     </div>

@@ -6,6 +6,7 @@ import {
   type ReorderFormState,
 } from "@/app/(app)/reorder/actions";
 import { formatQuantity } from "@/lib/product-input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/field";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { quantityField } from "@/lib/purchase-order-input";
@@ -100,13 +101,12 @@ export function ReorderGroup({
         {interactive ? (
           <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 min-[900px]:hidden">
             <label className="inline-flex min-h-[44px] items-center gap-2 text-[11.5px] text-ink-muted">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="lg"
                 checked={allSelected}
                 onChange={toggleAll}
                 disabled={selectable.length === 0}
                 aria-label={`Select every product to reorder from ${group.supplierName}`}
-                className="h-5 w-5 accent-accent disabled:opacity-40"
               />
               Select all
             </label>
@@ -124,13 +124,13 @@ export function ReorderGroup({
             >
               {interactive ? (
                 <label className="flex h-11 w-11 shrink-0 items-start justify-center self-start">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="lg"
+                    className="mt-0.5"
                     checked={selected.has(row.productId)}
                     onChange={() => toggle(row.productId)}
                     disabled={row.onDraft}
                     aria-label={`Select ${row.name}`}
-                    className="mt-0.5 h-5 w-5 accent-accent disabled:opacity-40"
                   />
                 </label>
               ) : null}
@@ -208,13 +208,12 @@ export function ReorderGroup({
               <tr>
                 {interactive ? (
                   <Th className="w-8">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={allSelected}
                       onChange={toggleAll}
                       disabled={selectable.length === 0}
                       aria-label={`Select every product to reorder from ${group.supplierName}`}
-                      className="h-3.5 w-3.5 accent-accent disabled:opacity-40"
                     />
                   </Th>
                 ) : null}
@@ -231,15 +230,14 @@ export function ReorderGroup({
                   <TableRow key={row.productId}>
                     {interactive ? (
                       <Td>
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           name="product"
                           value={row.productId}
                           checked={selected.has(row.productId)}
                           onChange={() => toggle(row.productId)}
                           disabled={row.onDraft}
                           aria-label={`Select ${row.name}`}
-                          className="h-3.5 w-3.5 accent-accent disabled:opacity-40"
                         />
                       </Td>
                     ) : null}

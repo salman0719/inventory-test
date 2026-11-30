@@ -25,6 +25,7 @@ import {
 } from "@/lib/import-input";
 import { formatMoney } from "@/lib/product-input";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ImportHistory } from "./import-history";
 import { readCsvFile } from "./read-csv-file";
@@ -831,14 +832,12 @@ function ReviewStep({
 
       <div className="flex flex-col gap-2 border-t border-line px-3 py-2.5">
         <label className="flex items-start gap-2 text-[12px]">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={options.updateExisting}
             onChange={(event) =>
               onChangeOption("updateExisting", event.target.checked)
             }
             disabled={busy}
-            className="mt-0.5"
           />
           <span>
             <span className="font-medium">Update existing products</span>
@@ -850,14 +849,12 @@ function ReviewStep({
         </label>
 
         <label className="flex items-start gap-2 text-[12px]">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={options.createSuppliers}
             onChange={(event) =>
               onChangeOption("createSuppliers", event.target.checked)
             }
             disabled={busy}
-            className="mt-0.5"
           />
           <span>
             <span className="font-medium">Create missing suppliers</span>
@@ -868,14 +865,12 @@ function ReviewStep({
         </label>
 
         <label className="flex items-start gap-2 text-[12px]">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={options.createCategories}
             onChange={(event) =>
               onChangeOption("createCategories", event.target.checked)
             }
             disabled={busy}
-            className="mt-0.5"
           />
           <span>
             <span className="font-medium">Create missing categories</span>
@@ -887,14 +882,12 @@ function ReviewStep({
 
         {counts.errorRows > 0 ? (
           <label className="flex items-start gap-2 text-[12px]">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={options.partial}
               onChange={(event) =>
                 onChangeOption("partial", event.target.checked)
               }
               disabled={busy}
-              className="mt-0.5"
             />
             <span>
               <span className="font-medium text-warning">

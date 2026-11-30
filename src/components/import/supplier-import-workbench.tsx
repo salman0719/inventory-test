@@ -23,6 +23,7 @@ import {
   type SupplierField,
 } from "@/lib/import-input";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ImportHistory } from "./import-history";
 import { readCsvFile } from "./read-csv-file";
@@ -755,14 +756,12 @@ function SupplierReviewStep({
 
       <div className="flex flex-col gap-2 border-t border-line px-3 py-2.5">
         <label className="flex items-start gap-2 text-[12px]">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={options.updateExisting}
             onChange={(event) =>
               onChangeOption("updateExisting", event.target.checked)
             }
             disabled={busy}
-            className="mt-0.5"
           />
           <span>
             <span className="font-medium">Update existing suppliers</span>
@@ -775,14 +774,12 @@ function SupplierReviewStep({
 
         {counts.errorRows > 0 ? (
           <label className="flex items-start gap-2 text-[12px]">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={options.partial}
               onChange={(event) =>
                 onChangeOption("partial", event.target.checked)
               }
               disabled={busy}
-              className="mt-0.5"
             />
             <span>
               <span className="font-medium text-warning">

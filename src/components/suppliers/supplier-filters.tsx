@@ -1,5 +1,6 @@
 import { FilterForm } from "@/components/filter-form";
 import { FilterSearch } from "@/components/filter-search";
+import { Checkbox } from "@/components/ui/checkbox";
 import { MobileFilters, type FilterChip } from "@/components/mobile-filters";
 
 /** The current view without one filter; the phone's chips are links to it. */
@@ -41,13 +42,7 @@ export function SupplierFilters({
       className="flex flex-col gap-3 min-[600px]:contents"
     >
       <label className="flex min-h-[44px] items-center gap-1.5 text-[12px] min-[600px]:min-h-[36px]">
-        <input
-          type="checkbox"
-          name="archived"
-          value="true"
-          defaultChecked={archived}
-          className="h-4 w-4"
-        />
+        <Checkbox name="archived" value="true" defaultChecked={archived} />
         Include archived
       </label>
     </div>
