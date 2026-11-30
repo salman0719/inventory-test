@@ -85,6 +85,10 @@ Keep this file current. Do not report a task as complete until it has been verif
   both filter bars and the options on each import workbench are on it. Only the
   reorder boxes had named the accent before, so the filters and the import
   options ticked in the browser's own blue, at 16 px and at its default size.
+- Reorder pill, 2026-11-30 (96fab01): the group header's open-order pill is
+  a `Badge` now — `neutral` when no order is open, `accent` for a draft and
+  `warning` once it is with the supplier, which are the tones the order chips
+  already used. It was the last status recipe outside the badge.
 - Tables, 2026-11-30 (`edf6b5c`): the second half of F2.
   `src/components/ui/table.tsx` holds `Table`, `TableHead`, `Th`, `Td` and
   `TableRow`: one header band, one cell padding, and `numeric` for the

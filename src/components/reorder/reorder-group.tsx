@@ -6,6 +6,7 @@ import {
   type ReorderFormState,
 } from "@/app/(app)/reorder/actions";
 import { formatQuantity } from "@/lib/product-input";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/field";
@@ -79,21 +80,22 @@ export function ReorderGroup({
         <span className="text-[11px] text-ink-faint">
           {leadTimeLabel(group.leadTimeDays)}
         </span>
-        <span
-          className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${
+        <Badge
+          tone={
             group.openOrder === null
-              ? "border border-line bg-surface text-ink-muted"
+              ? "neutral"
               : group.openOrder.status === "draft"
-                ? "bg-accent-soft text-accent"
-                : "bg-warning-soft text-warning"
-          }`}
+                ? "accent"
+                : "warning"
+          }
+          className="ml-auto"
         >
           {group.openOrder === null
             ? "No open order"
             : group.openOrder.status === "draft"
               ? `Draft ${group.openOrder.orderNumber}`
               : `${group.openOrder.orderNumber} with supplier`}
-        </span>
+        </Badge>
       </header>
 
       <form action={formAction}>
