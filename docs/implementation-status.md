@@ -70,9 +70,9 @@ Keep this file current. Do not report a task as complete until it has been verif
   selects, the rejection note — are `md` in the admin chrome and `lg` on the
   auth panel, where the old boxes were already 40 px. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
-  `max-w-*`. Not migrated yet: the per-row checkboxes, the dashed notice blocks,
-  the status chips and the remaining `h1` blocks.
-- Tables, 2026-11-30 (uncommitted): the second half of F2.
+  `max-w-*`. Not migrated yet: the per-row checkboxes, the dashed notice blocks
+  and the status chips.
+- Tables, 2026-11-30 (`edf6b5c`): the second half of F2.
   `src/components/ui/table.tsx` holds `Table`, `TableHead`, `Th`, `Td` and
   `TableRow`: one header band, one cell padding, and `numeric` for the
   right-aligned monospaced quantity and money cell that every list retyped.
@@ -85,6 +85,16 @@ Keep this file current. Do not report a task as complete until it has been verif
   gained the header rule every other table had, the purchase-order lines panel
   gained the tinted header band, reorder went from 12.5 to 13 px, and the import
   preview tables share the list padding and centre their multi-line cells.
+- Page headers, 2026-11-30 (102e944): every page title goes through
+  `PageHeader`. It gained a `size` — `sm` is the 14 px title in an auth or
+  approval panel, `md` the 15 px app screen and `lg` the 17 px admin chrome —
+  and a `description` slot for the lead sentence some screens put under the
+  title row instead of beside it. Migrated: the five admin screens, both auth
+  panels, all five awaiting-approval states, the label sheet toolbar and
+  `SectionPlaceholder`; the fourteen app screens were already on it. The two
+  hand-written title recipes — the 14 px panel heading and the 17 px admin
+  heading — are gone. Not on it: the centred 404, which is an error message
+  outside the shell rather than a page header.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

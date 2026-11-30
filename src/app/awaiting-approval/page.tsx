@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { signOut, signOutAndRegister } from "@/app/(app)/actions";
+import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
 import { isPlatformAdmin } from "@/lib/admin";
 import { getSessionUser } from "@/lib/session";
@@ -39,14 +40,11 @@ export default async function AwaitingApprovalPage() {
         <div className="rounded border border-line bg-surface p-5">
           {reviewer ? (
             <>
-              <h1 className="text-[14px] font-semibold">
-                This account reviews registrations
-              </h1>
-              <p className="mt-1 text-[12px] text-ink-muted">
-                {user.email} is on the platform admin list, so it has no
-                business of its own. The review queue is where registrations are
-                approved, attached or rejected.
-              </p>
+              <PageHeader
+                size="sm"
+                title="This account reviews registrations"
+                description={`${user.email} is on the platform admin list, so it has no business of its own. The review queue is where registrations are approved, attached or rejected.`}
+              />
               <Link
                 href="/admin"
                 className="mt-4 inline-flex min-h-[40px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
@@ -56,17 +54,20 @@ export default async function AwaitingApprovalPage() {
             </>
           ) : request?.status === "pending" ? (
             <>
-              <h1 className="text-[14px] font-semibold">
-                Waiting for approval
-              </h1>
-              <p className="mt-1 text-[12px] text-ink-muted">
-                Your account is created and your email is confirmed. We are
-                checking{" "}
-                <span className="font-medium text-ink">
-                  {request.businessName}
-                </span>{" "}
-                before it opens; there is nothing else you need to do.
-              </p>
+              <PageHeader
+                size="sm"
+                title="Waiting for approval"
+                description={
+                  <>
+                    Your account is created and your email is confirmed. We are
+                    checking{" "}
+                    <span className="font-medium text-ink">
+                      {request.businessName}
+                    </span>{" "}
+                    before it opens; there is nothing else you need to do.
+                  </>
+                }
+              />
 
               <dl className="mt-4 rounded border border-line bg-panel px-3 py-2.5 text-[12px]">
                 <div className="flex items-baseline justify-between gap-3">
@@ -96,17 +97,20 @@ export default async function AwaitingApprovalPage() {
             </>
           ) : request?.status === "rejected" ? (
             <>
-              <h1 className="text-[14px] font-semibold">
-                This account was not approved
-              </h1>
-              <p className="mt-1 text-[12px] text-ink-muted">
-                We could not open{" "}
-                <span className="font-medium text-ink">
-                  {request.businessName}
-                </span>{" "}
-                for this account. Nothing has been created, and there is no data
-                to remove.
-              </p>
+              <PageHeader
+                size="sm"
+                title="This account was not approved"
+                description={
+                  <>
+                    We could not open{" "}
+                    <span className="font-medium text-ink">
+                      {request.businessName}
+                    </span>{" "}
+                    for this account. Nothing has been created, and there is no
+                    data to remove.
+                  </>
+                }
+              />
               {request.adminNote ? (
                 <p className="mt-3 rounded border border-line bg-panel px-2.5 py-2 text-[12px]">
                   {request.adminNote}
@@ -119,10 +123,11 @@ export default async function AwaitingApprovalPage() {
             </>
           ) : request?.status === "approved" ? (
             <>
-              <h1 className="text-[14px] font-semibold">You are approved</h1>
-              <p className="mt-1 text-[12px] text-ink-muted">
-                {request.businessName} is open. Reload the dashboard to start.
-              </p>
+              <PageHeader
+                size="sm"
+                title="You are approved"
+                description={`${request.businessName} is open. Reload the dashboard to start.`}
+              />
               <Link
                 href="/"
                 className="mt-4 inline-flex min-h-[40px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
@@ -132,14 +137,11 @@ export default async function AwaitingApprovalPage() {
             </>
           ) : (
             <>
-              <h1 className="text-[14px] font-semibold">
-                This account has no business
-              </h1>
-              <p className="mt-1 text-[12px] text-ink-muted">
-                {user.email} is signed in, but no business is linked to it and
-                there is no registration waiting for review. If you registered
-                with a different address, sign in with that one.
-              </p>
+              <PageHeader
+                size="sm"
+                title="This account has no business"
+                description={`${user.email} is signed in, but no business is linked to it and there is no registration waiting for review. If you registered with a different address, sign in with that one.`}
+              />
               <p className="mt-3 text-[11px] text-ink-faint">
                 The registration form is closed while an account is signed in,
                 so registering this address starts by signing out.

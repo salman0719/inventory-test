@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { approveRegistration, rejectRegistration } from "@/app/admin/actions";
 import { StatusChip } from "@/components/admin/status-chip";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea, labelClass } from "@/components/ui/field";
 import {
@@ -126,12 +127,11 @@ export default async function RegistrationPage({
         <Banner tone="danger">{ERROR_COPY[error] ?? ERROR_COPY.failed}</Banner>
       ) : null}
 
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="text-[17px] font-semibold tracking-tight">
-          {registration.businessName}
-        </h1>
-        <StatusChip status={registration.status} />
-      </header>
+      <PageHeader
+        size="lg"
+        title={registration.businessName}
+        summary={<StatusChip status={registration.status} />}
+      />
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded border border-line bg-surface px-3 py-3 text-[12.5px] min-[600px]:grid-cols-2">
         <Row label="Applicant">{registration.fullName}</Row>

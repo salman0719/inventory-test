@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusChip } from "@/components/admin/status-chip";
+import { PageHeader } from "@/components/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Select, labelClass } from "@/components/ui/field";
 import { formatDay, listRegistrations, waitingLabel } from "@/lib/admin";
@@ -43,17 +44,18 @@ export default async function RegistrationsPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-[17px] font-semibold tracking-tight">
-          Registrations
-        </h1>
-        <p className="text-[12px] text-ink-muted">
-          {rows.length} {rows.length === 1 ? "registration" : "registrations"}
-          {filter.status === "all" && !filtered && waiting > 0
-            ? ` · ${waiting} waiting`
-            : ""}
-        </p>
-      </header>
+      <PageHeader
+        size="lg"
+        title="Registrations"
+        summary={
+          <>
+            {rows.length} {rows.length === 1 ? "registration" : "registrations"}
+            {filter.status === "all" && !filtered && waiting > 0
+              ? ` · ${waiting} waiting`
+              : ""}
+          </>
+        }
+      />
 
       <form
         method="get"

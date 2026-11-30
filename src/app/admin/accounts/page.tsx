@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { confirmAccount } from "@/app/admin/actions";
+import { PageHeader } from "@/components/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, labelClass } from "@/components/ui/field";
 import { formatDay, listAccounts } from "@/lib/admin";
@@ -58,13 +59,16 @@ export default async function AccountsPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-[17px] font-semibold tracking-tight">Accounts</h1>
-        <p className="text-[12px] text-ink-muted">
-          {rows.length} {rows.length === 1 ? "account" : "rows"}
-          {search ? " match this search" : ""}
-        </p>
-      </header>
+      <PageHeader
+        size="lg"
+        title="Accounts"
+        summary={
+          <>
+            {rows.length} {rows.length === 1 ? "account" : "rows"}
+            {search ? " match this search" : ""}
+          </>
+        }
+      />
 
       <p className="max-w-[80ch] text-[11.5px] text-ink-faint">
         An unconfirmed account cannot sign in. Confirming an address vouches for

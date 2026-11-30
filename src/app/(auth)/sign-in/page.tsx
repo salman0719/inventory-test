@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in — Stk" };
@@ -21,11 +22,14 @@ export default async function SignInPage({
           </span>
         </div>
         <div className="rounded border border-line bg-surface p-5">
-          <h1 className="text-[14px] font-semibold">Sign in</h1>
-          <p className="mb-4 text-[12px] text-ink-muted">
-            Use your business account to open its stock and purchasing data.
-          </p>
-          <SignInForm next={next} />
+          <div className="flex flex-col gap-4">
+            <PageHeader
+              size="sm"
+              title="Sign in"
+              description="Use your business account to open its stock and purchasing data."
+            />
+            <SignInForm next={next} />
+          </div>
         </div>
         <p className="mt-3 text-[11px] text-ink-faint">
           New here?{" "}

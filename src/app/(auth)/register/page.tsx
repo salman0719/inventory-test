@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "Create an account — Stk" };
@@ -15,12 +16,14 @@ export default function RegisterPage() {
           </span>
         </div>
         <div className="rounded border border-line bg-surface p-5">
-          <h1 className="text-[14px] font-semibold">Create an account</h1>
-          <p className="mb-4 text-[12px] text-ink-muted">
-            One account per business owner. We review every registration before
-            the business opens.
-          </p>
-          <RegisterForm />
+          <div className="flex flex-col gap-4">
+            <PageHeader
+              size="sm"
+              title="Create an account"
+              description="One account per business owner. We review every registration before the business opens."
+            />
+            <RegisterForm />
+          </div>
         </div>
         <p className="mt-3 text-[11px] text-ink-faint">
           Already have an account?{" "}

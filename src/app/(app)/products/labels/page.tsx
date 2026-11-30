@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { NoBusinessNotice } from "@/components/no-business-notice";
+import { PageHeader } from "@/components/page-header";
 import { PendingLink } from "@/components/pending-link";
 import { PrintButton } from "@/components/products/print-button";
 import { resolveAppOrigin } from "@/lib/app-origin";
@@ -82,28 +83,32 @@ export default async function ProductLabelsPage({
 
   return (
     <div className="label-page @container flex flex-col gap-4">
-      <header className="label-toolbar flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="text-[15px] font-semibold tracking-tight">
-            {productId ? "Product label" : "Product labels"}
-          </h1>
-          <p className="text-[12px] text-ink-muted">
-            {total} label{total === 1 ? "" : "s"}
-            {filtered ? " match these filters" : ""} ·{" "}
-            {labelPageCount(printed.length)} page
-            {labelPageCount(printed.length) === 1 ? "" : "s"} · A4
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <PendingLink
-            href={productId ? `/products?product=${productId}` : "/products"}
-            className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
-          >
-            Back
-          </PendingLink>
-          {printed.length > 0 ? <PrintButton /> : null}
-        </div>
-      </header>
+      <div className="label-toolbar">
+        <PageHeader
+          title={productId ? "Product label" : "Product labels"}
+          summary={
+            <>
+              {total} label{total === 1 ? "" : "s"}
+              {filtered ? " match these filters" : ""} ·{" "}
+              {labelPageCount(printed.length)} page
+              {labelPageCount(printed.length) === 1 ? "" : "s"} · A4
+            </>
+          }
+          actions={
+            <>
+              <PendingLink
+                href={
+                  productId ? `/products?product=${productId}` : "/products"
+                }
+                className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 text-[12px] font-medium hover:border-accent hover:text-accent"
+              >
+                Back
+              </PendingLink>
+              {printed.length > 0 ? <PrintButton /> : null}
+            </>
+          }
+        />
+      </div>
 
       <p className="label-toolbar text-[12px] text-ink-muted">
         Print at 100%, with no additional scaling. Each label is 63.5 × 38.1 mm.

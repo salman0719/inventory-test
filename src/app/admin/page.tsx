@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusChip } from "@/components/admin/status-chip";
+import { PageHeader } from "@/components/page-header";
 import {
   formatDay,
   getAdminOverview,
@@ -29,18 +30,12 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <p className="text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-          Admin
-        </p>
-        <h1 className="mt-0.5 text-[17px] font-semibold tracking-tight">
-          Review
-        </h1>
-        <p className="text-[12px] text-ink-muted">
-          Every business is opened by hand. Approving creates the business and
-          makes the applicant its owner.
-        </p>
-      </header>
+      <PageHeader
+        size="lg"
+        eyebrow="Admin"
+        title="Review"
+        description="Every business is opened by hand. Approving creates the business and makes the applicant its owner."
+      />
 
       <section
         aria-label="Figures"
