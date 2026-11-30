@@ -12,10 +12,7 @@ import type {
 import { DataCard } from "@/components/list-card";
 import { StatusChip, StatusLabel } from "@/components/products/status-label";
 import { OrderStatusLabel } from "@/components/purchase-orders/order-status-label";
-
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 
 function formatDay(value: string | null): string {
   if (!value) return "—";
@@ -95,99 +92,73 @@ export function StockReportTable({
       </div>
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
-        <table className="w-full min-w-[920px] border-collapse text-[13px]">
+        <Table className="min-w-[920px]">
           <caption className="sr-only">
             Products with on-hand, reorder level, stock on order, unit cost,
             value at cost and stock status
           </caption>
-          <thead className="border-b border-line bg-panel">
+          <TableHead>
             <tr>
-              <th scope="col" className={TH}>
-                Product
-              </th>
-              <th scope="col" className={TH}>
-                Category
-              </th>
-              <th scope="col" className={TH}>
-                Supplier
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                On hand
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Reorder
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                On order
-              </th>
+              <Th>Product</Th>
+              <Th>Category</Th>
+              <Th>Supplier</Th>
+              <Th align="right">On hand</Th>
+              <Th align="right">Reorder</Th>
+              <Th align="right">On order</Th>
               {canViewValues ? (
                 <>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Cost
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Value
-                  </th>
+                  <Th align="right">Cost</Th>
+                  <Th align="right">Value</Th>
                 </>
               ) : null}
-              <th scope="col" className={TH}>
-                Status
-              </th>
+              <Th>Status</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="border-b border-line last:border-b-0 hover:bg-panel"
-              >
-                <td className={`${TD} border-l-2 border-transparent`}>
+              <TableRow key={row.id} hover>
+                <Td className="border-l-2 border-transparent">
                   <span className="font-medium">{row.name}</span>
                   <span className="ml-2 font-mono text-[11px] text-ink-faint">
                     {row.sku}
                   </span>
-                </td>
-                <td className={`${TD} text-ink-muted`}>
-                  {row.categoryName ?? "—"}
-                </td>
-                <td className={`${TD} text-ink-muted`}>
-                  {row.supplierName ?? "—"}
-                </td>
-                <td className={`${TD} text-right font-mono`}>
+                </Td>
+                <Td className="text-ink-muted">{row.categoryName ?? "—"}</Td>
+                <Td className="text-ink-muted">{row.supplierName ?? "—"}</Td>
+                <Td numeric>
                   {formatQuantity(row.onHand)}
                   <span className="ml-1 text-[11px] text-ink-faint">
                     {row.unitOfMeasure}
                   </span>
-                </td>
-                <td className={`${TD} text-right font-mono text-ink-muted`}>
+                </Td>
+                <Td numeric className="text-ink-muted">
                   {formatQuantity(row.reorderLevel)}
-                </td>
-                <td
-                  className={`${TD} text-right font-mono ${
+                </Td>
+                <Td
+                  numeric
+                  className={
                     Number(row.onOrder) > 0 ? "text-accent" : "text-ink-faint"
-                  }`}
+                  }
                 >
                   {Number(row.onOrder) > 0 ? formatQuantity(row.onOrder) : "—"}
-                </td>
+                </Td>
                 {canViewValues ? (
                   <>
-                    <td className={`${TD} text-right font-mono text-ink-muted`}>
+                    <Td numeric className="text-ink-muted">
                       {formatMoney(row.unitCost, currency)}
-                    </td>
-                    <td className={`${TD} text-right font-mono`}>
-                      {formatMoney(row.stockValue, currency)}
-                    </td>
+                    </Td>
+                    <Td numeric>{formatMoney(row.stockValue, currency)}</Td>
                   </>
                 ) : null}
-                <td className={`${TD} text-ink-muted`}>
+                <Td className="text-ink-muted">
                   <StatusLabel
                     status={stockStatus(row.onHand, row.reorderLevel)}
                   />
-                </td>
-              </tr>
+                </Td>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </>
   );
@@ -229,75 +200,59 @@ export function MovementReportTable({ rows }: { rows: MovementReportRow[] }) {
       </div>
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
-        <table className="w-full min-w-[820px] border-collapse text-[13px]">
+        <Table className="min-w-[820px]">
           <caption className="sr-only">
             Stock movements with date, product, type, quantity, reason and
             reference
           </caption>
-          <thead className="border-b border-line bg-panel">
+          <TableHead>
             <tr>
-              <th scope="col" className={TH}>
-                Date
-              </th>
-              <th scope="col" className={TH}>
-                Product
-              </th>
-              <th scope="col" className={TH}>
-                Type
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Quantity
-              </th>
-              <th scope="col" className={TH}>
-                Reason
-              </th>
-              <th scope="col" className={TH}>
-                Reference
-              </th>
+              <Th>Date</Th>
+              <Th>Product</Th>
+              <Th>Type</Th>
+              <Th align="right">Quantity</Th>
+              <Th>Reason</Th>
+              <Th>Reference</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="border-b border-line last:border-b-0 hover:bg-panel"
-              >
-                <td
-                  className={`${TD} border-l-2 border-transparent font-mono text-[11px] text-ink-faint`}
-                >
+              <TableRow key={row.id} hover>
+                <Td className="border-l-2 border-transparent font-mono text-[11px] text-ink-faint">
                   {formatMoment(row.createdAt)}
-                </td>
-                <td className={TD}>
+                </Td>
+                <Td>
                   <span>{row.productName}</span>
                   <span className="ml-2 font-mono text-[11px] text-ink-faint">
                     {row.sku}
                   </span>
-                </td>
-                <td className={`${TD} text-ink-muted`}>
+                </Td>
+                <Td className="text-ink-muted">
                   {LEDGER_MOVEMENT_LABELS[row.movementType]}
-                </td>
-                <td
-                  className={`${TD} text-right font-mono ${
+                </Td>
+                <Td
+                  numeric
+                  className={
                     Number(row.quantityDelta) < 0
                       ? "text-danger"
                       : "text-success"
-                  }`}
+                  }
                 >
                   {formatSignedQuantity(row.quantityDelta)}
                   <span className="ml-1 text-[11px] text-ink-faint">
                     {row.unitOfMeasure}
                   </span>
-                </td>
-                <td className={`${TD} max-w-[280px] truncate text-ink-muted`}>
+                </Td>
+                <Td className="max-w-[280px] truncate text-ink-muted">
                   {row.reason ?? "—"}
-                </td>
-                <td className={`${TD} text-ink-muted`}>
+                </Td>
+                <Td className="text-ink-muted">
                   {referenceLabel(row.referenceType)}
-                </td>
-              </tr>
+                </Td>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </>
   );
@@ -353,91 +308,65 @@ export function OrderReportTable({
       </div>
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
-        <table className="w-full min-w-[920px] border-collapse text-[13px]">
+        <Table className="min-w-[920px]">
           <caption className="sr-only">
             Purchase orders with supplier, status, dates, received lines, value
             and outstanding value
           </caption>
-          <thead className="border-b border-line bg-panel">
+          <TableHead>
             <tr>
-              <th scope="col" className={TH}>
-                Order
-              </th>
-              <th scope="col" className={TH}>
-                Supplier
-              </th>
-              <th scope="col" className={TH}>
-                Status
-              </th>
-              <th scope="col" className={TH}>
-                Ordered
-              </th>
-              <th scope="col" className={TH}>
-                Expected
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Lines
-              </th>
+              <Th>Order</Th>
+              <Th>Supplier</Th>
+              <Th>Status</Th>
+              <Th>Ordered</Th>
+              <Th>Expected</Th>
+              <Th align="right">Lines</Th>
               {canViewValues ? (
                 <>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Value
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Outstanding
-                  </th>
+                  <Th align="right">Value</Th>
+                  <Th align="right">Outstanding</Th>
                 </>
               ) : null}
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="border-b border-line last:border-b-0 hover:bg-panel"
-              >
-                <td
-                  className={`${TD} border-l-2 border-transparent font-mono font-medium`}
-                >
+              <TableRow key={row.id} hover>
+                <Td className="border-l-2 border-transparent font-mono font-medium">
                   {row.orderNumber}
-                </td>
-                <td className={`${TD} text-ink-muted`}>{row.supplierName}</td>
-                <td className={`${TD} text-ink-muted`}>
+                </Td>
+                <Td className="text-ink-muted">{row.supplierName}</Td>
+                <Td className="text-ink-muted">
                   <OrderStatusLabel status={row.status} />
-                </td>
-                <td className={`${TD} text-ink-muted`}>
-                  {formatDay(row.orderedAt)}
-                </td>
-                <td className={`${TD} text-ink-muted`}>
+                </Td>
+                <Td className="text-ink-muted">{formatDay(row.orderedAt)}</Td>
+                <Td className="text-ink-muted">
                   {formatDay(row.expectedDeliveryAt)}
-                </td>
-                <td
-                  className={`${TD} text-right font-mono text-[12px] text-ink-muted`}
-                >
+                </Td>
+                <Td numeric className="text-[12px] text-ink-muted">
                   {row.receivedLines} of {row.lineCount}
-                </td>
+                </Td>
                 {canViewValues ? (
                   <>
-                    <td className={`${TD} text-right font-mono`}>
-                      {formatMoney(row.totalValue, currency)}
-                    </td>
-                    <td
-                      className={`${TD} text-right font-mono ${
+                    <Td numeric>{formatMoney(row.totalValue, currency)}</Td>
+                    <Td
+                      numeric
+                      className={
                         Number(row.outstandingValue) > 0
                           ? "text-warning"
                           : "text-ink-faint"
-                      }`}
+                      }
                     >
                       {Number(row.outstandingValue) > 0
                         ? formatMoney(row.outstandingValue, currency)
                         : "—"}
-                    </td>
+                    </Td>
                   </>
                 ) : null}
-              </tr>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </>
   );
@@ -504,27 +433,19 @@ export function ValuationReportTable({
       </div>
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
-        <table className="w-full min-w-[520px] border-collapse text-[13px]">
+        <Table className="min-w-[520px]">
           <caption className="sr-only">
             Stock value at cost by category, with each category&rsquo;s share of
             the total
           </caption>
-          <thead className="border-b border-line bg-panel">
+          <TableHead>
             <tr>
-              <th scope="col" className={TH}>
-                Category
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Products
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Value at cost
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Share
-              </th>
+              <Th>Category</Th>
+              <Th align="right">Products</Th>
+              <Th align="right">Value at cost</Th>
+              <Th align="right">Share</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {report.rows.map((row) => {
               const share =
@@ -532,43 +453,36 @@ export function ValuationReportTable({
                   ? 0
                   : (Math.round(Number(row.value) * 100) / totalCents) * 100;
               return (
-                <tr
-                  key={row.categoryName}
-                  className="border-b border-line last:border-b-0 hover:bg-panel"
-                >
-                  <td className={`${TD} border-l-2 border-transparent`}>
+                <TableRow key={row.categoryName} hover>
+                  <Td className="border-l-2 border-transparent">
                     {row.categoryName}
-                  </td>
-                  <td className={`${TD} text-right font-mono text-ink-muted`}>
+                  </Td>
+                  <Td numeric className="text-ink-muted">
                     {row.products}
-                  </td>
-                  <td className={`${TD} text-right font-mono`}>
-                    {formatMoney(row.value, currency)}
-                  </td>
-                  <td className={`${TD} text-right font-mono text-ink-muted`}>
+                  </Td>
+                  <Td numeric>{formatMoney(row.value, currency)}</Td>
+                  <Td numeric className="text-ink-muted">
                     {share.toFixed(1)}%
-                  </td>
-                </tr>
+                  </Td>
+                </TableRow>
               );
             })}
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-line bg-panel">
-              <th scope="row" className={`${TH} text-ink`}>
+              <Th scope="row" className="text-ink">
                 Total
-              </th>
-              <td className={`${TD} text-right font-mono`}>
-                {report.totalProducts}
-              </td>
-              <td className={`${TD} text-right font-mono font-medium`}>
+              </Th>
+              <Td numeric>{report.totalProducts}</Td>
+              <Td numeric className="font-medium">
                 {formatMoney(report.totalValue, currency)}
-              </td>
-              <td className={`${TD} text-right font-mono text-ink-muted`}>
+              </Td>
+              <Td numeric className="text-ink-muted">
                 100%
-              </td>
+              </Td>
             </tr>
           </tfoot>
-        </table>
+        </Table>
       </div>
     </>
   );

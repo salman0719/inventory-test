@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
 import { ButtonLink } from "@/components/ui/button";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { formatMoney, formatQuantity } from "@/lib/product-input";
 import { canReceive, outstandingQuantity } from "@/lib/purchase-order-input";
 import type { PurchaseOrderDetail } from "@/lib/purchase-orders";
@@ -185,23 +186,15 @@ export function PurchaseOrderPanel({
           Lines
         </h3>
         <div className="mt-1 overflow-x-auto">
-          <table className="w-full border-collapse text-[12px]">
-            <thead>
-              <tr className="border-b border-line text-left text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                <th scope="col" className="py-1 pr-2 font-medium">
-                  Product
-                </th>
-                <th scope="col" className="py-1 pr-2 text-right font-medium">
-                  Ordered
-                </th>
-                <th scope="col" className="py-1 pr-2 text-right font-medium">
-                  In
-                </th>
-                <th scope="col" className="py-1 text-right font-medium">
-                  Due
-                </th>
+          <Table size="sm">
+            <TableHead>
+              <tr>
+                <Th>Product</Th>
+                <Th align="right">Ordered</Th>
+                <Th align="right">In</Th>
+                <Th align="right">Due</Th>
               </tr>
-            </thead>
+            </TableHead>
             <tbody>
               {lines.map((line) => {
                 const outstanding = outstandingQuantity(
@@ -209,11 +202,8 @@ export function PurchaseOrderPanel({
                   line.quantityReceived,
                 );
                 return (
-                  <tr
-                    key={line.id}
-                    className="border-b border-line last:border-b-0"
-                  >
-                    <td className="min-w-0 py-1 pr-2">
+                  <TableRow key={line.id}>
+                    <Td className="min-w-0">
                       <span className="block truncate">{line.productName}</span>
                       {canViewValues ? (
                         <span className="block text-[10.5px] text-ink-faint">
@@ -221,25 +211,24 @@ export function PurchaseOrderPanel({
                           {line.unitOfMeasure}
                         </span>
                       ) : null}
-                    </td>
-                    <td className="py-1 pr-2 text-right font-mono">
-                      {formatQuantity(line.quantityOrdered)}
-                    </td>
-                    <td className="py-1 pr-2 text-right font-mono text-ink-muted">
+                    </Td>
+                    <Td numeric>{formatQuantity(line.quantityOrdered)}</Td>
+                    <Td numeric className="text-ink-muted">
                       {formatQuantity(line.quantityReceived)}
-                    </td>
-                    <td
-                      className={`py-1 text-right font-mono ${
+                    </Td>
+                    <Td
+                      numeric
+                      className={
                         outstanding > 0 ? "text-warning" : "text-ink-faint"
-                      }`}
+                      }
                     >
                       {formatQuantity(outstanding)}
-                    </td>
-                  </tr>
+                    </Td>
+                  </TableRow>
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         </div>
       </div>
 

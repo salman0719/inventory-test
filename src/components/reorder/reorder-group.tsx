@@ -7,12 +7,10 @@ import {
 } from "@/app/(app)/reorder/actions";
 import { formatQuantity } from "@/lib/product-input";
 import { Input } from "@/components/ui/field";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { quantityField } from "@/lib/purchase-order-input";
 import type { ReorderSupplierGroup } from "@/lib/reorder";
 
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
 function leadTimeLabel(days: number | null): string {
   if (days === null) return "No lead time recorded";
   if (days === 0) return "Usually same day";
@@ -201,15 +199,15 @@ export function ReorderGroup({
         </div>
 
         <div className="hidden overflow-x-auto min-[900px]:block">
-          <table className="w-full min-w-[660px] border-collapse text-[12.5px]">
+          <Table className="min-w-[660px]">
             <caption className="sr-only">
               Reorder suggestions for {group.supplierName}, with on hand, on
               order, target stock and the quantity to order
             </caption>
-            <thead className="border-b border-line">
+            <TableHead>
               <tr>
                 {interactive ? (
-                  <th scope="col" className={`${TH} w-8`}>
+                  <Th className="w-8">
                     <input
                       type="checkbox"
                       checked={allSelected}
@@ -218,34 +216,21 @@ export function ReorderGroup({
                       aria-label={`Select every product to reorder from ${group.supplierName}`}
                       className="h-3.5 w-3.5 accent-accent disabled:opacity-40"
                     />
-                  </th>
+                  </Th>
                 ) : null}
-                <th scope="col" className={TH}>
-                  Product
-                </th>
-                <th scope="col" className={`${TH} text-right`}>
-                  On hand
-                </th>
-                <th scope="col" className={`${TH} text-right`}>
-                  On order
-                </th>
-                <th scope="col" className={`${TH} text-right`}>
-                  Target
-                </th>
-                <th scope="col" className={`${TH} text-right`}>
-                  To order
-                </th>
+                <Th>Product</Th>
+                <Th align="right">On hand</Th>
+                <Th align="right">On order</Th>
+                <Th align="right">Target</Th>
+                <Th align="right">To order</Th>
               </tr>
-            </thead>
+            </TableHead>
             <tbody>
               {group.rows.map((row) => {
                 return (
-                  <tr
-                    key={row.productId}
-                    className="border-b border-line last:border-b-0"
-                  >
+                  <TableRow key={row.productId}>
                     {interactive ? (
-                      <td className={TD}>
+                      <Td>
                         <input
                           type="checkbox"
                           name="product"
@@ -256,9 +241,9 @@ export function ReorderGroup({
                           aria-label={`Select ${row.name}`}
                           className="h-3.5 w-3.5 accent-accent disabled:opacity-40"
                         />
-                      </td>
+                      </Td>
                     ) : null}
-                    <td className={TD}>
+                    <Td>
                       <span className="block">{row.name}</span>
                       <span className="block font-mono text-[10.5px] text-ink-faint">
                         {row.sku}
@@ -268,23 +253,23 @@ export function ReorderGroup({
                           </span>
                         ) : null}
                       </span>
-                    </td>
-                    <td className={`${TD} text-right font-mono`}>
+                    </Td>
+                    <Td numeric>
                       {formatQuantity(row.onHand)}
                       <span className="ml-1 text-[10.5px] text-ink-faint">
                         {row.unitOfMeasure}
                       </span>
-                    </td>
-                    <td className={`${TD} text-right font-mono text-ink-muted`}>
+                    </Td>
+                    <Td numeric className="text-ink-muted">
                       {formatQuantity(row.onOrder)}
-                    </td>
-                    <td className={`${TD} text-right font-mono`}>
+                    </Td>
+                    <Td numeric>
                       {formatQuantity(row.target)}
                       <span className="block text-[10px] text-ink-faint">
                         {row.targetSource === "set" ? "set" : "reorder × 2"}
                       </span>
-                    </td>
-                    <td className={`${TD} text-right`}>
+                    </Td>
+                    <Td align="right">
                       {interactive ? (
                         <Input
                           size="sm"
@@ -310,12 +295,12 @@ export function ReorderGroup({
                           {formatQuantity(row.suggested)}
                         </span>
                       )}
-                    </td>
-                  </tr>
+                    </Td>
+                  </TableRow>
                 );
               })}
             </tbody>
-          </table>
+          </Table>
         </div>
 
         {state.error ? (

@@ -1,13 +1,10 @@
 import { formatMoney, formatQuantity, stockStatus } from "@/lib/product-input";
 import type { ProductSummary } from "@/lib/products";
 import { ListCardSkeletons } from "@/components/skeletons";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ListCard } from "../list-card";
 import { PanelLink } from "../panel-link";
 import { StatusChip, StatusLabel } from "./status-label";
-
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
 
 /**
  * Dense product table (Direction C), with a card per product below 600px.
@@ -84,44 +81,27 @@ export function ProductTable({
       <ListCardSkeletons figures={canViewValues ? 3 : 2} />
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
-        <table className="w-full min-w-[680px] border-collapse text-[13px]">
+        <Table className="min-w-[680px]">
           <caption className="sr-only">
             Products, with SKU, category, on hand, reorder level, cost and stock
             status
           </caption>
-          <thead className="border-b border-line bg-panel">
+          <TableHead>
             <tr>
-              <th scope="col" className={TH}>
-                Product
-              </th>
-              <th scope="col" className={TH}>
-                Category
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                On hand
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Reorder
-              </th>
-              {canViewValues ? (
-                <th scope="col" className={`${TH} text-right`}>
-                  Cost
-                </th>
-              ) : null}
-              <th scope="col" className={TH}>
-                Status
-              </th>
+              <Th>Product</Th>
+              <Th>Category</Th>
+              <Th align="right">On hand</Th>
+              <Th align="right">Reorder</Th>
+              {canViewValues ? <Th align="right">Cost</Th> : null}
+              <Th>Status</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody data-rows>
             {products.map((product) => {
               const status = stockStatus(product.onHand, product.reorderLevel);
               return (
-                <tr
-                  key={product.id}
-                  className="border-b border-line last:border-b-0 hover:bg-panel"
-                >
-                  <td className={`${TD} border-l-2 border-transparent`}>
+                <TableRow key={product.id} hover>
+                  <Td className="border-l-2 border-transparent">
                     {/* The open row is marked by the link's own state, because the
                         panel opens without a page render. */}
                     <PanelLink
@@ -138,25 +118,21 @@ export function ProductTable({
                         Archived
                       </span>
                     ) : null}
-                  </td>
-                  <td className={`${TD} text-ink-muted`}>
+                  </Td>
+                  <Td className="text-ink-muted">
                     {product.categoryName ?? "—"}
-                  </td>
-                  <td className={`${TD} text-right font-mono`}>
-                    {formatQuantity(product.onHand)}
-                  </td>
-                  <td className={`${TD} text-right font-mono text-ink-muted`}>
+                  </Td>
+                  <Td numeric>{formatQuantity(product.onHand)}</Td>
+                  <Td numeric className="text-ink-muted">
                     {formatQuantity(product.reorderLevel)}
-                  </td>
+                  </Td>
                   {canViewValues ? (
-                    <td className={`${TD} text-right font-mono`}>
-                      {formatMoney(product.costPrice, currency)}
-                    </td>
+                    <Td numeric>{formatMoney(product.costPrice, currency)}</Td>
                   ) : null}
-                  <td className={`${TD} text-ink-muted`}>
+                  <Td className="text-ink-muted">
                     <StatusLabel status={status} />
-                  </td>
-                </tr>
+                  </Td>
+                </TableRow>
               );
             })}
           </tbody>
@@ -168,20 +144,20 @@ export function ProductTable({
             className="animate-pulse motion-reduce:animate-none"
           >
             {Array.from({ length: 8 }, (_, row) => (
-              <tr key={row} className="border-b border-line last:border-b-0">
+              <TableRow key={row}>
                 {Array.from({ length: canViewValues ? 6 : 5 }, (_, column) => (
-                  <td key={column} className={TD}>
+                  <Td key={column}>
                     <span
                       className={`block h-3 rounded bg-line ${
                         column === 0 ? "w-32" : "w-10"
                       }`}
                     />
-                  </td>
+                  </Td>
                 ))}
-              </tr>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </>
   );

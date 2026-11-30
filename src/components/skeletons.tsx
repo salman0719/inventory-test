@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 
 /**
  * Loading placeholders for the shell and the list screens. They reserve the same
@@ -190,28 +191,25 @@ export function TableSkeleton({
         className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block"
         aria-hidden
       >
-        <table
-          className="w-full border-collapse text-[13px]"
-          style={{ minWidth }}
-        >
-          <thead className="border-b border-line bg-panel">
+        <Table style={{ minWidth }}>
+          <TableHead>
             <tr>
               {Array.from({ length: columns }, (_, column) => (
-                <th key={column} scope="col" className="px-2.5 py-1.5">
+                <Th key={column}>
                   <span
                     className={`block h-2 rounded bg-line ${
                       column === 0 ? "w-20" : "w-10"
                     }`}
                   />
-                </th>
+                </Th>
               ))}
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {Array.from({ length: rows }, (_, row) => (
-              <tr key={row} className="border-b border-line last:border-b-0">
+              <TableRow key={row}>
                 {Array.from({ length: columns }, (_, column) => (
-                  <td key={column} className="px-2.5 py-1.5">
+                  <Td key={column}>
                     {column === 0 ? (
                       <span className="flex items-center gap-2">
                         <span className="h-3 w-28 rounded bg-line" />
@@ -224,12 +222,12 @@ export function TableSkeleton({
                         }`}
                       />
                     )}
-                  </td>
+                  </Td>
                 ))}
-              </tr>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </>
   );

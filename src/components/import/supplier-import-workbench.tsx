@@ -23,6 +23,7 @@ import {
   type SupplierField,
 } from "@/lib/import-input";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ImportHistory } from "./import-history";
 import { readCsvFile } from "./read-csv-file";
 
@@ -442,21 +443,18 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
           </ul>
 
           <div className="table-wrap hidden overflow-x-auto min-[900px]:block">
-            <table className="w-full min-w-[640px] text-[12px]">
-              <thead>
-                <tr className="border-b border-line bg-panel text-left text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-                  <th className="px-3 py-1.5 font-medium">CSV column</th>
-                  <th className="px-3 py-1.5 font-medium">Sample values</th>
-                  <th className="px-3 py-1.5 font-medium">Import as</th>
+            <Table size="sm" className="min-w-[640px]">
+              <TableHead>
+                <tr>
+                  <Th>CSV column</Th>
+                  <Th>Sample values</Th>
+                  <Th>Import as</Th>
                 </tr>
-              </thead>
+              </TableHead>
               <tbody>
                 {mapping.map((match) => (
-                  <tr
-                    key={match.index}
-                    className="border-b border-line last:border-0"
-                  >
-                    <td className="px-3 py-2 align-top">
+                  <TableRow key={match.index}>
+                    <Td>
                       <span className="font-medium">
                         {headers[match.index]?.trim() || "(blank header)"}
                       </span>
@@ -476,13 +474,13 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                               : "Manual"}
                         </span>
                       ) : null}
-                    </td>
-                    <td className="px-3 py-2 align-top text-ink-muted">
+                    </Td>
+                    <Td className="text-ink-muted">
                       {sampleValues(rows.slice(headerRow), match.index).join(
                         " · ",
                       ) || "—"}
-                    </td>
-                    <td className="px-3 py-2 align-top">
+                    </Td>
+                    <Td>
                       <Select
                         aria-label={`Import ${headers[match.index] ?? "column"} as`}
                         value={match.field ?? ""}
@@ -502,11 +500,11 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
                           </option>
                         ))}
                       </Select>
-                    </td>
-                  </tr>
+                    </Td>
+                  </TableRow>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2.5">
@@ -710,37 +708,28 @@ function SupplierReviewStep({
         </ul>
 
         <div className="table-wrap hidden overflow-x-auto min-[900px]:block">
-          <table className="w-full min-w-[560px] text-[12px]">
-            <thead>
-              <tr className="border-b border-line bg-panel text-left text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-                <th className="px-2 py-1.5 font-medium">Row</th>
-                <th className="px-2 py-1.5 font-medium">Supplier</th>
-                <th className="px-2 py-1.5 font-medium">Contact</th>
-                <th className="px-2 py-1.5 font-medium">Email</th>
-                <th className="px-2 py-1.5 text-right font-medium">
-                  Lead time
-                </th>
-                <th className="px-2 py-1.5 font-medium">Action</th>
+          <Table size="sm" className="min-w-[560px]">
+            <TableHead>
+              <tr>
+                <Th>Row</Th>
+                <Th>Supplier</Th>
+                <Th>Contact</Th>
+                <Th>Email</Th>
+                <Th align="right">Lead time</Th>
+                <Th>Action</Th>
               </tr>
-            </thead>
+            </TableHead>
             <tbody>
               {preview.map((row) => (
-                <tr
-                  key={row.rowNumber}
-                  className="border-b border-line last:border-0"
-                >
-                  <td className="px-2 py-1.5 font-mono text-[11px] text-ink-muted">
+                <TableRow key={row.rowNumber}>
+                  <Td className="font-mono text-[11px] text-ink-muted">
                     {row.rowNumber}
-                  </td>
-                  <td className="px-2 py-1.5">{row.name}</td>
-                  <td className="px-2 py-1.5">
-                    {row.values?.contactName ?? "—"}
-                  </td>
-                  <td className="px-2 py-1.5">{row.values?.email ?? "—"}</td>
-                  <td className="px-2 py-1.5 text-right font-mono">
-                    {row.values?.leadTimeDays ?? "—"}
-                  </td>
-                  <td className="px-2 py-1.5">
+                  </Td>
+                  <Td>{row.name}</Td>
+                  <Td>{row.values?.contactName ?? "—"}</Td>
+                  <Td>{row.values?.email ?? "—"}</Td>
+                  <Td numeric>{row.values?.leadTimeDays ?? "—"}</Td>
+                  <Td>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
                         row.status === "update"
@@ -750,11 +739,11 @@ function SupplierReviewStep({
                     >
                       {row.status === "update" ? "Update" : "New"}
                     </span>
-                  </td>
-                </tr>
+                  </Td>
+                </TableRow>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
         {importable > preview.length ? (
           <p className="border-t border-line px-2 py-1 text-[11px] text-ink-muted">

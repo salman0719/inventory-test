@@ -4,6 +4,7 @@ import { NoBusinessNotice } from "@/components/no-business-notice";
 import { DataCard, ListCard } from "@/components/list-card";
 import { PageHeader } from "@/components/page-header";
 import { PendingLink } from "@/components/pending-link";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { getActiveBusiness } from "@/lib/businesses";
 import { formatQuantity } from "@/lib/product-input";
 import { getSessionUser } from "@/lib/session";
@@ -13,10 +14,6 @@ import {
   STOCKTAKE_STATUS_LABELS,
   type StocktakeStatus,
 } from "@/lib/stocktake-input";
-
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
 
 const DATE = new Intl.DateTimeFormat("en-AU", {
   day: "numeric",
@@ -169,45 +166,45 @@ export default async function StocktakePage({
           </div>
 
           <div className="hidden overflow-x-auto rounded border border-line min-[900px]:block">
-            <table className="w-full min-w-[600px] border-collapse">
-              <thead className="bg-panel">
+            <Table className="min-w-[600px]">
+              <TableHead>
                 <tr>
-                  <th className={TH}>Sheet</th>
-                  <th className={TH}>Started</th>
-                  <th className={TH}>Status</th>
-                  <th className={`${TH} text-right`}>Counted</th>
-                  <th className={`${TH} text-right`}>Adjustment</th>
+                  <Th>Sheet</Th>
+                  <Th>Started</Th>
+                  <Th>Status</Th>
+                  <Th align="right">Counted</Th>
+                  <Th align="right">Adjustment</Th>
                 </tr>
-              </thead>
+              </TableHead>
               <tbody>
                 {sessions.map((session) => (
-                  <tr key={session.id} className="border-t border-line">
-                    <td className={TD}>
+                  <TableRow key={session.id} hover>
+                    <Td>
                       <PendingLink
                         href={`/stocktake?session=${session.id}#sheet`}
                         className="font-mono text-[12px] font-medium hover:text-accent"
                       >
                         {session.reference}
                       </PendingLink>
-                    </td>
-                    <td className={`${TD} text-[12px]`}>
+                    </Td>
+                    <Td className="text-[12px]">
                       {DATE.format(new Date(session.startedAt))}
-                    </td>
-                    <td className={TD}>
+                    </Td>
+                    <Td>
                       <Status status={session.status} />
-                    </td>
-                    <td className={`${TD} text-right font-mono text-[12px]`}>
+                    </Td>
+                    <Td numeric className="text-[12px]">
                       {session.countedLines}/{session.lineCount}
-                    </td>
-                    <td className={`${TD} text-right font-mono text-[12px]`}>
+                    </Td>
+                    <Td numeric className="text-[12px]">
                       {session.status === "completed"
                         ? `${session.adjustedLines} · ${formatSignedQuantity(session.netDelta)}`
                         : "—"}
-                    </td>
-                  </tr>
+                    </Td>
+                  </TableRow>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
         </>
       )}
@@ -291,61 +288,51 @@ export default async function StocktakePage({
                 </div>
 
                 <div className="hidden overflow-x-auto rounded border border-line min-[900px]:block">
-                  <table className="w-full min-w-[560px] border-collapse">
-                    <thead className="bg-panel">
+                  <Table className="min-w-[560px]">
+                    <TableHead>
                       <tr>
-                        <th className={TH}>Product</th>
-                        <th className={`${TH} text-right`}>On hand at start</th>
-                        <th className={`${TH} text-right`}>Counted</th>
+                        <Th>Product</Th>
+                        <Th align="right">On hand at start</Th>
+                        <Th align="right">Counted</Th>
                         {detail.session.status === "completed" ? (
                           <>
-                            <th className={`${TH} text-right`}>
-                              Ledger before
-                            </th>
-                            <th className={`${TH} text-right`}>Adjustment</th>
+                            <Th align="right">Ledger before</Th>
+                            <Th align="right">Adjustment</Th>
                           </>
                         ) : null}
                       </tr>
-                    </thead>
+                    </TableHead>
                     <tbody>
                       {detail.lines.map((line) => (
-                        <tr key={line.id} className="border-t border-line">
-                          <td className={TD}>
+                        <TableRow key={line.id}>
+                          <Td>
                             <span className="block text-[12.5px]">
                               {line.productName}
                             </span>
                             <span className="block font-mono text-[10.5px] text-ink-faint">
                               {line.sku}
                             </span>
-                          </td>
-                          <td
-                            className={`${TD} text-right font-mono text-[12px]`}
-                          >
+                          </Td>
+                          <Td numeric className="text-[12px]">
                             {formatQuantity(line.expectedQuantity)}
-                          </td>
-                          <td
-                            className={`${TD} text-right font-mono text-[12px]`}
-                          >
+                          </Td>
+                          <Td numeric className="text-[12px]">
                             {formatQuantity(line.countedQuantity)}
-                          </td>
+                          </Td>
                           {detail.session.status === "completed" ? (
                             <>
-                              <td
-                                className={`${TD} text-right font-mono text-[12px]`}
-                              >
+                              <Td numeric className="text-[12px]">
                                 {formatQuantity(line.onHandBefore)}
-                              </td>
-                              <td
-                                className={`${TD} text-right font-mono text-[12px]`}
-                              >
+                              </Td>
+                              <Td numeric className="text-[12px]">
                                 {formatSignedQuantity(line.appliedDelta)}
-                              </td>
+                              </Td>
                             </>
                           ) : null}
-                        </tr>
+                        </TableRow>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 </div>
               </div>
             )}

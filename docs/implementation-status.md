@@ -64,16 +64,27 @@ Keep this file current. Do not report a task as complete until it has been verif
   close-short, stocktake start and count, and category forms, the supplier-link
   and reorder quantity rows, all four filter bars and their search, the category
   rename row, the business switcher, the scan field and both import workbenches.
-  That removed thirteen `INPUT`/`LABEL`/`SELECT` constants; the admin screens
-  and both auth forms followed (`f72ffd3`) and removed the last two, so no
-  form keeps its own. Because the repo has no
+  That removed thirteen `INPUT`/`LABEL`/`SELECT` constants. The admin screens
+  and both auth forms followed (`f72ffd3`) and removed the last two, so no form
+  keeps its own: their fourteen controls — search boxes, the status and role
+  selects, the rejection note — are `md` in the admin chrome and `lg` on the
+  auth panel, where the old boxes were already 40 px. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
-  `max-w-*`. The admin screens and the auth forms followed (`f72ffd3`): their
-  fourteen controls — search boxes, the status and role selects, the rejection
-  note — are `md` in the admin chrome and `lg` on the auth panel, where the old
-  boxes were already 40 px. Not migrated yet:
-  the per-row checkboxes. `TH`/`TD`, the dashed notice blocks, the status
-  chips and the remaining `h1` blocks are still untouched.
+  `max-w-*`. Not migrated yet: the per-row checkboxes, the dashed notice blocks,
+  the status chips and the remaining `h1` blocks.
+- Tables, 2026-11-30 (uncommitted): the second half of F2.
+  `src/components/ui/table.tsx` holds `Table`, `TableHead`, `Th`, `Td` and
+  `TableRow`: one header band, one cell padding, and `numeric` for the
+  right-aligned monospaced quantity and money cell that every list retyped.
+  `size="sm"` is the 12 px review table. All thirteen hand-written tables moved
+  onto it — products, inventory, suppliers, purchase orders and their lines
+  panel, the dashboard's attention list, both stocktake tables and the count
+  sheet, reorder, the three report tables with their valuation footer, both
+  import workbenches (mapping and preview) and the list skeleton. Nine local
+  `TH`/`TD` constant pairs are gone. Normalised by the move: the stocktake tables
+  gained the header rule every other table had, the purchase-order lines panel
+  gained the tinted header band, reorder went from 12.5 to 13 px, and the import
+  preview tables share the list padding and centre their multi-line cells.
 - Last updated: 2026-11-26 (Slices H1 and H2 merged to `main` as `fca2d18` and
   deployed; product and supplier CSV import with deterministic mapping,
   header-row suggestion, preview, database functions and shared history. Review

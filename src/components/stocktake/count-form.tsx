@@ -8,10 +8,7 @@ import {
 import { formatQuantity } from "@/lib/product-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 
 export type CountLine = {
   id: string;
@@ -93,18 +90,18 @@ export function CountForm({
       </div>
 
       <div className="hidden overflow-x-auto rounded border border-line min-[900px]:block">
-        <table className="w-full min-w-[520px] border-collapse">
-          <thead className="bg-panel">
+        <Table className="min-w-[520px]">
+          <TableHead>
             <tr>
-              <th className={TH}>Product</th>
-              <th className={`${TH} text-right`}>On hand at start</th>
-              <th className={`${TH} text-right`}>Counted</th>
+              <Th>Product</Th>
+              <Th align="right">On hand at start</Th>
+              <Th align="right">Counted</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody>
             {lines.map((line) => (
-              <tr key={line.id} className="border-t border-line">
-                <td className={TD}>
+              <TableRow key={line.id}>
+                <Td>
                   <input type="hidden" name="lineId" value={line.id} />
                   <span className="block text-[12.5px]">
                     {line.productName}
@@ -112,14 +109,14 @@ export function CountForm({
                   <span className="block font-mono text-[10.5px] text-ink-faint">
                     {line.sku}
                   </span>
-                </td>
-                <td className={`${TD} text-right font-mono text-[12px]`}>
+                </Td>
+                <Td numeric className="text-[12px]">
                   {formatQuantity(line.expectedQuantity)}{" "}
                   <span className="text-[10.5px] text-ink-faint">
                     {line.unitOfMeasure}
                   </span>
-                </td>
-                <td className={`${TD} text-right`}>
+                </Td>
+                <Td align="right">
                   <Input
                     size="sm"
                     mono
@@ -136,11 +133,11 @@ export function CountForm({
                     placeholder="—"
                     className="ml-auto max-w-24 text-right"
                   />
-                </td>
-              </tr>
+                </Td>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
 
       <p className="text-[11px] text-ink-muted">

@@ -1,12 +1,9 @@
 import { PendingLink } from "@/components/pending-link";
 import { ListCard } from "@/components/list-card";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { formatQuantity, stockStatus } from "@/lib/product-input";
 import type { AttentionItem } from "@/lib/dashboard";
 import { StatusChip, StatusLabel } from "@/components/products/status-label";
-
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
 
 /**
  * Out of stock first, then low, because that is the order in which they stop
@@ -83,42 +80,27 @@ export function AttentionTable({
           </div>
 
           <div className="hidden overflow-x-auto min-[900px]:block">
-            <table className="w-full min-w-[600px] border-collapse text-[13px]">
+            <Table className="min-w-[600px]">
               <caption className="sr-only">
                 Products out of stock or at their reorder level, with on-hand,
                 reorder level, quantity on order and supplier
               </caption>
-              <thead className="border-b border-line bg-panel">
+              <TableHead>
                 <tr>
-                  <th scope="col" className={TH}>
-                    Product
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    On hand
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Reorder
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    On order
-                  </th>
-                  <th scope="col" className={TH}>
-                    Supplier
-                  </th>
-                  <th scope="col" className={TH}>
-                    Status
-                  </th>
+                  <Th>Product</Th>
+                  <Th align="right">On hand</Th>
+                  <Th align="right">Reorder</Th>
+                  <Th align="right">On order</Th>
+                  <Th>Supplier</Th>
+                  <Th>Status</Th>
                 </tr>
-              </thead>
+              </TableHead>
               <tbody>
                 {items.map((item) => {
                   const status = stockStatus(item.onHand, item.reorderLevel);
                   return (
-                    <tr
-                      key={item.id}
-                      className="border-b border-line last:border-b-0 hover:bg-panel"
-                    >
-                      <td className={`${TD} border-l-2 border-transparent`}>
+                    <TableRow key={item.id} hover>
+                      <Td className="border-l-2 border-transparent">
                         <PendingLink
                           href={`/inventory?product=${item.id}`}
                           className="font-medium hover:text-accent"
@@ -128,40 +110,39 @@ export function AttentionTable({
                         <span className="ml-2 font-mono text-[11px] text-ink-faint">
                           {item.sku}
                         </span>
-                      </td>
-                      <td className={`${TD} text-right font-mono`}>
+                      </Td>
+                      <Td numeric>
                         {formatQuantity(item.onHand)}
                         <span className="ml-1 text-[11px] text-ink-faint">
                           {item.unitOfMeasure}
                         </span>
-                      </td>
-                      <td
-                        className={`${TD} text-right font-mono text-ink-muted`}
-                      >
+                      </Td>
+                      <Td numeric className="text-ink-muted">
                         {formatQuantity(item.reorderLevel)}
-                      </td>
-                      <td
-                        className={`${TD} text-right font-mono ${
+                      </Td>
+                      <Td
+                        numeric
+                        className={
                           Number(item.onOrder) > 0
                             ? "text-accent"
                             : "text-ink-faint"
-                        }`}
+                        }
                       >
                         {Number(item.onOrder) > 0
                           ? formatQuantity(item.onOrder)
                           : "—"}
-                      </td>
-                      <td className={`${TD} text-ink-muted`}>
+                      </Td>
+                      <Td className="text-ink-muted">
                         {item.supplierName ?? "—"}
-                      </td>
-                      <td className={`${TD} text-ink-muted`}>
+                      </Td>
+                      <Td className="text-ink-muted">
                         <StatusLabel status={status} />
-                      </td>
-                    </tr>
+                      </Td>
+                    </TableRow>
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
         </>
       )}

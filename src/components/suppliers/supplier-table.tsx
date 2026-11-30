@@ -1,11 +1,8 @@
 import type { SupplierSummary } from "@/lib/suppliers";
 import { ListCardSkeletons } from "@/components/skeletons";
+import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ListCard } from "../list-card";
 import { PanelLink } from "../panel-link";
-
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
-const TD = "px-2.5 py-1.5 align-middle";
 
 /**
  * Dense supplier table, with a card per supplier below 600px.
@@ -59,35 +56,24 @@ export function SupplierTable({
       <ListCardSkeletons figures={2} />
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
-        <table className="w-full min-w-[620px] border-collapse text-[13px]">
+        <Table className="min-w-[620px]">
           <caption className="sr-only">
             Suppliers, with contact details and the number of products they
             supply
           </caption>
-          <thead className="border-b border-line bg-panel">
+          <TableHead>
             <tr>
-              <th scope="col" className={TH}>
-                Supplier
-              </th>
-              <th scope="col" className={TH}>
-                Contact
-              </th>
-              <th scope="col" className={TH}>
-                Phone
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Products
-              </th>
+              <Th>Supplier</Th>
+              <Th>Contact</Th>
+              <Th>Phone</Th>
+              <Th align="right">Products</Th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody data-rows>
             {suppliers.map((supplier) => {
               return (
-                <tr
-                  key={supplier.id}
-                  className="border-b border-line last:border-b-0 hover:bg-panel"
-                >
-                  <td className={`${TD} border-l-2 border-transparent`}>
+                <TableRow key={supplier.id} hover>
+                  <Td className="border-l-2 border-transparent">
                     {/* The open row is marked by the link's own state, because the
                         panel opens without a page render. */}
                     <PanelLink
@@ -106,17 +92,15 @@ export function SupplierTable({
                         {supplier.email}
                       </div>
                     ) : null}
-                  </td>
-                  <td className={`${TD} text-ink-muted`}>
+                  </Td>
+                  <Td className="text-ink-muted">
                     {supplier.contactName ?? "—"}
-                  </td>
-                  <td className={`${TD} font-mono text-[12px] text-ink-muted`}>
+                  </Td>
+                  <Td className="font-mono text-[12px] text-ink-muted">
                     {supplier.phone ?? "—"}
-                  </td>
-                  <td className={`${TD} text-right font-mono`}>
-                    {supplier.productCount}
-                  </td>
-                </tr>
+                  </Td>
+                  <Td numeric>{supplier.productCount}</Td>
+                </TableRow>
               );
             })}
           </tbody>
@@ -128,20 +112,20 @@ export function SupplierTable({
             className="animate-pulse motion-reduce:animate-none"
           >
             {Array.from({ length: 8 }, (_, row) => (
-              <tr key={row} className="border-b border-line last:border-b-0">
+              <TableRow key={row}>
                 {Array.from({ length: 4 }, (_, column) => (
-                  <td key={column} className={TD}>
+                  <Td key={column}>
                     <span
                       className={`block h-3 rounded bg-line ${
                         column === 0 ? "w-32" : "w-10"
                       }`}
                     />
-                  </td>
+                  </Td>
                 ))}
-              </tr>
+              </TableRow>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </>
   );
