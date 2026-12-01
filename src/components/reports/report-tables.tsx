@@ -173,7 +173,8 @@ export function MovementReportTable({ rows }: { rows: MovementReportRow[] }) {
           <DataCard
             key={row.id}
             title={row.productName}
-            meta={`${row.sku} · ${formatMoment(row.createdAt)}`}
+            meta={<span className="font-mono">{row.sku}</span>}
+            aside={formatMoment(row.createdAt)}
             figures={[
               {
                 label: "Type",

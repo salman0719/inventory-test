@@ -7,12 +7,14 @@ type CardContent = {
   meta?: ReactNode;
   /** The status chip, at the right of the title block. */
   badge?: ReactNode;
+  /** The right-hand context when status does not apply, such as a movement's date. */
+  aside?: ReactNode;
   figures: { label: string; value: ReactNode }[];
   /** A quiet line under the figures, for a supplier or a reason. */
   footer?: ReactNode;
 };
 
-function CardBody({ title, meta, badge, figures, footer }: CardContent) {
+function CardBody({ title, meta, badge, aside, figures, footer }: CardContent) {
   return (
     <>
       <div className="flex items-start gap-2">
@@ -27,6 +29,11 @@ function CardBody({ title, meta, badge, figures, footer }: CardContent) {
           ) : null}
         </div>
         {badge ? <div className="ml-auto shrink-0 pl-1">{badge}</div> : null}
+        {aside ? (
+          <div className="ml-auto shrink-0 pl-1 font-mono text-[11px] whitespace-nowrap text-ink-faint">
+            {aside}
+          </div>
+        ) : null}
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px] text-ink-muted">
         {figures.map((figure) => (
@@ -66,6 +73,7 @@ export function ListCard({
   title,
   meta,
   badge,
+  aside,
   figures,
   footer,
 }: CardContent & { href: string }) {
@@ -78,6 +86,7 @@ export function ListCard({
         title={title}
         meta={meta}
         badge={badge}
+        aside={aside}
         figures={figures}
         footer={footer}
       />
@@ -89,13 +98,21 @@ export function ListCard({
  * The same card for a row that is not a link, such as a report line or a
  * stocktake count. Read-only figures only; controls stay in the owning form.
  */
-export function DataCard({ title, meta, badge, figures, footer }: CardContent) {
+export function DataCard({
+  title,
+  meta,
+  badge,
+  aside,
+  figures,
+  footer,
+}: CardContent) {
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3">
       <CardBody
         title={title}
         meta={meta}
         badge={badge}
+        aside={aside}
         figures={figures}
         footer={footer}
       />
