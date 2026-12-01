@@ -11,7 +11,7 @@ export default function SuppliersLoading() {
     <PageSkeleton label="Loading suppliers">
       <ListHeaderSkeleton titleWidth="w-24" />
       <FilterBarSkeleton fields={1} />
-      <TableSkeleton columns={4} minWidth="620px" />
+      <TableSkeleton columns={4} minWidth="620px" cardFigures={1} />
     </PageSkeleton>
   );
 }

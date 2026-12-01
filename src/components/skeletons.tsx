@@ -122,6 +122,12 @@ export function FilterBarSkeleton({ fields = 1 }: { fields?: number }) {
  * reveals it from `[data-busy="true"]` below 900px and hides it again once the
  * rows arrive, the way `tbody[data-skeleton]` works for the table. A route-level
  * skeleton has no busy region, so it passes `alwaysVisible`.
+ *
+ * Each placeholder is the real card's shape, not a flat row of bars: the title
+ * block and its chip slot, then the same two-column figure grid with a label and
+ * a value in each half, at the line heights the card's own text produces. A card
+ * that loads is therefore the same height as the one it replaced, and an odd
+ * figure count leaves the same half row empty.
  */
 export function ListCardSkeletons({
   count = 4,
@@ -129,6 +135,7 @@ export function ListCardSkeletons({
   alwaysVisible = false,
 }: {
   count?: number;
+  /** The figure count the real card passes, so the rows land in the same place. */
   figures?: number;
   alwaysVisible?: boolean;
 }) {
@@ -146,15 +153,25 @@ export function ListCardSkeletons({
           className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <span className="block h-3 w-32 rounded bg-line" />
-              <span className="block h-2.5 w-24 rounded bg-line" />
+            <div className="min-w-0 flex-1">
+              <span className="flex h-[17px] items-center">
+                <span className="h-3 w-32 rounded bg-line" />
+              </span>
+              <span className="mt-0.5 flex h-[15px] items-center">
+                <span className="h-2.5 w-24 rounded bg-line" />
+              </span>
             </div>
-            <span className="block h-4 w-12 rounded-full bg-line" />
+            <span className="block h-4 w-12 shrink-0 rounded-full bg-line" />
           </div>
-          <div className="flex gap-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1">
             {Array.from({ length: figures }, (_, figure) => (
-              <span key={figure} className="block h-3 w-16 rounded bg-line" />
+              <span
+                key={figure}
+                className="flex h-[18px] items-center justify-between gap-2"
+              >
+                <span className="h-2.5 w-10 rounded bg-line/70" />
+                <span className="h-3 w-10 rounded bg-line" />
+              </span>
             ))}
           </div>
         </div>
@@ -173,10 +190,13 @@ export function TableSkeleton({
   columns,
   rows = 8,
   minWidth = "680px",
+  cardFigures,
 }: {
   columns: number;
   rows?: number;
   minWidth?: string;
+  /** The real card's figure count when it is not two fewer than the columns. */
+  cardFigures?: number;
 }) {
   return (
     <>
@@ -184,7 +204,7 @@ export function TableSkeleton({
         <ListCardSkeletons
           alwaysVisible
           count={4}
-          figures={Math.min(Math.max(columns - 2, 1), 3)}
+          figures={cardFigures ?? Math.min(Math.max(columns - 2, 1), 3)}
         />
       </div>
       <div

@@ -44,7 +44,7 @@ export function SupplierTable({
         ))}
       </div>
 
-      <ListCardSkeletons figures={2} />
+      <ListCardSkeletons figures={1} />
 
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
         <Table className="min-w-[620px]">
