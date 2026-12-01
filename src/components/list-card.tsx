@@ -28,14 +28,17 @@ function CardBody({ title, meta, badge, figures, footer }: CardContent) {
         </div>
         {badge ? <div className="ml-auto shrink-0 pl-1">{badge}</div> : null}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-ink-muted">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11.5px] text-ink-muted">
         {figures.map((figure) => (
-          <span key={figure.label}>
-            {figure.label}{" "}
-            <b className="font-mono text-[12.5px] font-medium text-ink">
+          <div
+            key={figure.label}
+            className="flex min-w-0 items-baseline justify-between gap-2"
+          >
+            <span className="shrink-0 whitespace-nowrap">{figure.label}</span>
+            <b className="min-w-0 text-right font-mono text-[12.5px] font-medium break-words text-ink">
               {figure.value}
             </b>
-          </span>
+          </div>
         ))}
       </div>
       {footer ? (
@@ -54,7 +57,9 @@ function CardBody({ title, meta, badge, figures, footer }: CardContent) {
  * lands, and every figure the table's columns carry is visible without a gesture.
  *
  * The shape is the one chosen in `local/prototypes/mobile/lists`: title block,
- * tinted status chip, one row of labelled figures.
+ * tinted status chip, and labelled figures on a fixed two-column grid, so the
+ * figure columns line up from card to card down the list. An odd count leaves
+ * its last figure in one half rather than stretching it across both.
  */
 export function ListCard({
   href,
