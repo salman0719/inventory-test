@@ -14,7 +14,18 @@ type CardContent = {
   footer?: ReactNode;
 };
 
-function CardBody({ title, meta, badge, aside, figures, footer }: CardContent) {
+/**
+ * The card's three bands: the head, the figure grid and the quiet footer,
+ * shared by both cards below.
+ */
+export function CardBody({
+  title,
+  meta,
+  badge,
+  aside,
+  figures,
+  footer,
+}: CardContent) {
   return (
     <>
       <div className="flex items-start gap-2">
