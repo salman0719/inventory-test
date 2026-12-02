@@ -222,7 +222,7 @@ function ProductBody({
 
       {canViewValues ? (
         <div className="border-t border-line px-3 py-2">
-          <h3 className="text-label uppercase text-ink-muted">
+          <h3 className="text-section uppercase tracking-[0.07em] text-ink-muted">
             Purchase price
           </h3>
           {price.lastPaid ? (

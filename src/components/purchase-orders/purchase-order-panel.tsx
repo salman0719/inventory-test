@@ -172,7 +172,7 @@ export function PurchaseOrderPanel({
 
       {canViewValues && order.status === "partially_received" ? (
         <div className="border-t border-line px-3 py-3">
-          <h3 className="mb-1.5 text-label uppercase text-ink-muted">
+          <h3 className="mb-1.5 text-section uppercase tracking-[0.07em] text-ink-muted">
             Close the balance short
           </h3>
           <CloseShortForm orderId={order.id} />
@@ -180,7 +180,9 @@ export function PurchaseOrderPanel({
       ) : null}
 
       <div className="border-t border-line px-3 py-2">
-        <h3 className="text-label uppercase text-ink-muted">Lines</h3>
+        <h3 className="text-section uppercase tracking-[0.07em] text-ink-muted">
+          Lines
+        </h3>
         <div className="mt-1 overflow-x-auto">
           <Table size="sm">
             <TableHead>
@@ -230,7 +232,7 @@ export function PurchaseOrderPanel({
 
       {canViewValues && receivable.length > 0 ? (
         <div className="border-t border-line px-3 py-3">
-          <h3 className="mb-1.5 text-label uppercase text-ink-muted">
+          <h3 className="mb-1.5 text-section uppercase tracking-[0.07em] text-ink-muted">
             Receive a delivery
           </h3>
           <ReceiveForm
@@ -242,7 +244,9 @@ export function PurchaseOrderPanel({
       ) : null}
 
       <div className="border-t border-line px-3 py-2">
-        <h3 className="text-label uppercase text-ink-muted">Deliveries</h3>
+        <h3 className="text-section uppercase tracking-[0.07em] text-ink-muted">
+          Deliveries
+        </h3>
         {receipts.length === 0 ? (
           <p className="mt-1 text-[12px] text-ink-muted">
             Nothing received on this order yet.
