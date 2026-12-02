@@ -160,16 +160,19 @@ const moreIcon = (
   </svg>
 );
 
-/** An active tab repeats the desktop rail's block; the accent is 2.3:1 on the rail. */
+/**
+ * The thumb bar is the lab's fuller variant of the rail block: 19px icons and
+ * its 0.72em/500 label rather than the rail's 0.64em label, on a 50px tab.
+ */
 const tabClass = (active: boolean) =>
-  `relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-[9px] px-1 py-1 text-[10px] uppercase tracking-[0.04em] transition-colors ${
-    active ? "bg-rail-active font-semibold text-accent-soft" : "text-rail-ink"
+  `relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[8px] px-0.5 py-[3px] text-[0.72em] leading-[1.45] font-medium tracking-[0.045em] uppercase transition-colors [&_svg]:h-[19px] [&_svg]:w-[19px] ${
+    active ? "bg-rail-active text-surface" : "text-rail-ink"
   }`;
 
 /**
  * Direction C navigation: a labelled dark rail from 600px up, and the bottom tab
- * bar below it. Labels are 10px uppercase as approved in 0006; touch targets are
- * at least 44px.
+ * bar below it. The rail keeps the Ledger label token; the thumb bar uses the
+ * lab's 0.72em/500 label and 19px icons. Touch targets are at least 44px.
  */
 export function AppNav() {
   const pathname = usePathname();
@@ -244,7 +247,7 @@ export function AppNav() {
       >
         <nav
           aria-label="Primary"
-          className="flex items-stretch gap-0.5 bg-rail px-1 pt-1 pb-[env(safe-area-inset-bottom)]"
+          className="flex items-stretch gap-0.5 bg-rail px-1.5 pt-1 pb-[calc(4px_+_env(safe-area-inset-bottom))]"
         >
           {TABS.map((item) => {
             const active = isItemActive(pathname, item);
