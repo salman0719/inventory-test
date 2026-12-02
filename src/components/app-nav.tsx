@@ -219,12 +219,18 @@ export function AppNav() {
           {ITEMS.map((item) => {
             const active = isItemActive(pathname, item);
             return (
+              // Hover and the current section share the fill, so the current
+              // one also carries the ledger rail's 2px light bar down its left
+              // edge; without it a hovered item and the page you are on look
+              // the same.
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-rail-ink transition-colors hover:bg-rail-active hover:text-surface ${
-                  active ? "bg-rail-active text-surface" : ""
+                  active
+                    ? "bg-rail-active text-surface shadow-[inset_2px_0_0_var(--rail-ink)]"
+                    : ""
                 }`}
               >
                 <span aria-hidden>{item.icon}</span>
