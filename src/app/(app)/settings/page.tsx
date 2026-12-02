@@ -17,31 +17,23 @@ export default async function SettingsPage() {
 
       <dl className="grid max-w-[560px] grid-cols-1 gap-2 min-[600px]:grid-cols-2">
         <div className="rounded border border-line bg-panel px-3 py-2">
-          <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Business
-          </dt>
+          <dt className="text-label uppercase text-ink-muted">Business</dt>
           <dd className="text-[13px] font-medium">{active.name}</dd>
         </div>
         <div className="rounded border border-line bg-panel px-3 py-2">
-          <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Type
-          </dt>
+          <dt className="text-label uppercase text-ink-muted">Type</dt>
           <dd className="text-[13px] font-medium capitalize">
             {active.businessType}
           </dd>
         </div>
         <div className="rounded border border-line bg-panel px-3 py-2">
-          <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Currency
-          </dt>
+          <dt className="text-label uppercase text-ink-muted">Currency</dt>
           <dd className="font-mono text-[13px] font-medium">
             {active.currencyCode}
           </dd>
         </div>
         <div className="rounded border border-line bg-panel px-3 py-2">
-          <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-            Business id
-          </dt>
+          <dt className="text-label uppercase text-ink-muted">Business id</dt>
           <dd className="truncate font-mono text-[11px] text-ink-muted">
             {active.id}
           </dd>

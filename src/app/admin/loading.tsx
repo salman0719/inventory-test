@@ -7,9 +7,7 @@ export default function AdminLoading() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true">
       <div>
-        <p className="text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-          Admin
-        </p>
+        <p className="text-label uppercase text-ink-muted">Admin</p>
         <p className="mt-0.5 text-[17px] font-semibold tracking-tight text-ink-muted">
           Loading…
         </p>

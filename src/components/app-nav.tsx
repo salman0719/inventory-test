@@ -225,10 +225,7 @@ export function AppNav() {
                 }`}
               >
                 <span aria-hidden>{item.icon}</span>
-                <span
-                  aria-hidden
-                  className="text-[10px] uppercase tracking-[0.04em] opacity-80"
-                >
+                <span aria-hidden className="text-label uppercase opacity-80">
                   {item.short}
                 </span>
                 {/* The rail is too narrow for full labels, but a screen reader

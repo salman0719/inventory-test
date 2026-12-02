@@ -53,9 +53,7 @@ export function SupplierFilters({
       <div className="hidden min-[600px]:block">
         <FilterForm action="/suppliers" filtered={filtered}>
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              Search
-            </span>
+            <span className="text-label uppercase text-ink-muted">Search</span>
             <FilterSearch
               value={q}
               placeholder="Name, contact or email"

@@ -371,9 +371,7 @@ function AttachForm({
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-        {label}
-      </dt>
+      <dt className="text-label uppercase text-ink-muted">{label}</dt>
       <dd className="break-words">{children}</dd>
     </div>
   );

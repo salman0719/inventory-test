@@ -52,8 +52,7 @@ export function TableHead({ children }: { children: ReactNode }) {
   return <thead className="border-b border-line bg-panel">{children}</thead>;
 }
 
-const TH =
-  "px-2.5 py-1.5 text-left text-[10px] font-medium uppercase tracking-[0.07em] text-ink-muted";
+const TH = "px-2.5 py-1.5 text-left text-label uppercase text-ink-muted";
 
 /** A column heading. `align` follows the column's numbers. */
 export function Th({

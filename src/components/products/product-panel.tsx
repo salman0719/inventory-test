@@ -199,9 +199,7 @@ function ProductBody({
         <Value label="Category">{product.categoryName ?? "—"}</Value>
         {product.barcode ? (
           <div className="col-span-2 min-w-0">
-            <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              Barcode
-            </dt>
+            <dt className="text-label uppercase text-ink-muted">Barcode</dt>
             <dd className="font-mono text-[13px] break-all">
               {product.barcode}
             </dd>
@@ -224,7 +222,7 @@ function ProductBody({
 
       {canViewValues ? (
         <div className="border-t border-line px-3 py-2">
-          <h3 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+          <h3 className="text-label uppercase text-ink-muted">
             Purchase price
           </h3>
           {price.lastPaid ? (
@@ -301,9 +299,7 @@ function ProductBody({
 function Value({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-        {label}
-      </dt>
+      <dt className="text-label uppercase text-ink-muted">{label}</dt>
       <dd className="truncate text-[13px]">{children}</dd>
     </div>
   );

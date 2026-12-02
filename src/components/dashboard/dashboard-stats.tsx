@@ -82,9 +82,7 @@ function Stat({
       href={href}
       className="flex min-h-[74px] flex-col justify-center rounded border border-line bg-panel px-3 py-2 hover:border-accent"
     >
-      <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-        {label}
-      </span>
+      <span className="text-label uppercase text-ink-muted">{label}</span>
       <span
         className={`font-mono text-[20px] leading-tight ${
           tone === "warning" ? "text-warning" : "text-ink"

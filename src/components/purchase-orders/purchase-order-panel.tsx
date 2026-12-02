@@ -135,15 +135,13 @@ export function PurchaseOrderPanel({
         <Value label="Expected">{formatDay(order.expectedDeliveryAt)}</Value>
         {order.notes ? (
           <div className="col-span-2 min-w-0">
-            <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-              Notes
-            </dt>
+            <dt className="text-label uppercase text-ink-muted">Notes</dt>
             <dd className="whitespace-pre-wrap text-[12px]">{order.notes}</dd>
           </div>
         ) : null}
         {order.closedShortAt ? (
           <div className="col-span-2 min-w-0">
-            <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+            <dt className="text-label uppercase text-ink-muted">
               Closed short
             </dt>
             <dd className="text-[12px]">
@@ -174,7 +172,7 @@ export function PurchaseOrderPanel({
 
       {canViewValues && order.status === "partially_received" ? (
         <div className="border-t border-line px-3 py-3">
-          <h3 className="mb-1.5 text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+          <h3 className="mb-1.5 text-label uppercase text-ink-muted">
             Close the balance short
           </h3>
           <CloseShortForm orderId={order.id} />
@@ -182,9 +180,7 @@ export function PurchaseOrderPanel({
       ) : null}
 
       <div className="border-t border-line px-3 py-2">
-        <h3 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-          Lines
-        </h3>
+        <h3 className="text-label uppercase text-ink-muted">Lines</h3>
         <div className="mt-1 overflow-x-auto">
           <Table size="sm">
             <TableHead>
@@ -234,7 +230,7 @@ export function PurchaseOrderPanel({
 
       {canViewValues && receivable.length > 0 ? (
         <div className="border-t border-line px-3 py-3">
-          <h3 className="mb-1.5 text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+          <h3 className="mb-1.5 text-label uppercase text-ink-muted">
             Receive a delivery
           </h3>
           <ReceiveForm
@@ -246,9 +242,7 @@ export function PurchaseOrderPanel({
       ) : null}
 
       <div className="border-t border-line px-3 py-2">
-        <h3 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-          Deliveries
-        </h3>
+        <h3 className="text-label uppercase text-ink-muted">Deliveries</h3>
         {receipts.length === 0 ? (
           <p className="mt-1 text-[12px] text-ink-muted">
             Nothing received on this order yet.
@@ -287,9 +281,7 @@ export function PurchaseOrderPanel({
 function Value({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-        {label}
-      </dt>
+      <dt className="text-label uppercase text-ink-muted">{label}</dt>
       <dd className="truncate text-[13px]">{children}</dd>
     </div>
   );

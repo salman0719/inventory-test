@@ -160,7 +160,7 @@ function ActivityFeed({ entries }: { entries: ActivityEntry[] }) {
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
         <section key={group.label} className="flex flex-col gap-1.5">
-          <h2 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+          <h2 className="text-section uppercase tracking-[0.07em] text-ink-muted">
             {group.label}
           </h2>
           <ul className="divide-y divide-line rounded border border-line bg-panel">

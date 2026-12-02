@@ -22,7 +22,7 @@ export function AttentionTable({
   return (
     <div className="rounded border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-3 py-2">
-        <h2 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+        <h2 className="text-section uppercase tracking-[0.07em] text-ink-muted">
           Needs attention
         </h2>
         <p className="text-[11px] text-ink-faint">

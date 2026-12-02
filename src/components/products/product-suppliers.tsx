@@ -43,9 +43,7 @@ export function ProductSuppliers({
 
   return (
     <section className="border-t border-line px-3 py-2">
-      <h3 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-        Suppliers
-      </h3>
+      <h3 className="text-label uppercase text-ink-muted">Suppliers</h3>
       <p className="mt-0.5 text-[11px] text-ink-faint">
         Every supplier here can be ordered from. The default is the one shown in
         the catalogue and stock screens.

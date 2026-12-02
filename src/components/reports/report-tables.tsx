@@ -418,7 +418,7 @@ export function ValuationReportTable({
           );
         })}
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg border border-line bg-panel p-3 text-[11.5px] text-ink-muted">
-          <span className="text-[10px] uppercase tracking-[0.07em]">Total</span>
+          <span className="text-label uppercase">Total</span>
           <span className="font-mono text-[12.5px] font-medium text-ink">
             {report.totalProducts} products
           </span>

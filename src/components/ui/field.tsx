@@ -22,8 +22,7 @@ import type { ComponentProps, ReactNode } from "react";
 export type FieldSize = "sm" | "md" | "lg";
 
 /** The small uppercase label every form puts above its control. */
-export const labelClass =
-  "text-[10px] uppercase tracking-[0.07em] text-ink-muted";
+export const labelClass = "text-label uppercase text-ink-muted";
 
 /** A sentence under a field: what it is for, or what a blank means. */
 export const hintClass = "text-[11px] text-ink-faint";

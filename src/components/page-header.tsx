@@ -11,7 +11,8 @@ import type { ReactNode } from "react";
  * every screen starts its content at the same place.
  *
  * `size` is the surface, not a density knob: `sm` is a 14 px title inside an auth
- * or approval panel, `md` the 15 px app screen and `lg` the 17 px admin chrome.
+ * or approval panel, `md` the app screen at Ledger's 1.32em title (17.16 px on
+ * the 13 px base) and `lg` the 17 px admin chrome.
  * Those were three hand-written `h1` recipes; they differ because the surfaces
  * do, and nowhere else. `description` is the lead sentence some screens put
  * under the title row rather than beside it.
@@ -25,7 +26,7 @@ export type PageHeaderSize = "sm" | "md" | "lg";
 
 const TITLES: Record<PageHeaderSize, string> = {
   sm: "text-[14px] font-semibold",
-  md: "text-[15px] font-semibold tracking-tight",
+  md: "text-title",
   lg: "text-[17px] font-semibold tracking-tight",
 };
 
@@ -56,9 +57,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-[15rem]">
           {eyebrow ? (
-            <p className="text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-              {eyebrow}
-            </p>
+            <p className="text-label uppercase text-ink-muted">{eyebrow}</p>
           ) : null}
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h1 className={TITLES[size]}>{title}</h1>

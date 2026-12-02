@@ -25,6 +25,38 @@
   --color-success-soft: var(--success-soft);
 }
 
+/**
+ * Ledger's type baseline, from the lab's tuner at its fixed defaults: Geist for
+ * UI, JetBrains Mono for figures, and a scale derived from the 13px body — a
+ * 1.32em page title, a 0.82em section title and a 0.64em label (the label the
+ * lab's compact density actually renders at 8.32px).
+ */
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-title: 1.32em;
+  --text-title--line-height: 1.13;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 620;
+
+  --text-label: 0.64em;
+  --text-label--line-height: 1.45;
+  --text-label--letter-spacing: 0.075em;
+  --text-label--font-weight: 550;
+
+  --text-section: 0.82em;
+  --text-section--line-height: 1.45;
+  --text-section--font-weight: 620;
+}
+
+@layer utilities {
+  /* JetBrains Mono's figures line up down a column; the lab sets the same. */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -32,6 +64,7 @@
 
   /* 13px is the approved readability floor for body and table text (0006). */
   body {
+    font-family: var(--font-sans);
     font-size: 13px;
     line-height: 1.45;
   }

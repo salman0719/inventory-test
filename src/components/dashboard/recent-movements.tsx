@@ -27,7 +27,7 @@ export function RecentMovements({
   return (
     <div className="rounded border border-line bg-surface">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        <h2 className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
+        <h2 className="text-section uppercase tracking-[0.07em] text-ink-muted">
           Recent movements
         </h2>
         <PendingLink

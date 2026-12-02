@@ -45,7 +45,7 @@ export function BusinessSwitcher({
       </span>
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-2">
-          <span className="hidden text-[10px] uppercase tracking-[0.07em] text-ink-muted sm:inline">
+          <span className="hidden text-label uppercase text-ink-muted sm:inline">
             Business
           </span>
           <Select
@@ -72,7 +72,7 @@ export function BusinessSwitcher({
           </Select>
         </label>
         {active ? (
-          <span className="hidden rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] uppercase tracking-[0.06em] text-ink-muted sm:inline">
+          <span className="hidden rounded border border-line bg-panel px-1.5 py-0.5 text-label uppercase text-ink-muted sm:inline">
             {active.businessType}
           </span>
         ) : null}

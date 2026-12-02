@@ -166,9 +166,7 @@ function Tile({
 }): ReactNode {
   const body = (
     <>
-      <span className="text-[10px] uppercase tracking-[0.07em] text-ink-muted">
-        {label}
-      </span>
+      <span className="text-label uppercase text-ink-muted">{label}</span>
       <span
         className={`font-mono text-[20px] leading-tight ${
           tone === "warning" ? "text-warning" : "text-ink"
