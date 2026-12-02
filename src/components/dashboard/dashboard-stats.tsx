@@ -21,7 +21,7 @@ export function DashboardStats({
   return (
     <section
       aria-label="Summary figures"
-      className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3 min-[900px]:grid-cols-5"
+      className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3 min-[900px]:flex min-[900px]:gap-px min-[900px]:overflow-hidden min-[900px]:rounded min-[900px]:border min-[900px]:border-line min-[900px]:bg-line max-[599px]:[&>*:last-child:nth-child(odd)]:col-span-2"
     >
       <Stat
         href="/products"
@@ -80,7 +80,7 @@ function Stat({
   return (
     <PendingLink
       href={href}
-      className="flex min-h-[74px] flex-col justify-center rounded border border-line bg-panel px-3 py-2 hover:border-accent"
+      className="flex min-h-[74px] flex-col justify-center rounded border border-line bg-surface px-3 py-2 hover:border-accent min-[900px]:min-w-0 min-[900px]:flex-1 min-[900px]:rounded-none min-[900px]:border-0 min-[900px]:hover:bg-panel"
     >
       <span className="text-label uppercase text-ink-muted">{label}</span>
       <span
