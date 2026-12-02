@@ -23,11 +23,13 @@ const BASE =
 
 /**
  * Heights stay in the class string on purpose. `globals.css` lifts every button,
- * and every link whose class names 32, 36, 38 or 40, to 44 px below 900 px; that
- * rule matches on the literal, so the size has to stay written out here.
+ * and every link whose class names 32, 36, 38 or 40, to 44 px below 900 px and
+ * holds them at 30 px from 900 px up; both rules match on the literal, so the
+ * size has to stay written out here.
  *
- * `md` is the admin chrome. `lg` is for a surface that is used one-handed and
- * sits beside 40 px fields rather than 36 px ones — the scan screen today.
+ * The larger screen therefore shares one control height across all three sizes,
+ * which differ only in padding and label. `md` is the admin chrome; `lg` marks a
+ * primary one-handed action such as the scan screen's.
  */
 const SIZES: Record<ButtonSize, string> = {
   sm: "min-h-[32px] px-2 text-[11.5px]",

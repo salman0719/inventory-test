@@ -11,8 +11,8 @@ import type { ComponentProps, ReactNode } from "react";
  * Two deliberate limits:
  *
  * - Height stays a literal in the class string. `globals.css` floors every
- *   `input`, `select` and `textarea` at 44 px below 900 px, which is why a form
- *   can be 36 px on a desktop and still be tappable on a phone.
+ *   control at 44 px below 900 px and fixes it at 30 px above, which is why a
+ *   field is tappable on a phone and dense on a desktop whatever its size.
  * - `w-full` is in the base and there is no class-merge utility in this repo, so
  *   a field that needs to be narrower caps itself with `max-w-*` rather than
  *   fighting the base with `w-24`. A control that should shrink to its text

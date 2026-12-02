@@ -188,7 +188,8 @@ tbody[data-skeleton] {
 /*
  * Touch pass (Phase 6). Below 900px every control is at least 44px tall and table
  * row links get enough padding to be tapped, which the component classes (36px
- * controls, dense cells) do not provide. Desktop density is untouched.
+ * controls, dense cells) do not provide. The desktop shape is set separately by
+ * the 30px rule below the block.
  */
 @media (max-width: 899px) {
   button,
@@ -214,6 +215,51 @@ tbody[data-skeleton] {
   main table tbody td a {
     display: inline-block;
     padding-block: 13px;
+  }
+}
+
+/*
+ * The larger-screen control shape. From 900px the pointer is a mouse, so every
+ * control drops to one 30px height with an 8px corner: the button and field
+ * sizes still differ in label and padding, but no longer in height, and the
+ * filter bars' hand-written selects line up with the shared components. This is
+ * the mirror of the touch pass above, which still owns everything below 900px.
+ *
+ * Single-line fields get `height` as well as `min-height` because a field's size
+ * class sets `height`; a button only gets the floor, so a button carrying an icon
+ * and two lines is never clipped. The 38px anchor is deliberately absent: that is
+ * the recent-movements row, a list link rather than a control.
+ */
+@media (min-width: 900px) {
+  button,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="hidden"]
+    ),
+  textarea,
+  a[class*="min-h-[32px]"],
+  a[class*="min-h-[36px]"],
+  a[class*="min-h-[40px]"] {
+    border-radius: 8px;
+  }
+
+  button,
+  a[class*="min-h-[32px]"],
+  a[class*="min-h-[36px]"],
+  a[class*="min-h-[40px]"] {
+    min-height: 30px;
+  }
+
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="hidden"]
+    ) {
+    height: 30px;
+    min-height: 30px;
+  }
+
+  textarea {
+    min-height: 30px;
   }
 }
 
