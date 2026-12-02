@@ -188,7 +188,7 @@ export function ReorderGroup({
                       inputMode="decimal"
                       disabled={row.onDraft}
                       aria-label={`Quantity to order for ${row.name}`}
-                      className="h-11 w-24 rounded border border-line bg-surface px-2 text-right font-mono text-[13px] disabled:bg-panel disabled:text-ink-faint"
+                      className="w-24 rounded border border-line bg-surface px-2 text-right font-mono text-[13px] disabled:bg-panel disabled:text-ink-faint"
                     />
                   ) : (
                     <span className="font-mono text-[12.5px] text-ink">

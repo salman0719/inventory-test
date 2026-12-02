@@ -30,7 +30,7 @@ export function AttentionTable({
         </p>
         <PendingLink
           href="/inventory"
-          className="ml-auto inline-flex min-h-[36px] items-center text-[11px] font-medium text-accent hover:underline"
+          className="control ml-auto inline-flex items-center text-[11px] font-medium text-accent hover:underline"
         >
           Open inventory
         </PendingLink>

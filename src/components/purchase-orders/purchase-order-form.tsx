@@ -253,7 +253,7 @@ export function PurchaseOrderForm({
                 }
                 disabled={rows.length === 1}
                 aria-label="Remove line"
-                className="mb-[18px] inline-flex h-9 w-8 items-center justify-center rounded border border-line text-[15px] text-ink-muted hover:border-danger hover:text-danger disabled:opacity-40"
+                className="mb-[18px] inline-flex w-8 items-center justify-center rounded border border-line text-[15px] text-ink-muted hover:border-danger hover:text-danger disabled:opacity-40"
               >
                 ×
               </button>

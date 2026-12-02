@@ -44,25 +44,25 @@ export default async function AdminLayout({
           >
             <Link
               href="/admin"
-              className="min-h-[32px] content-center text-ink-muted hover:text-accent"
+              className="control inline-flex items-center text-ink-muted hover:text-accent"
             >
               Overview
             </Link>
             <Link
               href="/admin/registrations"
-              className="min-h-[32px] content-center text-ink-muted hover:text-accent"
+              className="control inline-flex items-center text-ink-muted hover:text-accent"
             >
               Registrations
             </Link>
             <Link
               href="/admin/accounts"
-              className="min-h-[32px] content-center text-ink-muted hover:text-accent"
+              className="control inline-flex items-center text-ink-muted hover:text-accent"
             >
               Accounts
             </Link>
             <Link
               href="/admin/businesses"
-              className="min-h-[32px] content-center text-ink-muted hover:text-accent"
+              className="control inline-flex items-center text-ink-muted hover:text-accent"
             >
               Businesses
             </Link>
@@ -72,7 +72,7 @@ export default async function AdminLayout({
             {hasBusiness ? (
               <Link
                 href="/"
-                className="inline-flex min-h-[32px] items-center text-[12px] text-ink-muted hover:text-accent"
+                className="control inline-flex items-center text-[12px] text-ink-muted hover:text-accent"
               >
                 ← Business app
               </Link>

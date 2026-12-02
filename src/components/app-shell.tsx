@@ -84,7 +84,7 @@ async function UserMenu() {
         // it, and anything with different metrics broke the header's baseline.
         <Link
           href="/admin"
-          className="hidden min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent min-[600px]:inline-flex"
+          className="control hidden items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent min-[600px]:inline-flex"
         >
           Admin
         </Link>

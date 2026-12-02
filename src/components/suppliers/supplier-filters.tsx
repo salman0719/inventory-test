@@ -41,7 +41,7 @@ export function SupplierFilters({
       key={String(archived)}
       className="flex flex-col gap-3 min-[600px]:contents"
     >
-      <label className="flex min-h-[44px] items-center gap-1.5 text-[12px] min-[600px]:min-h-[36px]">
+      <label className="flex items-center gap-1.5 text-[12px] min-[900px]:min-h-[30px]">
         <Checkbox name="archived" value="true" defaultChecked={archived} />
         Include archived
       </label>
@@ -57,7 +57,7 @@ export function SupplierFilters({
             <FilterSearch
               value={q}
               placeholder="Name, contact or email"
-              className="h-9 w-[220px] rounded border border-line bg-surface px-2.5 text-[13px]"
+              className="w-[220px] rounded border border-line bg-surface px-2.5 text-[13px]"
             />
           </label>
           {fields}

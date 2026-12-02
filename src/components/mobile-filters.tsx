@@ -139,7 +139,7 @@ export function MobileFilters({
               <PendingLink
                 href={chip.href}
                 aria-label={`Remove ${chip.label} filter`}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-line bg-accent-soft pl-2.5 pr-1 text-[11.5px] font-medium text-accent"
+                className="control inline-flex items-center gap-1 rounded-full border border-line bg-accent-soft pl-2.5 pr-1 text-[11.5px] font-medium text-accent"
               >
                 {chip.label}
                 <span

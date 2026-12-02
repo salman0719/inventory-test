@@ -89,7 +89,7 @@ export default async function ActivityPage({
               key={option.value}
               href={hrefFor(option.value)}
               aria-current={current ? "page" : undefined}
-              className={`inline-flex min-h-[32px] items-center rounded border px-2.5 text-[12px] ${
+              className={`control inline-flex items-center rounded border px-2.5 text-[12px] ${
                 current
                   ? "border-accent bg-accent-soft font-medium text-accent"
                   : "border-line bg-surface text-ink-muted hover:border-accent hover:text-accent"
@@ -119,7 +119,7 @@ export default async function ActivityPage({
         <div className="flex justify-center">
           <PendingLink
             href={hrefFor(filter, next)}
-            className="inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
+            className="control inline-flex items-center rounded border border-line bg-surface px-3 text-[12px] font-medium hover:border-accent hover:text-accent"
           >
             Older activity
           </PendingLink>

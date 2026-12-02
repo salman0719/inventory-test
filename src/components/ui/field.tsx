@@ -10,9 +10,10 @@ import type { ComponentProps, ReactNode } from "react";
  *
  * Two deliberate limits:
  *
- * - Height stays a literal in the class string. `globals.css` floors every
- *   control at 44 px below 900 px and fixes it at 30 px above, which is why a
- *   field is tappable on a phone and dense on a desktop whatever its size.
+ * - No height in the class string. `globals.css` floors every control at 44 px
+ *   below 900 px and fixes it at 30 px above, which is why a field is tappable
+ *   on a phone and dense on a desktop whatever its size; a height here would be
+ *   a copy of that rule that could never win.
  * - `w-full` is in the base and there is no class-merge utility in this repo, so
  *   a field that needs to be narrower caps itself with `max-w-*` rather than
  *   fighting the base with `w-24`. A control that should shrink to its text
@@ -31,9 +32,9 @@ const BASE =
   "w-full rounded border border-line bg-surface text-ink outline-none focus:border-accent disabled:bg-panel disabled:text-ink-muted";
 
 const SIZES: Record<FieldSize, string> = {
-  sm: "h-8 px-2 text-[12px]",
-  md: "h-9 px-2 text-[13px]",
-  lg: "h-10 px-2.5 text-[13px]",
+  sm: "px-2 text-[12px]",
+  md: "px-2 text-[13px]",
+  lg: "px-2.5 text-[13px]",
 };
 
 /** Multi-line fields carry their own padding instead of a fixed height. */

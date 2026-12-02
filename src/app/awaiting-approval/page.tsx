@@ -48,7 +48,7 @@ export default async function AwaitingApprovalPage() {
               />
               <Link
                 href="/admin"
-                className="mt-4 inline-flex min-h-[40px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
+                className="control mt-4 inline-flex items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
               >
                 Open the review queue
               </Link>
@@ -131,7 +131,7 @@ export default async function AwaitingApprovalPage() {
               />
               <Link
                 href="/"
-                className="mt-4 inline-flex min-h-[40px] items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
+                className="control mt-4 inline-flex items-center rounded bg-accent px-3 text-[12px] font-semibold text-on-accent"
               >
                 Open the dashboard
               </Link>

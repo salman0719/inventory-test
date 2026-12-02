@@ -32,7 +32,7 @@ export function ReportTabs({ view }: { view: ReportView }) {
               option === "activity" ? "/activity" : `/reports?report=${option}`
             }
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded px-2.5 text-[12px] min-[600px]:min-h-[32px] min-[600px]:justify-start ${
+            className={`control inline-flex items-center justify-center rounded px-2.5 text-[12px] min-[600px]:justify-start ${
               active
                 ? "bg-accent-soft font-medium text-accent"
                 : "text-ink-muted hover:bg-surface hover:text-ink"

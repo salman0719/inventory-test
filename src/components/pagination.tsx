@@ -20,7 +20,7 @@ import { LinkBusy } from "./results-busy";
  */
 
 const CONTROL =
-  "inline-flex min-h-[36px] items-center rounded border border-line bg-surface px-2.5 font-medium hover:border-accent hover:text-accent";
+  "control inline-flex items-center rounded border border-line bg-surface px-2.5 font-medium hover:border-accent hover:text-accent";
 
 function PendingLabel({ label, target }: { label: string; target: number }) {
   const { pending } = useLinkStatus();

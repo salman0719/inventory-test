@@ -32,7 +32,7 @@ export function RecentMovements({
         </h2>
         <PendingLink
           href="/inventory"
-          className="ml-auto inline-flex min-h-[36px] items-center text-[11px] font-medium text-accent hover:underline"
+          className="control ml-auto inline-flex items-center text-[11px] font-medium text-accent hover:underline"
         >
           Open inventory
         </PendingLink>
@@ -49,7 +49,7 @@ export function RecentMovements({
             <li key={movement.id}>
               <PendingLink
                 href={`/inventory?product=${movement.productId}`}
-                className="flex min-h-[38px] items-baseline gap-2 px-3 py-1.5 hover:bg-panel"
+                className="flex min-h-[44px] items-baseline gap-2 px-3 py-1.5 hover:bg-panel min-[900px]:min-h-[38px]"
               >
                 <span
                   className={`w-[56px] shrink-0 text-right font-mono text-[12px] ${

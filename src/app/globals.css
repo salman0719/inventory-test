@@ -187,9 +187,10 @@ tbody[data-skeleton] {
 
 /*
  * Touch pass (Phase 6). Below 900px every control is at least 44px tall and table
- * row links get enough padding to be tapped, which the component classes (36px
- * controls, dense cells) do not provide. The desktop shape is set separately by
- * the 30px rule below the block.
+ * row links get enough padding to be tapped, which the component classes (dense
+ * cells) do not provide. `.control` is the marker a link carries: an anchor is
+ * neither a `button` nor a `select`, so a control that navigates has to say so.
+ * The desktop shape is set separately by the 30px rule below the block.
  */
 @media (max-width: 899px) {
   button,
@@ -205,10 +206,7 @@ tbody[data-skeleton] {
     min-height: 44px;
   }
 
-  a[class*="min-h-[32px]"],
-  a[class*="min-h-[36px]"],
-  a[class*="min-h-[38px]"],
-  a[class*="min-h-[40px]"] {
+  .control {
     min-height: 44px;
   }
 
@@ -222,13 +220,18 @@ tbody[data-skeleton] {
  * The larger-screen control shape. From 900px the pointer is a mouse, so every
  * control drops to one 30px height with an 8px corner: the button and field
  * sizes still differ in label and padding, but no longer in height, and the
- * filter bars' hand-written selects line up with the shared components. This is
+ * filter bars' hand-written fields line up with the shared components. This is
  * the mirror of the touch pass above, which still owns everything below 900px.
  *
- * Single-line fields get `height` as well as `min-height` because a field's size
- * class sets `height`; a button only gets the floor, so a button carrying an icon
- * and two lines is never clipped. The 38px anchor is deliberately absent: that is
- * the recent-movements row, a list link rather than a control.
+ * Height and corner are written here and nowhere else: no component puts a
+ * `min-h-*` or `h-*` on a control, so nothing on the element claims a height this
+ * rule then overrides, and `.control` is the only thing to look for.
+ *
+ * Single-line fields get `height` as well as `min-height` because the tag rule
+ * has to beat the height a browser gives an input; a button only gets the floor,
+ * so a button carrying an icon and two lines is never clipped. A list row is not
+ * a control and is not marked: the recent-movements row names both of its own
+ * heights where it is written.
  */
 @media (min-width: 900px) {
   button,
@@ -237,16 +240,12 @@ tbody[data-skeleton] {
       [type="hidden"]
     ),
   textarea,
-  a[class*="min-h-[32px]"],
-  a[class*="min-h-[36px]"],
-  a[class*="min-h-[40px]"] {
+  .control {
     border-radius: 8px;
   }
 
   button,
-  a[class*="min-h-[32px]"],
-  a[class*="min-h-[36px]"],
-  a[class*="min-h-[40px]"] {
+  .control {
     min-height: 30px;
   }
 

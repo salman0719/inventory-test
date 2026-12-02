@@ -55,7 +55,7 @@ export default async function ImportPage({
               key={entry.key}
               href={entry.href}
               aria-current={isActive ? "page" : undefined}
-              className={`inline-flex min-h-[32px] items-center rounded border px-2.5 text-[12px] font-medium ${
+              className={`control inline-flex items-center rounded border px-2.5 text-[12px] font-medium ${
                 isActive
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-surface text-ink-muted hover:border-accent hover:text-accent"
