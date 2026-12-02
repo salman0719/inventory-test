@@ -84,7 +84,7 @@ function Stat({
     >
       <span className="text-label uppercase text-ink-muted">{label}</span>
       <span
-        className={`font-mono text-[20px] leading-tight ${
+        className={`font-mono font-[550] text-[20px] leading-tight tracking-[-0.025em] ${
           tone === "warning" ? "text-warning" : "text-ink"
         }`}
       >
