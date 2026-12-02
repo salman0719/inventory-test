@@ -162,11 +162,17 @@ const moreIcon = (
 
 /**
  * The thumb bar is the lab's fuller variant of the rail block: 19px icons and
- * its 0.72em/500 label rather than the rail's 0.64em label, on a 50px tab.
+ * its 0.72em/500 label rather than the rail's 0.64em label, on a 50px tab. The
+ * tiles are square, and the current one is underlined in `--rail-ink` — the
+ * same light bar the rail draws down its edge, turned along the bottom because
+ * the thumb bar has no edge to run down. Every tab keeps the 2px border, so the
+ * icons and labels do not shift by 2px when the section changes.
  */
 const tabClass = (active: boolean) =>
-  `relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[8px] px-0.5 py-[3px] text-[0.72em] leading-[1.45] font-medium tracking-[0.045em] uppercase transition-colors [&_svg]:h-[19px] [&_svg]:w-[19px] ${
-    active ? "bg-rail-active text-surface" : "text-rail-ink"
+  `relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-0.5 border-b-2 px-0.5 py-[3px] text-[0.72em] leading-[1.45] font-medium tracking-[0.045em] uppercase transition-colors [&_svg]:h-[19px] [&_svg]:w-[19px] ${
+    active
+      ? "border-rail-ink bg-rail-active text-surface"
+      : "border-transparent text-rail-ink"
   }`;
 
 /**
