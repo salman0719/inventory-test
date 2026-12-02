@@ -8,6 +8,7 @@ import { ProductFilters } from "@/components/products/product-filters";
 import { ProductPanelColumn } from "@/components/products/product-panel-column";
 import { ProductTable } from "@/components/products/product-table";
 import { ResultsBusy } from "@/components/results-busy";
+import { ScanIcon } from "@/components/scan-icon";
 import { getActiveBusiness } from "@/lib/businesses";
 import { parseProductSort } from "@/lib/product-input";
 import { getProductsPage } from "@/lib/products";
@@ -136,6 +137,7 @@ export default async function ProductsPage({
           actions={
             <>
               <ButtonLink href="/scan" variant="secondary">
+                <ScanIcon />
                 Scan
               </ButtonLink>
               <ButtonLink href={labelsHref()} variant="secondary">
