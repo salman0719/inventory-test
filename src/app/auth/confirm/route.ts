@@ -2,6 +2,8 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { shimIdentityFromUser, syncDevAuthUser } from "@/lib/auth-shim";
+import { INVITE_TOKEN_HASH_REGEX } from "@/lib/invite-input";
+import { claimInviteByHash } from "@/lib/invites";
 import { ensureSignupRequest } from "@/lib/signup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -71,6 +73,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  let inviteFailed = false;
+
   if (user) {
     // First, and separately: a shim that cannot be written must not stop a confirmed
     // account from reaching the app, and the registration below reports its own
@@ -78,21 +82,44 @@ export async function GET(request: NextRequest) {
     const identity = shimIdentityFromUser(user);
     if (identity) await syncDevAuthUser(identity);
 
-    try {
-      await ensureSignupRequest(
-        user.id,
-        user.email ?? "",
-        user.user_metadata ?? {},
-      );
-    } catch (error) {
-      // A confirmed account must still reach the app: the awaiting screen can show
-      // "no request" and the owner can link the account by hand.
-      console.error("auth/confirm: could not record the signup request", error);
+    // An invite sign-up carries the link's hash in its metadata; the confirmed
+    // account claims it here, once the address is proved. A claim that fails (used,
+    // expired, already a member) must not look like a broken link, so it gets its own
+    // page rather than a silent redirect.
+    const inviteHash = z
+      .string()
+      .regex(new RegExp(INVITE_TOKEN_HASH_REGEX))
+      .safeParse((user.user_metadata ?? {}).invite_token_hash);
+
+    if (inviteHash.success) {
+      try {
+        const claimed = await claimInviteByHash(user.id, inviteHash.data);
+        inviteFailed = !claimed.ok;
+        if (inviteFailed) console.warn("auth/confirm: invite not claimed");
+      } catch (error) {
+        inviteFailed = true;
+        console.error("auth/confirm: could not claim the invite", error);
+      }
+    } else {
+      try {
+        await ensureSignupRequest(
+          user.id,
+          user.email ?? "",
+          user.user_metadata ?? {},
+        );
+      } catch (error) {
+        // A confirmed account must still reach the app: the awaiting screen can show
+        // "no request" and the owner can link the account by hand.
+        console.error(
+          "auth/confirm: could not record the signup request",
+          error,
+        );
+      }
     }
   }
 
   const url = request.nextUrl.clone();
-  url.pathname = "/";
+  url.pathname = inviteFailed ? "/invite/failed" : "/";
   url.search = "";
   return NextResponse.redirect(url);
 }

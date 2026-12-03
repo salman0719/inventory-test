@@ -99,7 +99,10 @@ export async function proxy(request: NextRequest) {
   // The email link has to be reachable without a session: confirming the address is
   // what creates one. Registration and reset both land here.
   const isConfirm = pathname === "/auth/confirm";
-  const isSignedOutPage = isSignIn || isRegister || isConfirm;
+  // An invite link is opened by someone who has no account yet. The page itself
+  // offers sign-in or registration and keeps the token in the path.
+  const isInvite = pathname === "/invite" || pathname.startsWith("/invite/");
+  const isSignedOutPage = isSignIn || isRegister || isConfirm || isInvite;
 
   if (!user && !isSignedOutPage) {
     const url = request.nextUrl.clone();

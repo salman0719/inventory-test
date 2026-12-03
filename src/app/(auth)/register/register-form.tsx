@@ -28,7 +28,12 @@ const EMPTY: Fields = {
   password: "",
 };
 
-export function RegisterForm() {
+/**
+ * The form has two modes. Opened from an invite link it asks for no business: the
+ * business is the one the link belongs to, and the account joins it after the
+ * address is confirmed. Opened on its own it is the owner registration it always was.
+ */
+export function RegisterForm({ inviteToken }: { inviteToken?: string }) {
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(
     register,
     {},
@@ -54,14 +59,18 @@ export function RegisterForm() {
           <h2 className="text-[14px] font-semibold">Check your email</h2>
           <p className="mt-1 text-[12px] text-ink-muted">
             We sent a confirmation link to{" "}
-            <span className="font-medium text-ink">{state.sentTo}</span>. Open
-            it to finish registering; then we review the account before it
-            opens.
+            <span className="font-medium text-ink">{state.sentTo}</span>.{" "}
+            {state.invite
+              ? "Open it and the account joins the team straight away."
+              : "Open it to finish registering; then we review the account before it opens."}
           </p>
         </div>
         <p className="text-[11px] text-ink-faint">
           Nothing after a few minutes? Check the spam folder, or{" "}
-          <Link href="/register" className="underline hover:text-accent">
+          <Link
+            href={inviteToken ? `/register?invite=${inviteToken}` : "/register"}
+            className="underline hover:text-accent"
+          >
             start again with another address
           </Link>
           .
@@ -72,6 +81,10 @@ export function RegisterForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
+      {inviteToken ? (
+        <input type="hidden" name="inviteToken" value={inviteToken} />
+      ) : null}
+
       <Field label="Your name">
         <Input
           {...bind("fullName")}
@@ -82,25 +95,29 @@ export function RegisterForm() {
         />
       </Field>
 
-      <Field label="Business name">
-        <Input
-          {...bind("businessName")}
-          size="lg"
-          required
-          autoComplete="organization"
-          maxLength={80}
-        />
-      </Field>
+      {inviteToken ? null : (
+        <>
+          <Field label="Business name">
+            <Input
+              {...bind("businessName")}
+              size="lg"
+              required
+              autoComplete="organization"
+              maxLength={80}
+            />
+          </Field>
 
-      <Field label="Business type">
-        <Select {...bind("businessType")} size="lg">
-          {BUSINESS_TYPE_LABELS.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
+          <Field label="Business type">
+            <Select {...bind("businessType")} size="lg">
+              {BUSINESS_TYPE_LABELS.map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </>
+      )}
 
       <Field label="Email">
         <Input
@@ -141,12 +158,13 @@ export function RegisterForm() {
         pending={pending}
         pendingLabel="Creating the account…"
       >
-        Create account
+        {inviteToken ? "Create account and join" : "Create account"}
       </Button>
 
       <p className="text-[11px] text-ink-faint">
-        Every business is checked by hand before it opens, so the next step
-        after confirming your address is a short wait.
+        {inviteToken
+          ? "One account can work in one business. The confirmation email proves the address is yours."
+          : "Every business is checked by hand before it opens, so the next step after confirming your address is a short wait."}
       </p>
     </form>
   );

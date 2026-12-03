@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { resolveAppOrigin } from "@/lib/app-origin";
+import { hashInviteToken, inviteRegisterSchema } from "@/lib/invite-input";
+import { claimInviteByHash } from "@/lib/invites";
 import {
   ensureSignupRequest,
   registerErrorMessage,
@@ -14,6 +16,8 @@ export type RegisterState = {
   error?: string;
   /** Set when the account was created and the confirmation email was sent. */
   sentTo?: string;
+  /** The sign-up came from an invite link, so the wait copy does not apply. */
+  invite?: boolean;
 };
 
 /**
@@ -36,6 +40,11 @@ export async function register(
   _previous: RegisterState,
   formData: FormData,
 ): Promise<RegisterState> {
+  const inviteToken = formData.get("inviteToken");
+  if (typeof inviteToken === "string" && inviteToken !== "") {
+    return registerWithInvite(inviteToken, formData);
+  }
+
   const parsed = registerSchema.safeParse({
     fullName: formData.get("fullName"),
     businessName: formData.get("businessName"),
@@ -85,4 +94,59 @@ export async function register(
   }
 
   return { sentTo: email };
+}
+
+/**
+ * Sign up from an invite link: no business name is asked for or stored, and the
+ * invite's hash travels in the metadata so the confirmation step can claim it after
+ * the address is proved. The claim itself re-checks expiry, use and membership.
+ */
+async function registerWithInvite(
+  inviteToken: string,
+  formData: FormData,
+): Promise<RegisterState> {
+  const parsed = inviteRegisterSchema.safeParse({
+    fullName: formData.get("fullName"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    inviteToken,
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Check the form and try again.",
+    };
+  }
+
+  const email = parsed.data.email.trim().toLowerCase();
+  const tokenHash = hashInviteToken(parsed.data.inviteToken);
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: parsed.data.password,
+    options: {
+      emailRedirectTo: `${await appOrigin()}/auth/confirm`,
+      data: {
+        full_name: parsed.data.fullName,
+        invite_token_hash: tokenHash,
+      },
+    },
+  });
+
+  if (error) {
+    return { error: registerErrorMessage(error.code, error.message) };
+  }
+
+  if (data.user && data.user.identities?.length === 0) {
+    return { sentTo: email, invite: true };
+  }
+
+  // With confirmation off there is a session now, so the claim can happen here
+  // rather than in the email link.
+  if (data.session && data.user) {
+    const claimed = await claimInviteByHash(data.user.id, tokenHash);
+    redirect(claimed.ok ? "/" : "/invite/failed");
+  }
+
+  return { sentTo: email, invite: true };
 }
