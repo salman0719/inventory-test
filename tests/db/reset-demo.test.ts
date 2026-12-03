@@ -405,13 +405,31 @@ describe("private.reset_demo_business", () => {
   });
 
   it("clears import history for this business and leaves another business alone", async () => {
-    await pool.query(
-      `insert into csv_imports
-         (business_id, kind, filename, idempotency_key, total_rows, created_by)
-       values ($1, 'products', 'reset-history.csv', $2, 1, $3),
-              ($4, 'products', 'other-history.csv', $5, 1, $3)`,
-      [ids.business, randomUUID(), ids.owner, ids.otherBusiness, randomUUID()],
-    );
+    // `0028` refuses an import batch without a signed-in owner, so the fixture
+    // speaks as each business's owner for its own row. It runs as the owner
+    // connection because it is setting up history, not exercising the import.
+    for (const [businessId, ownerId, filename] of [
+      [ids.business, ids.owner, "reset-history.csv"],
+      [ids.otherBusiness, ids.otherOwner, "other-history.csv"],
+    ] as const) {
+      const client = await pool.connect();
+      try {
+        await client.query("begin");
+        await client.query(
+          "select set_config('request.jwt.claims', $1, true)",
+          [JSON.stringify({ sub: ownerId })],
+        );
+        await client.query(
+          `insert into csv_imports
+             (business_id, kind, filename, idempotency_key, total_rows, created_by)
+           values ($1, 'products', $2, $3, 1, $4)`,
+          [businessId, filename, randomUUID(), ownerId],
+        );
+        await client.query("commit");
+      } finally {
+        client.release();
+      }
+    }
 
     await asUser(ids.owner, async (client) => {
       await reset(client);

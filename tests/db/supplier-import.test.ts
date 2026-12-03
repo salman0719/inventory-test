@@ -17,6 +17,7 @@ const ids = {
   business: randomUUID(),
   otherBusiness: randomUUID(),
   owner: randomUUID(),
+  staff: randomUUID(),
   viewer: randomUUID(),
   otherOwner: randomUUID(),
   existing: randomUUID(),
@@ -165,10 +166,12 @@ beforeAll(async () => {
     );
     await client.query(
       `insert into auth.users (id, email) values
-         ($1, $2), ($3, $4), ($5, $6)`,
+         ($1, $2), ($3, $4), ($5, $6), ($7, $8)`,
       [
         ids.owner,
         `supplier-owner-${suffix}@test.invalid`,
+        ids.staff,
+        `supplier-staff-${suffix}@test.invalid`,
         ids.viewer,
         `supplier-viewer-${suffix}@test.invalid`,
         ids.otherOwner,
@@ -177,8 +180,16 @@ beforeAll(async () => {
     );
     await client.query(
       `insert into business_members (business_id, user_id, role) values
-         ($1, $2, 'owner'), ($1, $3, 'viewer'), ($4, $5, 'owner')`,
-      [ids.business, ids.owner, ids.viewer, ids.otherBusiness, ids.otherOwner],
+         ($1, $2, 'owner'), ($1, $3, 'staff'), ($1, $4, 'viewer'),
+         ($5, $6, 'owner')`,
+      [
+        ids.business,
+        ids.owner,
+        ids.staff,
+        ids.viewer,
+        ids.otherBusiness,
+        ids.otherOwner,
+      ],
     );
     await client.query(
       `insert into suppliers (id, business_id, name, phone, is_archived) values
@@ -200,7 +211,7 @@ afterAll(async () => {
     [ids.business, ids.otherBusiness],
   ]);
   await pool.query(`delete from auth.users where id = any($1::uuid[])`, [
-    [ids.owner, ids.viewer, ids.otherOwner],
+    [ids.owner, ids.staff, ids.viewer, ids.otherOwner],
   ]);
   await pool.end();
 });
@@ -335,7 +346,10 @@ describe("private.import_suppliers", () => {
     expect(result.skipped).toBe(2);
   });
 
-  it("refuses a viewer and a foreign business", async () => {
+  it("refuses a staff or viewer import and a foreign business", async () => {
+    expect(
+      (await expectRefusal(ids.staff, ids.business, [row("Staff Co", 0)])).code,
+    ).toBe("42501");
     expect(
       (await expectRefusal(ids.viewer, ids.business, [row("Viewer Co", 0)]))
         .code,

@@ -607,7 +607,14 @@ describe("private.import_products", () => {
     expect((await productBySku("CAF-160"))?.supplier_id).toBe(ids.supplier);
   });
 
-  it("refuses a viewer, a foreign business and a foreign import read", async () => {
+  it("refuses a staff or viewer import, a foreign business and a foreign read", async () => {
+    // S3: staff no longer import, because the file carries prices. The action says
+    // so and the trigger on csv_imports is the database half of the same rule.
+    const staff = await expectRefusal(ids.staff, ids.business, [
+      row("CAF-169", 0),
+    ]);
+    expect(staff.code).toBe("42501");
+
     const viewer = await expectRefusal(ids.viewer, ids.business, [
       row("CAF-170", 0),
     ]);

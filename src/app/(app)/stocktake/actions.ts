@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canWriteStock } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 import { startStocktake, saveStocktake } from "@/lib/stocktake";
 import {
@@ -36,6 +37,10 @@ export async function startStocktakeAction(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to count into." };
 
+  if (!canWriteStock(active.role)) {
+    return { error: "Your role cannot count stock." };
+  }
+
   const parsed = stocktakeScopeSchema.safeParse({
     categoryId: formValue(formData, "categoryId"),
     search: formValue(formData, "search"),
@@ -64,6 +69,10 @@ export async function saveStocktakeAction(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to count into." };
+
+  if (!canWriteStock(active.role)) {
+    return { error: "Your role cannot count stock." };
+  }
 
   const lineIds = formData
     .getAll("lineId")

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canWriteStock } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 import { stockMovementSchema } from "@/lib/stock-input";
 import { recordStockMovement } from "@/lib/stock";
@@ -31,6 +32,10 @@ export async function recordMovement(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to record into." };
+
+  if (!canWriteStock(active.role)) {
+    return { error: "Your role cannot change stock." };
+  }
 
   const parsed = stockMovementSchema.safeParse({
     productId: formValue(formData, "productId"),

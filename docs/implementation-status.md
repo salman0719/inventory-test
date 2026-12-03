@@ -47,6 +47,16 @@ Keep this file current. Do not report a task as complete until it has been verif
   315 unit tests in 41 files, build 0; membership database tests 10/10, and the
   approval, tenant-isolation and activity suites re-ran 31/31. The Team card was not
   walked in a browser: the local preview had no signed-in session.
+- Staff and roles S3, 2026-12-03: imports are owner-only at both boundaries. The
+  page and both actions use `canImport`, and migration `0028_import_owner_only.sql`
+  adds an owner trigger on `csv_imports` so a staff or viewer call fails with
+  `42501` even if a future action forgets the predicate. The remaining write paths
+  were audited: stock movements and stocktakes now state `canWriteStock` in their
+  actions (the database already refused a viewer), categories, suppliers and
+  product links use `canEditCatalogue`, and a staff product save keeps the stored
+  prices. Gates: check 0, 315 unit tests in 41 files, build 0, secrets 0; the full
+  database suite re-ran 189/189, with staff and viewer refused by both import
+  functions. The staff screens were not walked in a browser.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and
