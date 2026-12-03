@@ -5,6 +5,7 @@ import { TeamCard } from "@/components/settings/team-card";
 import { ButtonLink } from "@/components/ui/button";
 import { labelClass } from "@/components/ui/field";
 import { getActiveBusiness } from "@/lib/businesses";
+import { listInvites } from "@/lib/invites";
 import { listMembers } from "@/lib/members";
 import { canImport, canManageTeam } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
@@ -28,7 +29,11 @@ export default async function SettingsPage() {
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
 
+  const canManage = canManageTeam(active.role);
   const members = await listMembers(user.id, active.id);
+  // Links are the owner's; the list function refuses anyone else, so it is not
+  // called for them at all.
+  const invites = canManage ? await listInvites(user.id, active.id) : [];
 
   const factClass = "rounded border border-line bg-surface px-3 py-2";
 
@@ -112,7 +117,7 @@ export default async function SettingsPage() {
         </section>
       </div>
 
-      <TeamCard members={members} canManage={canManageTeam(active.role)} />
+      <TeamCard members={members} canManage={canManage} invites={invites} />
 
       <p className="max-w-[60ch] text-[12px] text-ink-muted">
         Type and currency are fixed for this prototype: changing the currency

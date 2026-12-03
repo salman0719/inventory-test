@@ -1,9 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { resolveAppOrigin } from "@/lib/app-origin";
 import { businessNameSchema } from "@/lib/business-input";
 import { getActiveBusiness, updateBusinessName } from "@/lib/businesses";
+import {
+  inviteCreateSchema,
+  invitePath,
+  inviteRefSchema,
+} from "@/lib/invite-input";
+import { createInvite, revokeInvite } from "@/lib/invites";
 import { memberChangeSchema, memberRefSchema } from "@/lib/member-input";
 import {
   changeMemberRole,
@@ -163,5 +171,112 @@ export async function removeTeamMember(
   if (!result.ok) return memberFailure(result);
 
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export type InviteActionState = {
+  error?: string;
+  ok?: boolean;
+  /** The absolute link, returned once; only its hash is stored. */
+  url?: string;
+  expiresAt?: string;
+};
+
+/**
+ * The owner's absolute origin. The link is copied out of the page, so it has to be
+ * absolute; the request's own origin is what Supabase has allowlisted.
+ */
+async function appOrigin(): Promise<string> {
+  const store = await headers();
+  return resolveAppOrigin({
+    forwardedHost: store.get("x-forwarded-host"),
+    host: store.get("host"),
+    protocol: store.get("x-forwarded-proto"),
+    configured: process.env.APP_URL,
+  });
+}
+
+/**
+ * Mint an invite link. The token is made and hashed on the server; the business comes
+ * from the session's active business, never from the form. The raw link appears in
+ * the action's result only, so it is never stored and cannot be read back later.
+ */
+export async function createTeamInvite(
+  _previous: InviteActionState,
+  formData: FormData,
+): Promise<InviteActionState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in");
+
+  const { active } = await getActiveBusiness(user.id);
+  if (!active) return { error: "No business is available to invite into." };
+
+  if (!canManageTeam(active.role)) {
+    return { error: "Only the owner can invite people." };
+  }
+
+  const parsed = inviteCreateSchema.safeParse({
+    role: formValue(formData, "role"),
+  });
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Choose staff or viewer.",
+    };
+  }
+
+  const result = await createInvite(user.id, active.id, parsed.data.role);
+  if (!result.ok) {
+    switch (result.reason) {
+      case "forbidden":
+        return { error: "Only the owner can invite people." };
+      case "limit":
+        return {
+          error:
+            "This business has 10 active links. Revoke one before making another.",
+        };
+      case "invalid":
+        return { error: "The link could not be made. Reload and try again." };
+    }
+  }
+
+  revalidatePath("/settings");
+  return {
+    ok: true,
+    url: `${await appOrigin()}${invitePath(result.token)}`,
+    expiresAt: result.expiresAt.toISOString(),
+  };
+}
+
+/** Revoke an unused link; a used one is membership history the function refuses. */
+export async function revokeTeamInvite(
+  _previous: InviteActionState,
+  formData: FormData,
+): Promise<InviteActionState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in");
+
+  const { active } = await getActiveBusiness(user.id);
+  if (!active) return { error: "No business is available to update." };
+
+  if (!canManageTeam(active.role)) {
+    return { error: "Only the owner can revoke an invite link." };
+  }
+
+  const parsed = inviteRefSchema.safeParse({
+    inviteId: formValue(formData, "inviteId"),
+  });
+  if (!parsed.success) return { error: "Reload the page and try again." };
+
+  const result = await revokeInvite(user.id, active.id, parsed.data.inviteId);
+  if (!result.ok) {
+    return {
+      error:
+        result.reason === "gone"
+          ? "That link is no longer active."
+          : "Only the owner can revoke an invite link.",
+    };
+  }
+
+  revalidatePath("/settings");
   return { ok: true };
 }

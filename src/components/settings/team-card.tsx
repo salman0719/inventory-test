@@ -14,7 +14,9 @@ import {
   MEMBER_ROLE_LABELS,
   type MemberRole,
 } from "@/lib/member-input";
+import type { Invite } from "@/lib/invites";
 import type { Member } from "@/lib/members";
+import { InvitePanel } from "./invite-panel";
 
 /**
  * The roster.
@@ -27,9 +29,11 @@ import type { Member } from "@/lib/members";
 export function TeamCard({
   members,
   canManage,
+  invites,
 }: {
   members: Member[];
   canManage: boolean;
+  invites: Invite[];
 }) {
   const ownerCount = members.filter((member) => member.role === "owner").length;
 
@@ -43,8 +47,9 @@ export function TeamCard({
           Team
         </h2>
         <p className="text-[11px] text-ink-muted">
-          Who can open this business, and what each person may do. People are
-          added from the platform admin panel.
+          Who can open this business, and what each person may do. An owner adds
+          someone with a link; the platform admin panel still handles registered
+          owners.
         </p>
       </header>
 
@@ -58,6 +63,8 @@ export function TeamCard({
           />
         ))}
       </ul>
+
+      {canManage ? <InvitePanel invites={invites} /> : null}
 
       <p className="border-t border-line bg-panel px-3 py-2 text-[11px] text-ink-muted">
         {canManage
