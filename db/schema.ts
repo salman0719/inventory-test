@@ -83,6 +83,41 @@ export const businessMembers = pgTable(
   ],
 );
 
+/**
+ * Invite by link (decision 0019). Only the SHA-256 of a token is stored, a row is
+ * single use, and the business is fixed when the link is minted, so a forwarded link
+ * cannot be retargeted. `created_by` and `used_by` reference auth.users in the
+ * migration, not here, for the same reason as business_members. Direct writes are
+ * revoked; the `private.business_invite_*` functions are the only paths.
+ */
+export const businessInvites = pgTable(
+  "business_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedBy: uuid("used_by"),
+  },
+  (t) => [
+    uniqueIndex("business_invites_token_hash_key").on(t.tokenHash),
+    index("business_invites_business_idx").on(t.businessId),
+    check("business_invites_role_check", sql`${t.role} in ('staff', 'viewer')`),
+    check(
+      "business_invites_token_hash_check",
+      sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
 export const categories = pgTable(
   "categories",
   {
