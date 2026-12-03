@@ -57,6 +57,32 @@ Keep this file current. Do not report a task as complete until it has been verif
   prices. Gates: check 0, 315 unit tests in 41 files, build 0, secrets 0; the full
   database suite re-ran 189/189, with staff and viewer refused by both import
   functions. The staff screens were not walked in a browser.
+- Staff and roles S4–S6, 2026-12-03: people join by invite link. Decision 0019
+  supersedes 0018's “no invitation flow”: an owner mints a link and is the courier,
+  because the built-in mailer cannot reach an outside address. `0029_business_invites.sql`
+  adds `business_invites` (SHA-256 of the token only, role staff or viewer, expiry,
+  used_at/by) with RLS enabled and no grants, plus `private.create_business_invite`,
+  `business_invites_list`, `revoke_business_invite`, `business_invite_preview` and
+  `claim_business_invite`. Claims enforce one use, expiry and the one-employment rule —
+  a staff or viewer membership cannot coexist with any membership, while several
+  owned businesses remain allowed — and mint, revoke and claim write `invite.*`
+  activity events. Settings → Team holds the owner's card: make a seven-day link (ten
+  active at most), copy it once, revoke it. `/invite/<token>` shows the business and
+  role to a signed-in holder and offers registration or sign-in otherwise; the invite
+  hash rides in the sign-up metadata and `/auth/confirm` claims it, with
+  `/invite/failed` for a refusal. Registration from a link asks for no business name.
+  **Gates:** `npm run check` 0, `npm run test` 324 passed in 42 files, `npm run build`
+  exit 0, `npm run secrets:check` ok; the new database suite is 11/11.
+  **Walked in a browser (localhost:25000):** the owner minted a link in Settings; a
+  signed-out browser got 200 from it with both ways in; `/register?invite=…` rendered
+  “Join your team” with no business field; signing in returned to the link, “Join Demo
+  Cafe as Staff” created the membership, and the row read used in the database. The
+  probe removed the membership and the invite afterwards. The invitee's sign-up itself
+  was not submitted — that spends the mailer allowance — so the confirmation-to-claim
+  path is covered by tests, not by a real email.
+  **Cleaned up:** the walkthrough artifacts from the earlier staff demo were removed
+  (one phantom registration, two memberships, the applicant's local auth row); Demo
+  Cafe's roster is the two owners and the seeded staff identity again.
 - Staff walkthrough and the attach fix, 2026-12-03. The staff screens were walked in
   a browser after all, and the earlier “streamed Suspense” stalls were a dev-origin
   fault: the browser was opened on `http://127.0.0.1:25000` while `next dev` calls

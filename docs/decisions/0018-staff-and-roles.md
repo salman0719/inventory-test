@@ -61,6 +61,10 @@ are not money and stay visible to staff.
   app has no invite form, no pending invitation, no token and no mail provider.
   This is deliberate: an invitation link would be a bearer credential for a
   business's stock data, and email delivery belongs behind Gate D.
+  **Amended 2026-12-03 by decision 0019:** an owner now mints a single-use link in
+  Settings and hands it over themselves. The bearer-credential risk is accepted and
+  bounded there (one use, seven days, revocable, hash-only storage); email delivery
+  is still out of scope, which is why the owner is the courier.
 - **Owners manage the people already there.** Settings shows the roster. An owner
   may change a role between owner, staff and viewer, or remove a member.
 - **A business keeps one owner.** Demoting or removing the only owner is refused
