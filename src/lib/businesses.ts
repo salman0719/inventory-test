@@ -51,6 +51,33 @@ export async function listBusinesses(
   return rows.map(toOption);
 }
 
+/**
+ * Rename the active business.
+ *
+ * The name is the whole input on purpose: the type decides which lists and units
+ * the screen offers, and the currency relabels every stored amount without
+ * converting it, so neither is a form field. There is no timezone column to write.
+ *
+ * The `businesses_update` policy allows owners only, which is why the caller checks
+ * the role first: a staff member's update would otherwise affect zero rows and look
+ * like a save that did nothing.
+ */
+export async function updateBusinessName(
+  userId: string,
+  businessId: string,
+  name: string,
+): Promise<boolean> {
+  return withTenant(userId, async (client) => {
+    const result = await client.query(
+      `update businesses set name = $2, updated_at = now()
+        where id = $1
+        returning id`,
+      [businessId, name],
+    );
+    return result.rowCount === 1;
+  });
+}
+
 /** Request-scoped: the shell and the page share one query. */
 export const getActiveBusiness = cache(
   async (
