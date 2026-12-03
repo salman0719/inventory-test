@@ -57,6 +57,30 @@ Keep this file current. Do not report a task as complete until it has been verif
   prices. Gates: check 0, 315 unit tests in 41 files, build 0, secrets 0; the full
   database suite re-ran 189/189, with staff and viewer refused by both import
   functions. The staff screens were not walked in a browser.
+- Staff walkthrough and the attach fix, 2026-12-03. The staff screens were walked in
+  a browser after all, and the earlier “streamed Suspense” stalls were a dev-origin
+  fault: the browser was opened on `http://127.0.0.1:25000` while `next dev` calls
+  itself `localhost`, and Next 16 blocks its dev resources cross-origin, so the RSC
+  payload never arrived, React never hydrated and every screen stayed on “Loading
+  business / Loading page” (the `AuthApiError: Invalid Refresh Token` in the server
+  log was a consequence of the dead cookie, not the cause). On
+  `http://localhost:25000` the same session hydrates and paints. Seventeen staff
+  screens were captured at 1280px full page (`local/staff-roles/screenshots`,
+  untracked): no price columns in the product, inventory, order or report reads, a
+  read-only order panel, a read-only roster, and `/import` refusing with “Imports are
+  limited to the owner”.
+  The creation flow was then walked end to end: register → `/admin/accounts`
+  **Confirm address** → registration filed → `/admin/registrations` → search “Demo
+  Cafe” → attach as **Staff** → “No new business was created” → Settings → Team shows
+  the member. That walk exposed a real defect: `approvalSchema` validated
+  `businessId` with `z.uuid()`, whose RFC 9562 variant rule rejects the seed's
+  memorable ids (`11111111-…`), so every attach to a seeded business redirected with
+  `?error=invalid`. Fixed in `3856c6a` (`z.guid()`, matching what the `uuid` column
+  accepts) with a regression test. Gates: check 0, 316/316 unit in 41 files, build 0,
+  secrets 0. Because the confirmation email cannot be opened from this machine, the
+  applicant's hosted account id and sign-up metadata were mirrored into the local
+  auth shim (`local/staff-roles/bridge-applicant.ts`, untracked); the Confirm-address
+  step and everything after it is the app's own path.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and
@@ -928,7 +952,11 @@ constraint "signup_requests_user_fk"`. The confirm route catches that and contin
   The app header was seen rendered at the same time — “BUSINESS Demo Cafe Demo Retail
   CAFE Admin owner@cafe.test Sign out”, the Admin link 58×36 and not inside a hidden
   streaming container — so the earlier “Admin link paints with the user menu” stall was
-  an expired session, not the layout.
+  not a layout defect. **Corrected 2026-12-03:** it was neither the layout nor an
+  expired session. The browser was pointed at `127.0.0.1` while `next dev` identifies
+  as `localhost`, so Next 16 blocked its dev resources, the RSC payload never loaded
+  and nothing hydrated; on `http://localhost:25000` the shell paints (2026-12-03
+  entry above).
   **Demo passwords reset:** `owner@cafe.test` is `Owca1234` and
   `codemen.salman+walkthrough2@gmail.com` is `demo1234`. `.env.local` sends local
   sign-in to hosted Supabase Auth, where only a bcrypt hash is stored and the admin API
@@ -985,8 +1013,9 @@ constraint "signup_requests_user_fk"`. The confirm route catches that and contin
   82×32 with `href="/"`. For the app header the served HTML was compared element by
   element: the Admin link's computed box (36px, 10px/10px, 0.8px, 4px, 12px/500) is
   identical to Sign out's, and the right-hand cluster is `Admin · email · Sign out`. The
-  painted header is still unverified in this browser because the shell's suspended
-  content stays in a `[hidden]` streaming container, the same stall as earlier phases.
+  painted header was still unverified in that browser because the shell's suspended
+  content stayed in a `[hidden]` streaming container — read at the time as a Suspense
+  stall, it was the dev-origin block corrected in the 2026-12-03 entry above.
   **Gates:** `npm run check` 0 errors (2 pre-existing warnings), `npm run test` 191
   passed in 30 files, `npm run build` exit 0; `npm run format:check` re-run after the
   documentation edit. `npm run test:db` and `npm run secrets:check` were not re-run: no
@@ -1014,8 +1043,8 @@ constraint "signup_requests_user_fk"`. The confirm route catches that and contin
   review queue” link and no “Create an account”. The header's Admin link is present in
   the served HTML with the breakpoint class resolving to `display: flex`, but the
   shell's streamed `UserMenu` stayed inside a `[hidden]` streaming container in this
-  browser session — the same Suspense stall recorded for earlier phases — so its
-  rendered appearance is unverified. The redirect for a reviewer with **no** business
+  browser session — the same Suspense stall recorded for earlier phases, since
+  corrected to the dev-origin block — so its rendered appearance is unverified. The redirect for a reviewer with **no** business
   was not walked in a browser: the only such account has no known password locally; it
   is covered by the unit test and typecheck.
 
@@ -1113,8 +1142,10 @@ search, limit)` returns waiting rows first and oldest first, filtering by status
   **Not verified:** clicking Approve or Reject in a browser. The preview browser never
   applied streamed Suspense content in this dev session — the pre-existing dashboard
   also stayed on “Loading business / Loading page” — so that is an environment fault,
-  not the new routes, and the action wiring is covered only by typecheck plus the
-  function-level database tests. **Not on hosted:** `0009` has not been applied to
+  not the new routes. **Corrected 2026-12-03:** the fault was the dev origin
+  (`127.0.0.1` versus `localhost`), not Suspense; on `http://localhost:25000` the same
+  session hydrates, and the attach decision was clicked through on 2026-12-03
+  (Approve-as-new-business and Reject still were not). **Not on hosted:** `0009` has not been applied to
   Supabase, so `/admin` would fail there until the migration and a deploy ship.
 
 - **2026-11-24 — A second stage link fell back to the Site URL, and the cause is
