@@ -9,6 +9,7 @@ import { Pagination } from "@/components/pagination";
 import { PanelGrid, PanelProvider } from "@/components/panel-host";
 import { ResultsBusy } from "@/components/results-busy";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canSeePrices } from "@/lib/permissions";
 import { formatMoney } from "@/lib/product-input";
 import { getSessionUser } from "@/lib/session";
 import { getInventoryPage } from "@/lib/stock";
@@ -44,7 +45,7 @@ export default async function InventoryPage({
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
 
-  const canViewValues = active.role !== "viewer";
+  const canViewValues = canSeePrices(active.role);
   const q = single(params, "q").slice(0, 80);
   const categoryId = single(params, "cat");
   const status = parseStockFilter(single(params, "status"));
@@ -66,6 +67,7 @@ export default async function InventoryPage({
       sort,
       page,
       pageSize: PAGE_SIZE,
+      canSeePrices: canViewValues,
     },
   );
 
@@ -119,8 +121,12 @@ export default async function InventoryPage({
               {canViewValues ? (
                 <>
                   {" "}
-                  · {formatMoney(summary.stockValue, active.currencyCode)} at
-                  cost
+                  ·{" "}
+                  {formatMoney(
+                    summary.stockValue ?? "0",
+                    active.currencyCode,
+                  )}{" "}
+                  at cost
                 </>
               ) : null}{" "}
               · {active.name}

@@ -24,6 +24,10 @@ import {
   setProductCost,
   updateProduct,
 } from "@/lib/products";
+import {
+  canEditCatalogue,
+  canSeePrices as canSeePricesFor,
+} from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -64,6 +68,14 @@ export async function saveProduct(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to save into." };
 
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
+
+  // A staff form has no price inputs. The posted values are ignored outright, and
+  // the update keeps the stored prices, so a crafted post cannot set them either.
+  const canSeePrices = canSeePricesFor(active.role);
+
   const parsed = productInputSchema.safeParse({
     name: formValue(formData, "name"),
     sku: formValue(formData, "sku"),
@@ -72,8 +84,8 @@ export async function saveProduct(
     categoryId: formValue(formData, "categoryId"),
     supplierId: formValue(formData, "supplierId"),
     unitOfMeasure: formValue(formData, "unitOfMeasure"),
-    costPrice: formValue(formData, "costPrice"),
-    sellingPrice: formValue(formData, "sellingPrice"),
+    costPrice: canSeePrices ? formValue(formData, "costPrice") : "0.00",
+    sellingPrice: canSeePrices ? formValue(formData, "sellingPrice") : "",
     reorderLevel: formValue(formData, "reorderLevel"),
     targetStockLevel: formValue(formData, "targetStockLevel"),
     description: formValue(formData, "description"),
@@ -90,7 +102,9 @@ export async function saveProduct(
 
   try {
     if (id) {
-      const updated = await updateProduct(user.id, active.id, id, parsed.data);
+      const updated = await updateProduct(user.id, active.id, id, parsed.data, {
+        preservePrices: !canSeePrices,
+      });
       if (!updated) return { error: "That product is not in this business." };
     } else {
       savedId = await createProduct(user.id, active.id, parsed.data);
@@ -126,6 +140,8 @@ export async function useLastPaidCost(formData: FormData): Promise<void> {
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) redirect("/products");
+
+  if (!canSeePricesFor(active.role)) redirect("/products");
 
   const parsed = z
     .object({ productId: z.uuid() })
@@ -165,6 +181,10 @@ export async function addSupplierLink(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
+
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
 
   const parsed = productSupplierLinkInputSchema.safeParse({
     productId: formValue(formData, "productId"),
@@ -214,6 +234,10 @@ export async function removeSupplierLink(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
 
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
+
   const parsed = productSupplierLinkRefSchema.safeParse({
     productId: formValue(formData, "productId"),
     linkId: formValue(formData, "linkId"),
@@ -241,6 +265,10 @@ export async function makeDefaultSupplier(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
 
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
+
   const parsed = productSupplierLinkRefSchema.safeParse({
     productId: formValue(formData, "productId"),
     linkId: formValue(formData, "linkId"),
@@ -264,6 +292,8 @@ export async function setArchived(formData: FormData): Promise<void> {
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return;
+
+  if (!canEditCatalogue(active.role)) return;
 
   await archiveProduct(
     user.id,
@@ -289,6 +319,10 @@ export async function addCategory(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
+
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
 
   const parsed = categoryNameSchema.safeParse(formValue(formData, "name"));
   if (!parsed.success) {
@@ -319,6 +353,10 @@ export async function renameCategoryAction(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
+
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
 
   const parsedId = z.uuid().safeParse(formValue(formData, "id"));
   const parsedName = categoryNameSchema.safeParse(formValue(formData, "name"));
@@ -356,6 +394,10 @@ export async function deleteCategoryAction(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
+
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
 
   const parsedId = z.uuid().safeParse(formValue(formData, "id"));
   if (!parsedId.success) return { error: "Reload the page and try again." };

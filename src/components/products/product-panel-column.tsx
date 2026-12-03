@@ -61,6 +61,7 @@ export function ProductPanelColumn() {
                   : undefined
               }
               canViewValues={data.canViewValues}
+              canEdit={data.canEdit}
             />
           )
         }

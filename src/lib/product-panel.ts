@@ -30,6 +30,9 @@ export type ProductPanelPayload = {
   /** What was paid, from receipts; empty for a create form or a viewer. */
   price: ProductPriceHistory;
   currency: string;
+  /** Money is owner-only. */
   canViewValues: boolean;
+  /** Staff may edit the catalogue, without any price field. */
+  canEdit: boolean;
   saved: boolean;
 };

@@ -3,8 +3,10 @@ import { ImportWorkbench } from "@/components/import/import-workbench";
 import { SupplierImportWorkbench } from "@/components/import/supplier-import-workbench";
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PageHeader } from "@/components/page-header";
+import { Notice } from "@/components/ui/notice";
 import { getActiveBusiness } from "@/lib/businesses";
 import { getImportPage } from "@/lib/csv-import";
+import { canImport } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -40,6 +42,21 @@ export default async function ImportPage({
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
+
+  // An import carries prices, so staff do not get the workbench. The actions check
+  // the same rule, so a typed URL is not a way around it.
+  if (!canImport(active.role)) {
+    return (
+      <section className="flex flex-col gap-4">
+        <PageHeader title="Import" summary="Owner only." />
+        <Notice title="Imports are limited to the owner">
+          Product and supplier files carry cost and selling prices, so the
+          workbench is not available to your role. Ask the owner to run the
+          import.
+        </Notice>
+      </section>
+    );
+  }
 
   const data = await getImportPage(user.id, active.id);
 

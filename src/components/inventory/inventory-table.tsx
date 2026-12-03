@@ -68,7 +68,7 @@ export function InventoryTable({
                   ? [
                       {
                         label: "Value",
-                        value: formatMoney(item.stockValue, currency),
+                        value: formatMoney(item.stockValue ?? "0", currency),
                       },
                     ]
                   : []),
@@ -125,7 +125,9 @@ export function InventoryTable({
                     {formatQuantity(item.reorderLevel)}
                   </Td>
                   {canViewValues ? (
-                    <Td numeric>{formatMoney(item.stockValue, currency)}</Td>
+                    <Td numeric>
+                      {formatMoney(item.stockValue ?? "0", currency)}
+                    </Td>
                   ) : null}
                   <Td className="text-ink-muted">
                     <StatusLabel status={status} />

@@ -26,8 +26,9 @@ export type InventoryItem = {
   supplierName: string | null;
   onHand: string;
   reorderLevel: string;
-  costPrice: string;
-  stockValue: string;
+  /** Null when the reader may not see prices; the query omits the column. */
+  costPrice: string | null;
+  stockValue: string | null;
   isArchived: boolean;
 };
 
@@ -44,7 +45,7 @@ export type StockSummary = {
   products: number;
   lowCount: number;
   outCount: number;
-  stockValue: string;
+  stockValue: string | null;
 };
 
 export type MovementResult =
@@ -53,12 +54,13 @@ export type MovementResult =
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const SELECT_ITEM = `
+/** Cost and value are selected only for an owner. */
+function selectItem(canSeePrices: boolean): string {
+  return `
   select p.id, p.name, p.sku, p.unit_of_measure, c.name as category_name,
          s.name as supplier_name, coalesce(st.on_hand, 0)::text as on_hand,
          p.reorder_level::text as reorder_level,
-         p.cost_price::text as cost_price,
-         round(coalesce(st.on_hand, 0) * p.cost_price, 2)::text as stock_value,
+         ${canSeePrices ? "p.cost_price::text as cost_price, round(coalesce(st.on_hand, 0) * p.cost_price, 2)::text as stock_value," : ""}
          p.is_archived
     from products p
     left join categories c on c.business_id = p.business_id and c.id = p.category_id
@@ -69,6 +71,7 @@ const SELECT_ITEM = `
     left join product_stock st
       on st.business_id = p.business_id and st.product_id = p.id
 `;
+}
 
 type ItemRow = {
   id: string;
@@ -79,8 +82,8 @@ type ItemRow = {
   supplier_name: string | null;
   on_hand: string;
   reorder_level: string;
-  cost_price: string;
-  stock_value: string;
+  cost_price?: string | null;
+  stock_value?: string | null;
   is_archived: boolean;
 };
 
@@ -94,8 +97,8 @@ function toItem(row: ItemRow): InventoryItem {
     supplierName: row.supplier_name,
     onHand: row.on_hand,
     reorderLevel: row.reorder_level,
-    costPrice: row.cost_price,
-    stockValue: row.stock_value,
+    costPrice: row.cost_price ?? null,
+    stockValue: row.stock_value ?? null,
     isArchived: row.is_archived,
   };
 }
@@ -123,6 +126,8 @@ export type InventoryListOptions = {
   sort?: string;
   page?: number;
   pageSize?: number;
+  /** False for staff and viewers: cost and stock value are not selected. */
+  canSeePrices?: boolean;
 };
 
 export async function listInventory(
@@ -137,6 +142,7 @@ export async function listInventory(
       ? options.categoryId
       : null;
   const status = parseStockFilter(options.status);
+  const canSeePrices = options.canSeePrices === true;
   const sort = parseStockSort(options.sort);
   const pageSize = Math.min(Math.max(options.pageSize ?? 50, 10), 100);
   const page = Math.max(options.page ?? 1, 1);
@@ -161,7 +167,7 @@ export async function listInventory(
     ];
 
     const rows = await client.query<ItemRow>(
-      `${SELECT_ITEM} ${filters} order by ${ORDER_BY[sort]} limit $5 offset $6`,
+      `${selectItem(canSeePrices)} ${filters} order by ${ORDER_BY[sort]} limit $5 offset $6`,
       [...params, pageSize, offset],
     );
 
@@ -185,19 +191,21 @@ export async function listInventory(
 export async function getStockSummary(
   userId: string,
   businessId: string,
+  options: { canSeePrices?: boolean } = {},
   client?: PoolClient,
 ): Promise<StockSummary> {
+  const canSeePrices = options.canSeePrices === true;
   return runInTenant(userId, client, async (client) => {
     const result = await client.query<{
       products: number;
       low_count: number;
       out_count: number;
-      stock_value: string;
+      stock_value?: string | null;
     }>(
       `select count(*)::int as products,
               count(*) filter (where ${LOW_SQL})::int as low_count,
               count(*) filter (where ${OUT_SQL})::int as out_count,
-              round(coalesce(sum(coalesce(st.on_hand, 0) * p.cost_price), 0), 2)::text
+              ${canSeePrices ? "round(coalesce(sum(coalesce(st.on_hand, 0) * p.cost_price), 0), 2)::text" : "null::text"}
                 as stock_value
          from products p
          left join product_stock st
@@ -210,7 +218,7 @@ export async function getStockSummary(
       products: row?.products ?? 0,
       lowCount: row?.low_count ?? 0,
       outCount: row?.out_count ?? 0,
-      stockValue: row?.stock_value ?? "0",
+      stockValue: row?.stock_value ?? null,
     };
   });
 }
@@ -233,9 +241,10 @@ export async function getInventoryPage(
   categories: CategoryOption[];
 }> {
   return withTenant(userId, async (client) => {
+    const canSeePrices = options.canSeePrices === true;
     const [page, summary, categories] = await Promise.all([
       listInventory(userId, businessId, options, client),
-      getStockSummary(userId, businessId, client),
+      getStockSummary(userId, businessId, { canSeePrices }, client),
       listCategories(userId, businessId, client),
     ]);
     return { ...page, summary, categories };
@@ -246,14 +255,16 @@ export async function getInventoryDetail(
   userId: string,
   businessId: string,
   productId: string,
-  movementLimit = 12,
+  options: { canSeePrices?: boolean; movementLimit?: number } = {},
   client?: PoolClient,
 ): Promise<{ item: InventoryItem; movements: StockMovement[] } | null> {
   if (!UUID_PATTERN.test(productId)) return null;
+  const movementLimit = options.movementLimit ?? 12;
 
   return runInTenant(userId, client, async (client) => {
     const itemResult = await client.query<ItemRow>(
-      `${SELECT_ITEM} where p.business_id = $1 and p.id = $2`,
+      `${selectItem(options.canSeePrices === true)}
+        where p.business_id = $1 and p.id = $2`,
       [businessId, productId],
     );
     const item = itemResult.rows[0];

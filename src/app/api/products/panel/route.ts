@@ -1,5 +1,6 @@
 import { getActiveBusiness } from "@/lib/businesses";
 import { panelRequestSchema } from "@/lib/panel";
+import { canEditCatalogue, canSeePrices } from "@/lib/permissions";
 import type { ProductPanelPayload } from "@/lib/product-panel";
 import { getProductPanel } from "@/lib/products";
 import { getSessionUser } from "@/lib/session";
@@ -43,10 +44,14 @@ export async function GET(request: Request) {
   }
 
   const { mode, id: productId, saved } = parsed.data;
-  const canViewValues = active.role !== "viewer";
+  const canViewValues = canSeePrices(active.role);
 
   const { product, categories, suppliers, links, price } =
-    await getProductPanel(user.id, active.id, { mode, productId });
+    await getProductPanel(user.id, active.id, {
+      mode,
+      productId,
+      canSeePrices: canViewValues,
+    });
 
   const payload: ProductPanelPayload = {
     mode,
@@ -57,6 +62,7 @@ export async function GET(request: Request) {
     price: canViewValues ? price : { lastPaid: null, entries: [] },
     currency: active.currencyCode,
     canViewValues,
+    canEdit: canEditCatalogue(active.role),
     saved: saved && mode !== "edit",
   };
 

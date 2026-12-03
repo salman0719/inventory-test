@@ -9,6 +9,7 @@ import {
   purchaseOrderInputSchema,
   receiptSchema,
 } from "@/lib/purchase-order-input";
+import { canManageOrders, canWriteStock } from "@/lib/permissions";
 import {
   closePurchaseOrderShort,
   createPurchaseOrder,
@@ -80,6 +81,10 @@ export async function saveOrder(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to save into." };
 
+  if (!canManageOrders(active.role)) {
+    return { error: "Only the owner can create or edit purchase orders." };
+  }
+
   const parsed = purchaseOrderInputSchema.safeParse(readOrderForm(formData));
   if (!parsed.success) {
     return {
@@ -109,6 +114,10 @@ export async function markOrdered(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
 
+  if (!canManageOrders(active.role)) {
+    return { error: "Only the owner can send a purchase order." };
+  }
+
   const orderId = formValue(formData, "id");
   const result = await setPurchaseOrderStatus(
     user.id,
@@ -132,6 +141,10 @@ export async function cancelOrder(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
 
+  if (!canManageOrders(active.role)) {
+    return { error: "Only the owner can cancel a purchase order." };
+  }
+
   const orderId = formValue(formData, "id");
   const result = await setPurchaseOrderStatus(
     user.id,
@@ -154,6 +167,10 @@ export async function recordReceipt(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
+
+  if (!canWriteStock(active.role)) {
+    return { error: "Your role cannot receive stock." };
+  }
 
   const lineIds = formValues(formData, "lineId");
   const accepted = formValues(formData, "accepted");
@@ -206,6 +223,10 @@ export async function closeShortOrder(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available." };
+
+  if (!canManageOrders(active.role)) {
+    return { error: "Only the owner can close an order short." };
+  }
 
   const parsed = closeShortSchema.safeParse({
     orderId: formValue(formData, "id"),

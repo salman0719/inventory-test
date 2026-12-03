@@ -7,6 +7,7 @@ import { PendingLink } from "@/components/pending-link";
 import { Notice } from "@/components/ui/notice";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canWriteStock } from "@/lib/permissions";
 import { formatQuantity } from "@/lib/product-input";
 import { getSessionUser } from "@/lib/session";
 import { formatSignedQuantity } from "@/lib/stock-input";
@@ -85,7 +86,7 @@ export default async function StocktakePage({
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
 
-  const canCount = active.role !== "viewer";
+  const canCount = canWriteStock(active.role);
   const selectedId = single(params, "session");
   const saved = single(params, "saved");
 

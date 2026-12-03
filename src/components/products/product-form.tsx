@@ -63,7 +63,7 @@ function initialFields(
     unitOfMeasure: defaults.unitOfMeasure,
     categoryId: defaults.categoryId ?? "",
     supplierId: defaultLink?.supplierId ?? "",
-    costPrice: defaults.costPrice,
+    costPrice: toField(defaults.costPrice),
     sellingPrice: toField(defaults.sellingPrice),
     reorderLevel: defaults.reorderLevel,
     targetStockLevel: toField(defaults.targetStockLevel),
@@ -77,12 +77,15 @@ export function ProductForm({
   suppliers,
   links,
   cancelHref,
+  canSeePrices,
 }: {
   defaults: ProductDefaults;
   categories: CategoryOption[];
   suppliers: SupplierOption[];
   links: ProductSupplierLink[];
   cancelHref: string;
+  /** Staff edit the catalogue without any price field. */
+  canSeePrices: boolean;
 }) {
   const [state, formAction, pending] = useActionState<
     ProductFormState,
@@ -202,22 +205,44 @@ export function ProductForm({
         />
       </Field>
 
-      <div className="grid grid-cols-3 gap-2">
-        <Field label="Cost">
-          <Input {...bind("costPrice")} required inputMode="decimal" mono />
-        </Field>
-        <Field label="Sell">
-          <Input
-            {...bind("sellingPrice")}
-            inputMode="decimal"
-            placeholder="optional"
-            mono
-          />
-        </Field>
-        <Field label="Reorder">
-          <Input {...bind("reorderLevel")} required inputMode="decimal" mono />
-        </Field>
-      </div>
+      {canSeePrices ? (
+        <div className="grid grid-cols-3 gap-2">
+          <Field label="Cost">
+            <Input {...bind("costPrice")} required inputMode="decimal" mono />
+          </Field>
+          <Field label="Sell">
+            <Input
+              {...bind("sellingPrice")}
+              inputMode="decimal"
+              placeholder="optional"
+              mono
+            />
+          </Field>
+          <Field label="Reorder">
+            <Input
+              {...bind("reorderLevel")}
+              required
+              inputMode="decimal"
+              mono
+            />
+          </Field>
+        </div>
+      ) : (
+        <>
+          <p className="text-[11.5px] text-ink-muted">
+            Prices are set by the owner. Saving this form leaves the stored cost
+            and selling price unchanged.
+          </p>
+          <Field label="Reorder">
+            <Input
+              {...bind("reorderLevel")}
+              required
+              inputMode="decimal"
+              mono
+            />
+          </Field>
+        </>
+      )}
 
       <Field
         label="Target stock"

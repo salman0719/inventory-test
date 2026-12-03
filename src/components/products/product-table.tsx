@@ -74,7 +74,7 @@ export function ProductTable({
                 ? [
                     {
                       label: "Cost",
-                      value: formatMoney(product.costPrice, currency),
+                      value: formatMoney(product.costPrice ?? "0", currency),
                     },
                   ]
                 : []),
@@ -132,7 +132,9 @@ export function ProductTable({
                     {formatQuantity(product.reorderLevel)}
                   </Td>
                   {canViewValues ? (
-                    <Td numeric>{formatMoney(product.costPrice, currency)}</Td>
+                    <Td numeric>
+                      {formatMoney(product.costPrice ?? "0", currency)}
+                    </Td>
                   ) : null}
                   <Td className="text-ink-muted">
                     <StatusLabel status={status} />

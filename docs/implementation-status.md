@@ -30,6 +30,14 @@ Keep this file current. Do not report a task as complete until it has been verif
   attached only in the platform-admin panel; there is no invitation flow. Owners may
   change a role or remove an existing member, with a last-owner guard. S0 was the
   documentation reversal only; the code slices are recorded below as they land.
+- Staff and roles S1, 2026-12-03: prices are owner-only in the query layer. The
+  product, stock, order, report and dashboard queries take a `canSeePrices` flag
+  and select `null` for every money column otherwise; the pages pass the signed-in
+  role's predicate. A staff product edit preserves the stored cost and selling
+  price, and staff/viewer catalogue writes follow the same predicates. Gates: check
+  0, test 312/312 in 40 files, build 0, secrets 0; the new database test
+  `tests/db/staff-prices.test.ts` runs the real functions as owner and staff (6/6).
+  Not walked in a browser as staff.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

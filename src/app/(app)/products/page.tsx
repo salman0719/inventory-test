@@ -10,6 +10,7 @@ import { ProductTable } from "@/components/products/product-table";
 import { ResultsBusy } from "@/components/results-busy";
 import { ScanIcon } from "@/components/scan-icon";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canImport, canSeePrices } from "@/lib/permissions";
 import { parseProductSort } from "@/lib/product-input";
 import { getProductsPage } from "@/lib/products";
 import { getSessionUser } from "@/lib/session";
@@ -45,7 +46,7 @@ export default async function ProductsPage({
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
 
-  const canViewValues = active.role !== "viewer";
+  const canViewValues = canSeePrices(active.role);
   const q = single(params, "q").slice(0, 80);
   const categoryId = single(params, "cat");
   const archived = single(params, "archived") === "true";
@@ -69,6 +70,7 @@ export default async function ProductsPage({
       sort,
       page,
       pageSize: PAGE_SIZE,
+      canSeePrices: canViewValues,
     },
   );
 
@@ -143,9 +145,11 @@ export default async function ProductsPage({
               <ButtonLink href={labelsHref()} variant="secondary">
                 Print labels
               </ButtonLink>
-              <ButtonLink href="/import" variant="secondary">
-                Import
-              </ButtonLink>
+              {canImport(active.role) ? (
+                <ButtonLink href="/import" variant="secondary">
+                  Import
+                </ButtonLink>
+              ) : null}
               <ButtonLink href="/products/categories" variant="secondary">
                 Categories
               </ButtonLink>
@@ -202,7 +206,9 @@ export default async function ProductsPage({
                       >
                         New product
                       </ButtonLink>
-                      <ButtonLink href="/import">Import a CSV</ButtonLink>
+                      {canImport(active.role) ? (
+                        <ButtonLink href="/import">Import a CSV</ButtonLink>
+                      ) : null}
                     </>
                   )
                 }

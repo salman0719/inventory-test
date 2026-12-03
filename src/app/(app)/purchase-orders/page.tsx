@@ -8,6 +8,7 @@ import { PurchaseOrderFilters } from "@/components/purchase-orders/purchase-orde
 import { OrderPanelColumn } from "@/components/purchase-orders/order-panel-column";
 import { PurchaseOrderTable } from "@/components/purchase-orders/purchase-order-table";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canManageOrders, canSeePrices } from "@/lib/permissions";
 import { formatMoney } from "@/lib/product-input";
 import { parseOrderFilter } from "@/lib/purchase-order-input";
 import { getPurchaseOrdersPage } from "@/lib/purchase-orders";
@@ -48,12 +49,14 @@ export default async function PurchaseOrdersPage({
   const creating = single(params, "new") === "true";
   const editing = single(params, "edit") === "true";
   const saved = single(params, "saved");
-  const canViewValues = active.role !== "viewer";
+  const canViewValues = canSeePrices(active.role);
+  const canManage = canManageOrders(active.role);
 
   // One transaction for the filtered list and the counts above it.
   const { orders, summary } = await getPurchaseOrdersPage(user.id, active.id, {
     search: q,
     status: filter === "all" ? "" : filter,
+    canSeePrices: canViewValues,
   });
 
   const filtered = q !== "" || filter !== "all";
@@ -90,33 +93,39 @@ export default async function PurchaseOrdersPage({
               {canViewValues ? (
                 <>
                   {" "}
-                  · {formatMoney(summary.onOrderValue, active.currencyCode)} on
-                  order
+                  ·{" "}
+                  {formatMoney(
+                    summary.onOrderValue ?? "0",
+                    active.currencyCode,
+                  )}{" "}
+                  on order
                 </>
               ) : null}{" "}
               · {active.name}
             </>
           }
           actions={
-            <>
-              <ButtonLink href="/reorder" variant="secondary">
-                Reorder
-              </ButtonLink>
-              {creating ? null : (
-                <ButtonLink
-                  panel
-                  href={hrefFor({
-                    new: "true",
-                    order: undefined,
-                    edit: undefined,
-                    saved: undefined,
-                  })}
-                  variant="primary"
-                >
-                  New order
+            canManage ? (
+              <>
+                <ButtonLink href="/reorder" variant="secondary">
+                  Reorder
                 </ButtonLink>
-              )}
-            </>
+                {creating ? null : (
+                  <ButtonLink
+                    panel
+                    href={hrefFor({
+                      new: "true",
+                      order: undefined,
+                      edit: undefined,
+                      saved: undefined,
+                    })}
+                    variant="primary"
+                  >
+                    New order
+                  </ButtonLink>
+                )}
+              </>
+            ) : undefined
           }
         />
 
@@ -146,11 +155,11 @@ export default async function PurchaseOrdersPage({
                       <ButtonLink href="/purchase-orders">
                         Clear filters
                       </ButtonLink>
-                    ) : (
+                    ) : canManage ? (
                       <ButtonLink panel href={hrefFor({ new: "true" })}>
                         New order
                       </ButtonLink>
-                    )
+                    ) : undefined
                   }
                 >
                   {filtered

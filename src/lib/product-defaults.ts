@@ -8,7 +8,8 @@ export type ProductDefaults = {
   sku: string;
   barcode: string | null;
   unitOfMeasure: string;
-  costPrice: string;
+  /** Null for a staff read: the query does not select the price. */
+  costPrice: string | null;
   sellingPrice: string | null;
   reorderLevel: string;
   targetStockLevel: string | null;

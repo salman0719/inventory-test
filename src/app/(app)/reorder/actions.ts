@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canManageOrders } from "@/lib/permissions";
 import { saveReorderSelection } from "@/lib/reorder";
 import { reorderSelectionSchema } from "@/lib/reorder-input";
 import { getSessionUser } from "@/lib/session";
@@ -33,8 +34,8 @@ export async function createReorderDraft(
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to order into." };
 
-  if (active.role === "viewer") {
-    return { error: "Only owners and staff can create orders." };
+  if (!canManageOrders(active.role)) {
+    return { error: "Only the owner can create orders." };
   }
 
   const selected = formData

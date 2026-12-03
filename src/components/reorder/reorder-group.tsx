@@ -339,7 +339,7 @@ export function ReorderGroup({
           </div>
         ) : (
           <p className="border-t border-line px-3 py-2 text-[11.5px] text-ink-muted">
-            Creating orders is limited to owners and staff. You can read the
+            Creating orders is limited to the owner. You can read the
             suggestions and their figures.
           </p>
         )}

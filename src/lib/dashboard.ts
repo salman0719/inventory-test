@@ -17,8 +17,9 @@ export type DashboardSummary = {
   lowCount: number;
   outCount: number;
   openOrders: number;
-  stockValue: string;
-  onOrderValue: string;
+  /** Null when the reader may not see prices; the query omits the values. */
+  stockValue: string | null;
+  onOrderValue: string | null;
 };
 
 export type AttentionItem = {
@@ -60,7 +61,20 @@ const LOW_SQL = `(coalesce(st.on_hand, 0) > 0 and p.reorder_level > 0
 export async function getDashboard(
   userId: string,
   businessId: string,
+  canSeePrices = false,
 ): Promise<Dashboard> {
+  const onOrderValueSql = canSeePrices
+    ? `(select round(coalesce(sum(
+              (l.quantity_ordered - l.received_quantity) * l.unit_cost
+            ), 0), 2)::text
+         from purchase_order_lines l
+         join purchase_orders po
+           on po.business_id = l.business_id
+          and po.id = l.purchase_order_id
+        where l.business_id = $1
+          and po.status in ('ordered', 'partially_received'))`
+    : "null::text";
+
   return withTenant(userId, async (client) => {
     const summaryResult = await client.query<{
       products: number;
@@ -68,8 +82,8 @@ export async function getDashboard(
       low_count: number;
       out_count: number;
       open_orders: number;
-      stock_value: string;
-      on_order_value: string;
+      stock_value?: string | null;
+      on_order_value?: string | null;
     }>(
       `select count(*)::int as products,
               (select count(*)::int from suppliers s
@@ -79,17 +93,9 @@ export async function getDashboard(
               (select count(*)::int from purchase_orders po
                 where po.business_id = $1
                   and po.status in ('ordered', 'partially_received')) as open_orders,
-              round(coalesce(sum(coalesce(st.on_hand, 0) * p.cost_price), 0), 2)::text
+              ${canSeePrices ? "round(coalesce(sum(coalesce(st.on_hand, 0) * p.cost_price), 0), 2)::text" : "null::text"}
                 as stock_value,
-              (select round(coalesce(sum(
-                        (l.quantity_ordered - l.received_quantity) * l.unit_cost
-                      ), 0), 2)::text
-                 from purchase_order_lines l
-                 join purchase_orders po
-                   on po.business_id = l.business_id
-                  and po.id = l.purchase_order_id
-                where l.business_id = $1
-                  and po.status in ('ordered', 'partially_received')) as on_order_value
+              ${onOrderValueSql} as on_order_value
          from products p
          left join product_stock st
            on st.business_id = p.business_id and st.product_id = p.id
@@ -175,8 +181,8 @@ export async function getDashboard(
         lowCount: row?.low_count ?? 0,
         outCount: row?.out_count ?? 0,
         openOrders: row?.open_orders ?? 0,
-        stockValue: row?.stock_value ?? "0",
-        onOrderValue: row?.on_order_value ?? "0",
+        stockValue: row?.stock_value ?? null,
+        onOrderValue: row?.on_order_value ?? null,
       },
       attention: attentionResult.rows.map((item) => ({
         id: item.id,

@@ -18,6 +18,7 @@ import {
   type ImportEvaluation,
   type SupplierEvaluation,
 } from "@/lib/import-input";
+import { canImport } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -61,6 +62,10 @@ async function prepare(input: unknown): Promise<Context> {
   const { active } = await getActiveBusiness(user.id);
   if (!active) {
     return { ok: false, error: "No business is available to import into." };
+  }
+
+  if (!canImport(active.role)) {
+    return { ok: false, error: "Imports are limited to the owner." };
   }
 
   const parsed = importRequestSchema.safeParse(input);
@@ -206,6 +211,10 @@ async function prepareSupplier(input: unknown): Promise<SupplierContext> {
   const { active } = await getActiveBusiness(user.id);
   if (!active) {
     return { ok: false, error: "No business is available to import into." };
+  }
+
+  if (!canImport(active.role)) {
+    return { ok: false, error: "Imports are limited to the owner." };
   }
 
   const parsed = supplierImportRequestSchema.safeParse(input);

@@ -33,7 +33,7 @@ export function DashboardStats({
         <Stat
           href="/inventory"
           label="Stock value"
-          value={formatMoney(summary.stockValue, currency)}
+          value={formatMoney(summary.stockValue ?? "0", currency)}
           note="at cost, on hand"
         />
       ) : null}
@@ -50,7 +50,7 @@ export function DashboardStats({
         value={String(summary.openOrders)}
         note={
           canViewValues
-            ? `${formatMoney(summary.onOrderValue, currency)} on order`
+            ? `${formatMoney(summary.onOrderValue ?? "0", currency)} on order`
             : "awaiting delivery"
         }
       />

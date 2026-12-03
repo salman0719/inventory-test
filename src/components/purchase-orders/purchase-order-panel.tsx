@@ -53,6 +53,8 @@ export function PurchaseOrderPanel({
   editHref,
   idempotencyKey,
   canViewValues = true,
+  canManage = true,
+  canReceiveStock = true,
 }: {
   detail: PurchaseOrderDetail;
   currency: string;
@@ -60,8 +62,12 @@ export function PurchaseOrderPanel({
   closeHref: string;
   editHref: string;
   idempotencyKey: string;
-  /** Viewers see what was ordered, not what it cost, and cannot receive. */
+  /** Money is owner-only. */
   canViewValues?: boolean;
+  /** Create, edit, send, cancel or close short. Staff cannot manage orders. */
+  canManage?: boolean;
+  /** Owners and staff receive deliveries; viewers do not. */
+  canReceiveStock?: boolean;
 }) {
   const { order, lines, receipts } = detail;
 
@@ -125,7 +131,7 @@ export function PurchaseOrderPanel({
         {canViewValues ? (
           <Value label="Value">
             <span className="font-mono">
-              {formatMoney(order.totalValue, currency)}
+              {formatMoney(order.totalValue ?? "0", currency)}
             </span>
           </Value>
         ) : null}
@@ -154,7 +160,7 @@ export function PurchaseOrderPanel({
         ) : null}
       </dl>
 
-      {order.status === "draft" && canViewValues ? (
+      {order.status === "draft" && canManage ? (
         <div className="flex items-center gap-2 border-t border-line px-3 py-2">
           <ButtonLink panel href={editHref}>
             Edit draft
@@ -165,12 +171,11 @@ export function PurchaseOrderPanel({
         </div>
       ) : null}
 
-      {canViewValues &&
-      (order.status === "draft" || canReceive(order.status)) ? (
+      {canManage && (order.status === "draft" || canReceive(order.status)) ? (
         <OrderActions orderId={order.id} status={order.status} />
       ) : null}
 
-      {canViewValues && order.status === "partially_received" ? (
+      {canManage && order.status === "partially_received" ? (
         <div className="border-t border-line px-3 py-3">
           <h3 className="mb-1.5 text-section uppercase tracking-[0.07em] text-ink-muted">
             Close the balance short
@@ -205,7 +210,7 @@ export function PurchaseOrderPanel({
                       <span className="block truncate">{line.productName}</span>
                       {canViewValues ? (
                         <span className="block text-[10.5px] text-ink-faint">
-                          {formatMoney(line.unitCost, currency)} /{" "}
+                          {formatMoney(line.unitCost ?? "0", currency)} /{" "}
                           {line.unitOfMeasure}
                         </span>
                       ) : null}
@@ -230,7 +235,7 @@ export function PurchaseOrderPanel({
         </div>
       </div>
 
-      {canViewValues && receivable.length > 0 ? (
+      {canReceiveStock && receivable.length > 0 ? (
         <div className="border-t border-line px-3 py-3">
           <h3 className="mb-1.5 text-section uppercase tracking-[0.07em] text-ink-muted">
             Receive a delivery

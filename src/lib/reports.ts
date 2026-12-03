@@ -25,8 +25,9 @@ export type StockReportRow = {
   onHand: string;
   reorderLevel: string;
   onOrder: string;
-  unitCost: string;
-  stockValue: string;
+  /** Null when the reader may not see prices; the query omits the column. */
+  unitCost: string | null;
+  stockValue: string | null;
 };
 
 export type MovementReportRow = {
@@ -51,8 +52,9 @@ export type OrderReportRow = {
   expectedDeliveryAt: string | null;
   lineCount: number;
   receivedLines: number;
-  totalValue: string;
-  outstandingValue: string;
+  /** Null when the reader may not see prices. */
+  totalValue: string | null;
+  outstandingValue: string | null;
 };
 
 export type ValuationRow = {
@@ -117,8 +119,10 @@ export async function getStockReport(
     status?: ReportStatus;
     page?: number;
     pageSize?: number | null;
+    canSeePrices?: boolean;
   } = {},
 ): Promise<ReportPage<StockReportRow>> {
+  const canSeePrices = options.canSeePrices === true;
   const pageSize =
     options.pageSize === null
       ? null
@@ -142,8 +146,8 @@ export async function getStockReport(
       on_hand: string;
       reorder_level: string;
       on_order: string;
-      unit_cost: string;
-      stock_value: string;
+      unit_cost?: string | null;
+      stock_value?: string | null;
     }>(
       `with on_order as (${ON_ORDER_CTE})
        select p.id, p.name, p.sku, p.unit_of_measure,
@@ -151,8 +155,7 @@ export async function getStockReport(
               coalesce(st.on_hand, 0)::text as on_hand,
               p.reorder_level::text as reorder_level,
               coalesce(oo.quantity, 0)::text as on_order,
-              p.cost_price::text as unit_cost,
-              round(coalesce(st.on_hand, 0) * p.cost_price, 2)::text
+              ${canSeePrices ? "p.cost_price::text as unit_cost, round(coalesce(st.on_hand, 0) * p.cost_price, 2)::text" : "null::text as unit_cost, null::text"}
                 as stock_value
          from products p
          left join categories c
@@ -199,8 +202,8 @@ export async function getStockReport(
         onHand: row.on_hand,
         reorderLevel: row.reorder_level,
         onOrder: row.on_order,
-        unitCost: row.unit_cost,
-        stockValue: row.stock_value,
+        unitCost: row.unit_cost ?? null,
+        stockValue: row.stock_value ?? null,
       })),
       total: counted.rows[0]?.total ?? 0,
     };
@@ -310,8 +313,10 @@ export async function getOrderStatusReport(
     status?: OrderReportStatus;
     page?: number;
     pageSize?: number | null;
+    canSeePrices?: boolean;
   } = {},
 ): Promise<ReportPage<OrderReportRow>> {
+  const canSeePrices = options.canSeePrices === true;
   const pageSize =
     options.pageSize === null
       ? null
@@ -320,6 +325,21 @@ export async function getOrderStatusReport(
   const offset = (page - 1) * (pageSize ?? 0);
   const status =
     options.status && options.status !== "all" ? options.status : null;
+  const totalValueSql = canSeePrices
+    ? "coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text"
+    : "null::text";
+  const outstandingValueSql = canSeePrices
+    ? `coalesce(
+         sum(
+           case
+             when po.status in ('ordered', 'partially_received')
+             then (l.quantity_ordered - l.received_quantity) * l.unit_cost
+             else 0
+           end
+         ),
+         0
+       )::numeric(12, 2)::text`
+    : "null::text";
 
   return withTenant(userId, async (client) => {
     const filters = `
@@ -342,8 +362,8 @@ export async function getOrderStatusReport(
       expected_delivery_at: string | null;
       line_count: number;
       received_lines: number;
-      total_value: string;
-      outstanding_value: string;
+      total_value?: string | null;
+      outstanding_value?: string | null;
     }>(
       `select po.id, po.order_number, po.status, s.name as supplier_name,
               po.ordered_at,
@@ -352,18 +372,9 @@ export async function getOrderStatusReport(
               count(l.id) filter (
                 where l.received_quantity >= l.quantity_ordered
               )::int as received_lines,
-              coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text
+              ${totalValueSql}
                 as total_value,
-              coalesce(
-                sum(
-                  case
-                    when po.status in ('ordered', 'partially_received')
-                    then (l.quantity_ordered - l.received_quantity) * l.unit_cost
-                    else 0
-                  end
-                ),
-                0
-              )::numeric(12, 2)::text as outstanding_value
+              ${outstandingValueSql} as outstanding_value
          from purchase_orders po
          join suppliers s
            on s.business_id = po.business_id and s.id = po.supplier_id
@@ -399,8 +410,8 @@ export async function getOrderStatusReport(
         expectedDeliveryAt: row.expected_delivery_at,
         lineCount: row.line_count,
         receivedLines: row.received_lines,
-        totalValue: row.total_value,
-        outstandingValue: row.outstanding_value,
+        totalValue: row.total_value ?? null,
+        outstandingValue: row.outstanding_value ?? null,
       })),
       total: counted.rows[0]?.total ?? 0,
     };

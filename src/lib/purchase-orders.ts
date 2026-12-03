@@ -33,7 +33,8 @@ export type PurchaseOrderSummary = {
   closeReason: string | null;
   lineCount: number;
   receivedLines: number;
-  totalValue: string;
+  /** Null when the reader may not see prices; the query omits the value. */
+  totalValue: string | null;
 };
 
 export type PurchaseOrderLine = {
@@ -44,8 +45,9 @@ export type PurchaseOrderLine = {
   unitOfMeasure: string;
   quantityOrdered: string;
   quantityReceived: string;
-  unitCost: string;
-  lineTotal: string;
+  /** Null when the reader may not see prices. */
+  unitCost: string | null;
+  lineTotal: string | null;
 };
 
 export type PurchaseReceipt = {
@@ -82,7 +84,7 @@ export type OrderSummary = {
   total: number;
   awaiting: number;
   drafts: number;
-  onOrderValue: string;
+  onOrderValue: string | null;
 };
 
 export type OrderWriteResult =
@@ -94,7 +96,9 @@ export type ReceiptResult =
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const SELECT_SUMMARY = `
+/** The order value is selected only for an owner. */
+function selectSummary(canSeePrices: boolean): string {
+  return `
   select po.id, po.order_number, po.status, po.supplier_id,
          s.name as supplier_name, po.expected_delivery_at::text as expected_delivery_at,
          po.ordered_at, po.notes, po.created_at,
@@ -103,13 +107,14 @@ const SELECT_SUMMARY = `
          count(l.id) filter (
            where l.received_quantity >= l.quantity_ordered
          )::int as received_lines,
-         coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text
+         ${canSeePrices ? "coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text" : "null::text"}
            as total_value
     from purchase_orders po
     join suppliers s on s.business_id = po.business_id and s.id = po.supplier_id
     left join purchase_order_lines l
       on l.business_id = po.business_id and l.purchase_order_id = po.id
 `;
+}
 
 type SummaryRow = {
   id: string;
@@ -125,7 +130,7 @@ type SummaryRow = {
   close_reason: string | null;
   line_count: number;
   received_lines: number;
-  total_value: string;
+  total_value?: string | null;
 };
 
 function toSummary(row: SummaryRow): PurchaseOrderSummary {
@@ -143,7 +148,7 @@ function toSummary(row: SummaryRow): PurchaseOrderSummary {
     closeReason: row.close_reason,
     lineCount: row.line_count,
     receivedLines: row.received_lines,
-    totalValue: row.total_value,
+    totalValue: row.total_value ?? null,
   };
 }
 
@@ -154,11 +159,16 @@ function likePattern(search: string): string {
 export async function listPurchaseOrders(
   userId: string,
   businessId: string,
-  options: { search?: string; status?: string } = {},
+  options: {
+    search?: string;
+    status?: string;
+    canSeePrices?: boolean;
+  } = {},
   client?: PoolClient,
 ): Promise<PurchaseOrderSummary[]> {
   const search = options.search?.trim().slice(0, 80) ?? "";
   const status = options.status?.trim() ?? "";
+  const canSeePrices = options.canSeePrices === true;
 
   return runInTenant(userId, client, async (client) => {
     const filters = `
@@ -169,7 +179,7 @@ export async function listPurchaseOrders(
              or po.status = $3)
     `;
     const result = await client.query<SummaryRow>(
-      `${SELECT_SUMMARY} ${filters}
+      `${selectSummary(canSeePrices)} ${filters}
         group by po.id, s.name
         order by po.created_at desc, po.order_number desc
         limit 100`,
@@ -182,23 +192,28 @@ export async function listPurchaseOrders(
 export async function getOrderSummary(
   userId: string,
   businessId: string,
+  options: { canSeePrices?: boolean } = {},
   client?: PoolClient,
 ): Promise<OrderSummary> {
+  const canSeePrices = options.canSeePrices === true;
+  const onOrderValueSql = canSeePrices
+    ? `coalesce(sum(
+         case when po.status in ('ordered', 'partially_received')
+              then outstanding.value else 0 end
+       ), 0)::numeric(12, 2)::text`
+    : "null::text";
   return runInTenant(userId, client, async (client) => {
     const result = await client.query<{
       total: number;
       awaiting: number;
       drafts: number;
-      on_order_value: string;
+      on_order_value?: string | null;
     }>(
       `select count(*)::int as total,
               count(*) filter (where po.status in ('ordered', 'partially_received'))::int
                 as awaiting,
               count(*) filter (where po.status = 'draft')::int as drafts,
-              coalesce(sum(
-                case when po.status in ('ordered', 'partially_received')
-                     then outstanding.value else 0 end
-              ), 0)::numeric(12, 2)::text as on_order_value
+              ${onOrderValueSql} as on_order_value
          from purchase_orders po
          left join lateral (
            select sum((l.quantity_ordered - l.received_quantity) * l.unit_cost)
@@ -214,7 +229,7 @@ export async function getOrderSummary(
       total: row?.total ?? 0,
       awaiting: row?.awaiting ?? 0,
       drafts: row?.drafts ?? 0,
-      onOrderValue: row?.on_order_value ?? "0",
+      onOrderValue: row?.on_order_value ?? null,
     };
   });
 }
@@ -226,12 +241,13 @@ export async function getOrderSummary(
 export async function getPurchaseOrdersPage(
   userId: string,
   businessId: string,
-  options: { search?: string; status?: string },
+  options: { search?: string; status?: string; canSeePrices?: boolean },
 ): Promise<{ orders: PurchaseOrderSummary[]; summary: OrderSummary }> {
   return withTenant(userId, async (client) => {
+    const canSeePrices = options.canSeePrices === true;
     const [orders, summary] = await Promise.all([
       listPurchaseOrders(userId, businessId, options, client),
-      getOrderSummary(userId, businessId, client),
+      getOrderSummary(userId, businessId, { canSeePrices }, client),
     ]);
     return { orders, summary };
   });
@@ -247,23 +263,37 @@ export async function getPurchaseOrdersPage(
 export async function getOrderPanel(
   userId: string,
   businessId: string,
-  request: { mode: "create" | "edit" | "detail"; orderId: string },
+  request: {
+    mode: "create" | "edit" | "detail";
+    orderId: string;
+    canSeePrices: boolean;
+    canManageOrders: boolean;
+  },
 ): Promise<{
   mode: "create" | "edit" | "detail";
   detail: PurchaseOrderDetail | null;
   options: OrderFormOptions | null;
 }> {
   return withTenant(userId, async (client) => {
+    // A staff member can read an order but never open the editor, whose options
+    // carry each product's cost. The route refuses the mode as well.
+    const requestedMode = request.canManageOrders ? request.mode : "detail";
     const detail =
-      request.mode === "create" || request.orderId === ""
+      requestedMode === "create" || request.orderId === ""
         ? null
-        : await getPurchaseOrder(userId, businessId, request.orderId, client);
+        : await getPurchaseOrder(
+            userId,
+            businessId,
+            request.orderId,
+            { canSeePrices: request.canSeePrices },
+            client,
+          );
     const editingDraft =
       detail !== null &&
       detail.order.status === "draft" &&
-      request.mode === "edit";
+      requestedMode === "edit";
     const mode =
-      request.mode === "create" ? "create" : editingDraft ? "edit" : "detail";
+      requestedMode === "create" ? "create" : editingDraft ? "edit" : "detail";
     const options =
       mode === "detail"
         ? null
@@ -276,13 +306,15 @@ export async function getPurchaseOrder(
   userId: string,
   businessId: string,
   orderId: string,
+  options: { canSeePrices?: boolean } = {},
   client?: PoolClient,
 ): Promise<PurchaseOrderDetail | null> {
   if (!UUID_PATTERN.test(orderId)) return null;
+  const canSeePrices = options.canSeePrices === true;
 
   return runInTenant(userId, client, async (client) => {
     const orderResult = await client.query<SummaryRow>(
-      `${SELECT_SUMMARY}
+      `${selectSummary(canSeePrices)}
         where po.business_id = $1 and po.id = $2
         group by po.id, s.name`,
       [businessId, orderId],
@@ -298,14 +330,13 @@ export async function getPurchaseOrder(
       unit_of_measure: string;
       quantity_ordered: string;
       quantity_received: string;
-      unit_cost: string;
-      line_total: string;
+      unit_cost?: string | null;
+      line_total?: string | null;
     }>(
       `select l.id, l.product_id, p.name as product_name, p.sku,
               p.unit_of_measure, l.quantity_ordered::text as quantity_ordered,
               l.received_quantity::text as quantity_received,
-              l.unit_cost::text as unit_cost,
-              round(l.quantity_ordered * l.unit_cost, 2)::text as line_total
+              ${canSeePrices ? "l.unit_cost::text as unit_cost, round(l.quantity_ordered * l.unit_cost, 2)::text as line_total" : "null::text as unit_cost, null::text as line_total"}
          from purchase_order_lines l
          join products p
            on p.business_id = l.business_id and p.id = l.product_id
@@ -348,8 +379,8 @@ export async function getPurchaseOrder(
         unitOfMeasure: row.unit_of_measure,
         quantityOrdered: row.quantity_ordered,
         quantityReceived: row.quantity_received,
-        unitCost: row.unit_cost,
-        lineTotal: row.line_total,
+        unitCost: row.unit_cost ?? null,
+        lineTotal: row.line_total ?? null,
       })),
       receipts: receipts.rows.map((row) => ({
         id: row.id,

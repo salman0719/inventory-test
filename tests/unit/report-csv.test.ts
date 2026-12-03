@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   movementCsvRows,
   orderCsvRows,
+  reportCsvHeaders,
   stockCsvRows,
   valuationCsvRows,
 } from "@/lib/report-csv";
@@ -38,6 +39,45 @@ describe("stockCsvRows", () => {
       12,
       4.2,
       75.6,
+      "ok",
+    ]);
+  });
+
+  it("drops the cost and value columns for staff", () => {
+    const row: StockReportRow = {
+      id: "p1",
+      name: "Tomatoes, truss",
+      sku: "CAF-001",
+      unitOfMeasure: "kg",
+      categoryName: "Produce",
+      supplierName: null,
+      onHand: "18.000",
+      reorderLevel: "10.000",
+      onOrder: "12.000",
+      unitCost: null,
+      stockValue: null,
+    };
+
+    expect(reportCsvHeaders("stock", false)).toEqual([
+      "Product",
+      "SKU",
+      "Category",
+      "Supplier",
+      "Unit",
+      "On hand",
+      "Reorder level",
+      "On order",
+      "Status",
+    ]);
+    expect(stockCsvRows([row], false)[0]).toEqual([
+      "Tomatoes, truss",
+      "CAF-001",
+      "Produce",
+      "",
+      "kg",
+      18,
+      10,
+      12,
       "ok",
     ]);
   });
@@ -96,6 +136,40 @@ describe("orderCsvRows", () => {
       3,
       131.8,
       29.4,
+    ]);
+  });
+
+  it("drops the order values for staff", () => {
+    const row: OrderReportRow = {
+      id: "o1",
+      orderNumber: "PO-0001",
+      status: "partially_received",
+      supplierName: "Fresh Fields Produce",
+      orderedAt: "2026-11-21T22:00:00.000Z",
+      expectedDeliveryAt: "2026-11-24",
+      lineCount: 3,
+      receivedLines: 2,
+      totalValue: null,
+      outstandingValue: null,
+    };
+
+    expect(reportCsvHeaders("orders", false)).toEqual([
+      "Order",
+      "Supplier",
+      "Status",
+      "Ordered",
+      "Expected",
+      "Lines received",
+      "Lines",
+    ]);
+    expect(orderCsvRows([row], false)[0]).toEqual([
+      "PO-0001",
+      "Fresh Fields Produce",
+      "Partly received",
+      "2026-11-21",
+      "2026-11-24",
+      2,
+      3,
     ]);
   });
 });

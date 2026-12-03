@@ -20,7 +20,8 @@ export type ProductSummary = {
   unitOfMeasure: string;
   categoryId: string | null;
   categoryName: string | null;
-  costPrice: string;
+  /** Null when the reader may not see prices; the query omits the column. */
+  costPrice: string | null;
   sellingPrice: string | null;
   reorderLevel: string;
   targetStockLevel: string | null;
@@ -73,16 +74,19 @@ export const NO_PRICE_HISTORY: ProductPriceHistory = {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const SELECT_PRODUCT = `
+/** Money columns are selected only for an owner; a staff payload has no prices. */
+function selectProduct(canSeePrices: boolean): string {
+  return `
   select p.id, p.name, p.sku, p.barcode, p.unit_of_measure,
          p.category_id, c.name as category_name,
-         p.cost_price, p.selling_price,
+         ${canSeePrices ? "p.cost_price, p.selling_price," : ""}
          p.reorder_level, p.target_stock_level, p.description, p.is_archived,
          coalesce(st.on_hand, 0)::text as on_hand
     from products p
     left join categories c on c.business_id = p.business_id and c.id = p.category_id
     left join product_stock st on st.business_id = p.business_id and st.product_id = p.id
 `;
+}
 
 const ORDER_BY = {
   name: "p.name asc",
@@ -100,8 +104,8 @@ type Row = {
   unit_of_measure: string;
   category_id: string | null;
   category_name: string | null;
-  cost_price: string;
-  selling_price: string | null;
+  cost_price?: string | null;
+  selling_price?: string | null;
   reorder_level: string;
   target_stock_level: string | null;
   on_hand: string;
@@ -118,8 +122,8 @@ function toSummary(row: Row): ProductSummary {
     unitOfMeasure: row.unit_of_measure,
     categoryId: row.category_id,
     categoryName: row.category_name,
-    costPrice: row.cost_price,
-    sellingPrice: row.selling_price,
+    costPrice: row.cost_price ?? null,
+    sellingPrice: row.selling_price ?? null,
     reorderLevel: row.reorder_level,
     targetStockLevel: row.target_stock_level,
     onHand: row.on_hand,
@@ -140,6 +144,8 @@ export type ProductListOptions = {
   sort?: string;
   page?: number;
   pageSize?: number;
+  /** False for staff and viewers: cost and selling price are not selected. */
+  canSeePrices?: boolean;
 };
 
 export async function listProducts(
@@ -154,7 +160,11 @@ export async function listProducts(
       ? options.categoryId
       : null;
   const includeArchived = options.includeArchived === true;
-  const sort = parseProductSort(options.sort);
+  const canSeePrices = options.canSeePrices === true;
+  const requestedSort = parseProductSort(options.sort);
+  // The cost sort is ordered by a column a non-owner does not receive.
+  const sort =
+    !canSeePrices && requestedSort === "cost" ? "name" : requestedSort;
   const pageSize = Math.min(Math.max(options.pageSize ?? 50, 10), 100);
   const page = Math.max(options.page ?? 1, 1);
   const offset = (page - 1) * pageSize;
@@ -175,7 +185,7 @@ export async function listProducts(
     ];
 
     const rows = await client.query<Row>(
-      `${SELECT_PRODUCT} ${filters} order by ${ORDER_BY[sort]} limit $5 offset $6`,
+      `${selectProduct(canSeePrices)} ${filters} order by ${ORDER_BY[sort]} limit $5 offset $6`,
       [...params, pageSize, offset],
     );
 
@@ -195,13 +205,15 @@ export async function getProduct(
   userId: string,
   businessId: string,
   productId: string,
+  options: { canSeePrices?: boolean } = {},
   client?: PoolClient,
 ): Promise<ProductSummary | null> {
   if (!UUID_PATTERN.test(productId)) return null;
 
   return runInTenant(userId, client, async (client) => {
     const result = await client.query<Row>(
-      `${SELECT_PRODUCT} where p.business_id = $1 and p.id = $2`,
+      `${selectProduct(options.canSeePrices === true)}
+        where p.business_id = $1 and p.id = $2`,
       [businessId, productId],
     );
     const row = result.rows[0];
@@ -247,7 +259,11 @@ export async function listCategories(
 export async function getProductPanel(
   userId: string,
   businessId: string,
-  request: { mode: "create" | "edit" | "detail"; productId: string },
+  request: {
+    mode: "create" | "edit" | "detail";
+    productId: string;
+    canSeePrices: boolean;
+  },
 ): Promise<{
   product: ProductSummary | null;
   categories: CategoryOption[];
@@ -261,7 +277,13 @@ export async function getProductPanel(
     const product =
       request.mode === "create"
         ? null
-        : await getProduct(userId, businessId, request.productId, client);
+        : await getProduct(
+            userId,
+            businessId,
+            request.productId,
+            { canSeePrices: request.canSeePrices },
+            client,
+          );
     const categories =
       request.mode === "detail"
         ? []
@@ -278,7 +300,7 @@ export async function getProductPanel(
           )
         : [];
     const price =
-      request.mode === "detail" && product !== null
+      request.mode === "detail" && request.canSeePrices && product !== null
         ? await getProductPriceHistory(
             userId,
             businessId,
@@ -534,19 +556,33 @@ export async function updateProduct(
   businessId: string,
   productId: string,
   input: ProductInput,
+  options: { preservePrices?: boolean } = {},
 ): Promise<boolean> {
   if (!UUID_PATTERN.test(productId)) return false;
-
-  return withTenant(userId, async (client) => {
-    const result = await client.query(
-      `update products
-          set name = $3, sku = $4, barcode = $5, description = $6,
-              category_id = $7, unit_of_measure = $8, cost_price = $9,
-              selling_price = $10, reorder_level = $11,
-              target_stock_level = $12, updated_at = now()
-        where business_id = $1 and id = $2
-        returning id`,
-      [
+  // A staff edit leaves the stored prices alone: the form never received them, so
+  // writing its values would blank the catalogue cost.
+  const preservePrices = options.preservePrices === true;
+  // Unused parameters have no type for Postgres to infer, so a preserving update
+  // renumbers the two values it still writes rather than binding twelve.
+  const priceAssignments = preservePrices
+    ? ""
+    : "cost_price = $9, selling_price = $10,";
+  const reorderParam = preservePrices ? 9 : 11;
+  const targetParam = preservePrices ? 10 : 12;
+  const params = preservePrices
+    ? [
+        businessId,
+        productId,
+        input.name,
+        input.sku,
+        input.barcode,
+        input.description,
+        input.categoryId,
+        input.unitOfMeasure,
+        input.reorderLevel,
+        input.targetStockLevel,
+      ]
+    : [
         businessId,
         productId,
         input.name,
@@ -559,7 +595,19 @@ export async function updateProduct(
         input.sellingPrice,
         input.reorderLevel,
         input.targetStockLevel,
-      ],
+      ];
+
+  return withTenant(userId, async (client) => {
+    const result = await client.query(
+      `update products
+          set name = $3, sku = $4, barcode = $5, description = $6,
+              category_id = $7, unit_of_measure = $8,
+              ${priceAssignments}
+              reorder_level = $${reorderParam},
+              target_stock_level = $${targetParam}, updated_at = now()
+        where business_id = $1 and id = $2
+        returning id`,
+      params,
     );
     if (result.rowCount !== 1) return false;
 

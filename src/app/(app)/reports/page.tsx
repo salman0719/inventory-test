@@ -14,6 +14,7 @@ import {
   ValuationReportTable,
 } from "@/components/reports/report-tables";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canExportReports, canSeePrices } from "@/lib/permissions";
 import { formatMoney } from "@/lib/product-input";
 import {
   REPORT_LABELS,
@@ -62,7 +63,7 @@ export default async function ReportsPage({
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
 
-  const canViewValues = active.role !== "viewer";
+  const canViewValues = canSeePrices(active.role);
   const kind = parseReportKind(single(params, "report"));
   const q = single(params, "q").trim().slice(0, 80);
   const status = reportStatusFor(kind, single(params, "status"));
@@ -99,6 +100,7 @@ export default async function ReportsPage({
       status,
       page,
       pageSize: REPORT_PAGE_SIZE,
+      canSeePrices: canViewValues,
     });
     total = report.total;
     pageCount = Math.max(1, Math.ceil(total / REPORT_PAGE_SIZE));
@@ -160,6 +162,7 @@ export default async function ReportsPage({
       status: orderStatus,
       page,
       pageSize: REPORT_PAGE_SIZE,
+      canSeePrices: canViewValues,
     });
     total = report.total;
     pageCount = Math.max(1, Math.ceil(total / REPORT_PAGE_SIZE));
@@ -180,15 +183,16 @@ export default async function ReportsPage({
         />
       );
   } else {
-    const report = await getValuationReport(user.id, active.id);
+    // Valuation is money only, so a non-owner's page does not run the query.
+    const report = canViewValues
+      ? await getValuationReport(user.id, active.id)
+      : { rows: [], totalValue: "0.00", totalProducts: 0 };
     total = report.rows.length;
-    summaryText = `${report.totalProducts} product${
-      report.totalProducts === 1 ? "" : "s"
-    }${
-      canViewValues
-        ? ` · ${formatMoney(report.totalValue, active.currencyCode)} at cost`
-        : ""
-    }`;
+    summaryText = canViewValues
+      ? `${report.totalProducts} product${
+          report.totalProducts === 1 ? "" : "s"
+        } · ${formatMoney(report.totalValue, active.currencyCode)} at cost`
+      : "Valuation is visible to owners only";
     body =
       report.rows.length > 0 ? (
         <ValuationReportTable
@@ -206,6 +210,11 @@ export default async function ReportsPage({
       );
   }
 
+  // Staff export the quantity reports; the valuation tab has no staff shape, and a
+  // viewer has no export at all.
+  const canExport =
+    canExportReports(active.role) && (canViewValues || kind !== "valuation");
+
   const filtered =
     q !== "" ||
     (kind === "stock" && status !== "all") ||
@@ -220,7 +229,7 @@ export default async function ReportsPage({
         title={REPORT_LABELS[kind]}
         summary={`${REPORT_NOTES[kind]} · ${active.name}`}
         actions={
-          canViewValues ? (
+          canExport ? (
             <a
               href={reportExportHref(kind, { ...filters, page: 1 })}
               className={buttonClass({ variant: "secondary" })}

@@ -5,6 +5,7 @@ import { Notice } from "@/components/ui/notice";
 import { PendingLink } from "@/components/pending-link";
 import { ReorderGroup } from "@/components/reorder/reorder-group";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canManageOrders } from "@/lib/permissions";
 import { getReorderPage } from "@/lib/reorder";
 import { getSessionUser } from "@/lib/session";
 
@@ -24,7 +25,7 @@ export default async function ReorderPage() {
   if (!active) return <NoBusinessNotice />;
 
   const data = await getReorderPage(user.id, active.id);
-  const canOrder = active.role !== "viewer";
+  const canOrder = canManageOrders(active.role);
 
   return (
     <section className="flex flex-col gap-4">

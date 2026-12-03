@@ -8,6 +8,7 @@ import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PageHeader } from "@/components/page-header";
 import { getActiveBusiness } from "@/lib/businesses";
 import { ATTENTION_LIMIT, getDashboard } from "@/lib/dashboard";
+import { canSeePrices } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -23,11 +24,12 @@ export default async function DashboardPage() {
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
 
-  const canViewValues = active.role !== "viewer";
+  const canViewValues = canSeePrices(active.role);
 
   const { summary, attention, movements, activity } = await getDashboard(
     user.id,
     active.id,
+    canViewValues,
   );
 
   return (

@@ -346,6 +346,7 @@ export async function saveReorderSelection(
         userId,
         businessId,
         openOrder.id,
+        { canSeePrices: true },
         client,
       );
       if (!detail) {
@@ -378,7 +379,7 @@ export async function saveReorderSelection(
             ...detail.lines.map((line) => ({
               productId: line.productId,
               quantity: line.quantityOrdered,
-              unitCost: line.unitCost,
+              unitCost: line.unitCost ?? "0",
             })),
             ...lines,
           ],

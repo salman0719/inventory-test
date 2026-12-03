@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canEditCatalogue } from "@/lib/permissions";
 import { supplierInputSchema } from "@/lib/supplier-input";
 import {
   createSupplier,
@@ -31,6 +32,10 @@ export async function saveSupplier(
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return { error: "No business is available to save into." };
+
+  if (!canEditCatalogue(active.role)) {
+    return { error: "Your role cannot change the catalogue." };
+  }
 
   const parsed = supplierInputSchema.safeParse({
     name: formValue(formData, "name"),
@@ -69,6 +74,8 @@ export async function setArchived(formData: FormData): Promise<void> {
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return;
+
+  if (!canEditCatalogue(active.role)) return;
 
   await archiveSupplier(
     user.id,

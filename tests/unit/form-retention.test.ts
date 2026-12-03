@@ -106,6 +106,7 @@ describe("product form retention", () => {
           suppliers: [],
           links: [],
           cancelHref: "/products",
+          canSeePrices: true,
         }),
       );
     });

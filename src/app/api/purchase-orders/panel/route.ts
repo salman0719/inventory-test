@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { getActiveBusiness } from "@/lib/businesses";
 import {
+  canManageOrders,
+  canSeePrices,
+  canWriteStock,
+} from "@/lib/permissions";
+import {
   orderPanelRequestSchema,
   type OrderPanelPayload,
 } from "@/lib/order-panel";
@@ -46,11 +51,18 @@ export async function GET(request: Request) {
   }
 
   const { mode, id: orderId, saved } = parsed.data;
+  const canViewValues = canSeePrices(active.role);
+  const canManage = canManageOrders(active.role);
   const {
     mode: resolvedMode,
     detail,
     options,
-  } = await getOrderPanel(user.id, active.id, { mode, orderId });
+  } = await getOrderPanel(user.id, active.id, {
+    mode,
+    orderId,
+    canSeePrices: canViewValues,
+    canManageOrders: canManage,
+  });
   const editingDraft = resolvedMode === "edit";
 
   const defaults =
@@ -65,7 +77,7 @@ export async function GET(request: Request) {
             lines: detail.lines.map((line) => ({
               productId: line.productId,
               quantity: quantityField(line.quantityOrdered),
-              unitCost: line.unitCost,
+              unitCost: line.unitCost ?? "0",
             })),
           }
         : {
@@ -82,7 +94,9 @@ export async function GET(request: Request) {
     options,
     defaults,
     currency: active.currencyCode,
-    canViewValues: active.role !== "viewer",
+    canViewValues,
+    canManage,
+    canReceive: canWriteStock(active.role),
     saved: resolvedMode === "detail" ? saved : "",
     idempotencyKey: randomUUID(),
   };

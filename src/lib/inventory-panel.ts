@@ -9,6 +9,9 @@ export type InventoryPanelPayload = {
   item: InventoryItem | null;
   movements: StockMovement[];
   currency: string;
+  /** Money is owner-only. */
   canViewValues: boolean;
+  /** Staff and owners record movements and counts; viewers do not. */
+  canWrite: boolean;
   saved: boolean;
 };

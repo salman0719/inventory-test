@@ -42,6 +42,7 @@ export function InventoryPanelColumn() {
               saved={data.saved}
               closeHref={closeHref}
               canViewValues={data.canViewValues}
+              canWrite={data.canWrite}
             />
           )
         }

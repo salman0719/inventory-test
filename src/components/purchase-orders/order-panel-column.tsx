@@ -103,6 +103,8 @@ export function OrderPanelColumn() {
               }
               idempotencyKey={data.idempotencyKey}
               canViewValues={data.canViewValues}
+              canManage={data.canManage}
+              canReceiveStock={data.canReceive}
             />
           );
         }}

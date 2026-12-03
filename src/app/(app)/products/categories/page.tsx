@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { CategoryManager } from "@/components/products/category-manager";
 import { getActiveBusiness } from "@/lib/businesses";
+import { canEditCatalogue } from "@/lib/permissions";
 import { listCategories } from "@/lib/products";
 import { getSessionUser } from "@/lib/session";
 
@@ -19,7 +20,7 @@ export default async function CategoriesPage() {
   if (!active) return <NoBusinessNotice />;
 
   const categories = await listCategories(user.id, active.id);
-  const canEdit = active.role !== "viewer";
+  const canEdit = canEditCatalogue(active.role);
 
   return (
     <section className="flex max-w-[640px] flex-col gap-4">

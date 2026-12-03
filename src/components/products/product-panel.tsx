@@ -44,6 +44,7 @@ export function ProductPanel({
   closeHref,
   editHref,
   canViewValues = true,
+  canEdit = true,
 }: {
   mode: "create" | "edit" | "detail";
   product: ProductSummary | null;
@@ -55,14 +56,16 @@ export function ProductPanel({
   saved: boolean;
   closeHref: string;
   editHref?: string;
-  /** Viewers see the stock position, not the money, and get no write controls. */
+  /** Money is owner-only. */
   canViewValues?: boolean;
+  /** Staff may edit the catalogue; viewers may not. */
+  canEdit?: boolean;
 }) {
   const title =
     mode === "create" ? "New product" : (product?.name ?? "Product");
 
   const actions =
-    mode === "detail" && product && canViewValues ? (
+    mode === "detail" && product && canEdit ? (
       <>
         <ButtonLink panel href={editHref ?? closeHref}>
           Edit
@@ -114,6 +117,7 @@ export function ProductPanel({
             suppliers={suppliers}
             links={links}
             cancelHref={closeHref}
+            canSeePrices={canViewValues}
           />
         </div>
       ) : product ? (
@@ -125,6 +129,7 @@ export function ProductPanel({
           currency={currency}
           saved={saved}
           canViewValues={canViewValues}
+          canEdit={canEdit}
         />
       ) : null}
     </PanelFrame>
@@ -139,6 +144,7 @@ function ProductBody({
   currency,
   saved,
   canViewValues,
+  canEdit,
 }: {
   product: ProductSummary;
   suppliers: SupplierOption[];
@@ -147,6 +153,7 @@ function ProductBody({
   currency: string;
   saved: boolean;
   canViewValues: boolean;
+  canEdit: boolean;
 }) {
   return (
     <>
@@ -186,7 +193,7 @@ function ProductBody({
           <>
             <Value label="Cost">
               <span className="font-mono">
-                {formatMoney(product.costPrice, currency)}
+                {formatMoney(product.costPrice ?? "0", currency)}
               </span>
             </Value>
             <Value label="Selling price">
@@ -217,7 +224,7 @@ function ProductBody({
         productId={product.id}
         links={links}
         suppliers={suppliers}
-        canEdit={canViewValues}
+        canEdit={canEdit}
       />
 
       {canViewValues ? (
@@ -241,7 +248,8 @@ function ProductBody({
                 delivery cost. Updating the cost leaves past receipts as they
                 were.
               </p>
-              {price.lastPaid.unitCost === product.costPrice ? (
+              {product.costPrice !== null &&
+              price.lastPaid.unitCost === product.costPrice ? (
                 <p className="mt-1.5 text-[11px] text-ink-faint">
                   The catalogue cost already matches.
                 </p>

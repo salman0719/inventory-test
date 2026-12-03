@@ -78,11 +78,11 @@ export function StockReportTable({
                 ? [
                     {
                       label: "Cost",
-                      value: formatMoney(row.unitCost, currency),
+                      value: formatMoney(row.unitCost ?? "0", currency),
                     },
                     {
                       label: "Value",
-                      value: formatMoney(row.stockValue, currency),
+                      value: formatMoney(row.stockValue ?? "0", currency),
                     },
                   ]
                 : []),
@@ -146,9 +146,11 @@ export function StockReportTable({
                 {canViewValues ? (
                   <>
                     <Td numeric className="text-ink-muted">
-                      {formatMoney(row.unitCost, currency)}
+                      {formatMoney(row.unitCost ?? "0", currency)}
                     </Td>
-                    <Td numeric>{formatMoney(row.stockValue, currency)}</Td>
+                    <Td numeric>
+                      {formatMoney(row.stockValue ?? "0", currency)}
+                    </Td>
                   </>
                 ) : null}
                 <Td className="text-ink-muted">
@@ -293,13 +295,13 @@ export function OrderReportTable({
                 ? [
                     {
                       label: "Value",
-                      value: formatMoney(row.totalValue, currency),
+                      value: formatMoney(row.totalValue ?? "0", currency),
                     },
                     {
                       label: "Outstanding",
                       value:
                         Number(row.outstandingValue) > 0
-                          ? formatMoney(row.outstandingValue, currency)
+                          ? formatMoney(row.outstandingValue ?? "0", currency)
                           : "—",
                     },
                   ]
@@ -350,7 +352,9 @@ export function OrderReportTable({
                 </Td>
                 {canViewValues ? (
                   <>
-                    <Td numeric>{formatMoney(row.totalValue, currency)}</Td>
+                    <Td numeric>
+                      {formatMoney(row.totalValue ?? "0", currency)}
+                    </Td>
                     <Td
                       numeric
                       className={
@@ -360,7 +364,7 @@ export function OrderReportTable({
                       }
                     >
                       {Number(row.outstandingValue) > 0
-                        ? formatMoney(row.outstandingValue, currency)
+                        ? formatMoney(row.outstandingValue ?? "0", currency)
                         : "—"}
                     </Td>
                   </>
@@ -388,8 +392,8 @@ export function ValuationReportTable({
   if (!canViewValues) {
     return (
       <Notice title="Stock value is hidden for your role">
-        Valuation is visible to owners and staff. The stock and movements
-        reports still show quantities.
+        Valuation is visible to owners only. The stock and movements reports
+        still show quantities.
       </Notice>
     );
   }

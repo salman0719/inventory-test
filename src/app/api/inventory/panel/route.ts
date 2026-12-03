@@ -1,6 +1,7 @@
 import { getActiveBusiness } from "@/lib/businesses";
 import type { InventoryPanelPayload } from "@/lib/inventory-panel";
 import { panelRequestSchema } from "@/lib/panel";
+import { canSeePrices, canWriteStock } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 import { getInventoryDetail } from "@/lib/stock";
 
@@ -36,15 +37,19 @@ export async function GET(request: Request) {
     );
   }
 
+  const canViewValues = canSeePrices(active.role);
   const detail = parsed.data.id
-    ? await getInventoryDetail(user.id, active.id, parsed.data.id)
+    ? await getInventoryDetail(user.id, active.id, parsed.data.id, {
+        canSeePrices: canViewValues,
+      })
     : null;
 
   const payload: InventoryPanelPayload = {
     item: detail?.item ?? null,
     movements: detail?.movements ?? [],
     currency: active.currencyCode,
-    canViewValues: active.role !== "viewer",
+    canViewValues,
+    canWrite: canWriteStock(active.role),
     saved: parsed.data.saved,
   };
 

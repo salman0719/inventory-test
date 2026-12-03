@@ -52,7 +52,7 @@ export function PurchaseOrderTable({
                 ? [
                     {
                       label: "Value",
-                      value: formatMoney(order.totalValue, currency),
+                      value: formatMoney(order.totalValue ?? "0", currency),
                     },
                   ]
                 : []),
@@ -112,7 +112,9 @@ export function PurchaseOrderTable({
                     {progress}
                   </Td>
                   {canViewValues ? (
-                    <Td numeric>{formatMoney(order.totalValue, currency)}</Td>
+                    <Td numeric>
+                      {formatMoney(order.totalValue ?? "0", currency)}
+                    </Td>
                   ) : null}
                   <Td className="text-ink-muted">
                     {formatDay(order.expectedDeliveryAt)}

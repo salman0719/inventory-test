@@ -36,14 +36,17 @@ export function InventoryPanel({
   saved,
   closeHref,
   canViewValues = true,
+  canWrite = true,
 }: {
   item: InventoryItem;
   movements: StockMovement[];
   currency: string;
   saved: boolean;
   closeHref: string;
-  /** Viewers see quantities, not stock value, and cannot record movements. */
+  /** Money is owner-only. */
   canViewValues?: boolean;
+  /** Owners and staff record movements; viewers do not. */
+  canWrite?: boolean;
 }) {
   const status = stockStatus(item.onHand, item.reorderLevel);
 
@@ -98,7 +101,7 @@ export function InventoryPanel({
         {canViewValues ? (
           <Value label="Value at cost">
             <span className="font-mono">
-              {formatMoney(item.stockValue, currency)}
+              {formatMoney(item.stockValue ?? "0", currency)}
             </span>
           </Value>
         ) : null}
@@ -111,7 +114,7 @@ export function InventoryPanel({
           This product is archived, so it is hidden from the inventory list.
           Restore it on the product page to work with its stock again.
         </p>
-      ) : canViewValues ? (
+      ) : canWrite ? (
         <div className="border-t border-line px-3 py-3">
           <MovementForm productId={item.id} unit={item.unitOfMeasure} />
         </div>

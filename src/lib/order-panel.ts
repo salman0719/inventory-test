@@ -24,7 +24,12 @@ export type OrderPanelPayload = {
   options: OrderFormOptions | null;
   defaults: OrderFormDefaults | null;
   currency: string;
+  /** Money is owner-only. */
   canViewValues: boolean;
+  /** Create, edit, send, cancel or close short. Staff can still receive. */
+  canManage: boolean;
+  /** Stock writes: owners and staff. */
+  canReceive: boolean;
   saved: string;
   /** Recomputed per request, so a replay of one delivery cannot post stock twice. */
   idempotencyKey: string;

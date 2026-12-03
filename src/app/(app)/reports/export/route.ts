@@ -10,7 +10,7 @@ import {
 import {
   movementCsvRows,
   orderCsvRows,
-  REPORT_CSV_HEADERS,
+  reportCsvHeaders,
   stockCsvRows,
   valuationCsvRows,
 } from "@/lib/report-csv";
@@ -20,6 +20,10 @@ import {
   getStockReport,
   getValuationReport,
 } from "@/lib/reports";
+import {
+  canExportReports,
+  canSeePrices as canSeePricesFor,
+} from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -38,14 +42,22 @@ export async function GET(request: Request) {
     return new Response("No business is selected.", { status: 404 });
   }
 
-  // A viewer may read quantities on screen, but no report leaves the app with the
-  // business's costs in it.
-  if (active.role === "viewer") {
+  // A viewer may read quantities on screen, but no report leaves the app. Staff may
+  // export the quantity reports; every money column is absent from their file.
+  if (!canExportReports(active.role)) {
     return new Response("Your role cannot export reports.", { status: 403 });
   }
 
   const params = new URL(request.url).searchParams;
   const kind = parseReportKind(params.get("report"));
+  const canSeePrices = canSeePricesFor(active.role);
+
+  // The valuation report is nothing but money, so it has no staff shape.
+  if (kind === "valuation" && !canSeePrices) {
+    return new Response("Only an owner can export the valuation report.", {
+      status: 403,
+    });
+  }
   const search = (params.get("q") ?? "").trim().slice(0, 80);
 
   let rows: (string | number)[][];
@@ -55,8 +67,9 @@ export async function GET(request: Request) {
       search,
       status: reportStatusFor(kind, params.get("status")),
       pageSize: null,
+      canSeePrices,
     });
-    rows = stockCsvRows(report.rows);
+    rows = stockCsvRows(report.rows, canSeePrices);
   } else if (kind === "movements") {
     const report = await getMovementReport(user.id, active.id, {
       search,
@@ -71,14 +84,15 @@ export async function GET(request: Request) {
       search,
       status: parseOrderReportStatus(params.get("status")),
       pageSize: null,
+      canSeePrices,
     });
-    rows = orderCsvRows(report.rows);
+    rows = orderCsvRows(report.rows, canSeePrices);
   } else {
     const report = await getValuationReport(user.id, active.id);
     rows = valuationCsvRows(report);
   }
 
-  const csv = toCsv([REPORT_CSV_HEADERS[kind], ...rows]);
+  const csv = toCsv([reportCsvHeaders(kind, canSeePrices), ...rows]);
 
   return new Response(csv, {
     headers: {

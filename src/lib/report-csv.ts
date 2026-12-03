@@ -15,6 +15,7 @@ import type { ReportKind } from "./report-input";
  * and ISO dates a spreadsheet can add up.
  */
 
+/** Owner headers: the full file, money included. */
 export const REPORT_CSV_HEADERS: Record<ReportKind, string[]> = {
   stock: [
     "Product",
@@ -66,11 +67,62 @@ export const REPORT_CSV_HEADERS: Record<ReportKind, string[]> = {
   valuation: ["Category", "Products", "Value at cost"],
 };
 
+/** Staff headers: the same report without a single money column. */
+const QUANTITY_HEADERS: Partial<Record<ReportKind, string[]>> = {
+  stock: [
+    "Product",
+    "SKU",
+    "Category",
+    "Supplier",
+    "Unit",
+    "On hand",
+    "Reorder level",
+    "On order",
+    "Status",
+  ],
+  low: [
+    "Product",
+    "SKU",
+    "Category",
+    "Supplier",
+    "Unit",
+    "On hand",
+    "Reorder level",
+    "On order",
+    "Status",
+  ],
+  orders: [
+    "Order",
+    "Supplier",
+    "Status",
+    "Ordered",
+    "Expected",
+    "Lines received",
+    "Lines",
+  ],
+};
+
+/**
+ * The file follows the screen: a reader who may not see money gets the same rows
+ * with the cost and value columns removed, not blanked.
+ */
+export function reportCsvHeaders(
+  kind: ReportKind,
+  canSeePrices: boolean,
+): string[] {
+  return canSeePrices
+    ? REPORT_CSV_HEADERS[kind]
+    : (QUANTITY_HEADERS[kind] ?? REPORT_CSV_HEADERS[kind]);
+}
+
 function day(value: string | null): string {
   return value ? value.slice(0, 10) : "";
 }
 
-export function stockCsvRows(rows: StockReportRow[]): (string | number)[][] {
+export function stockCsvRows(
+  rows: StockReportRow[],
+  canSeePrices = true,
+): (string | number)[][] {
   return rows.map((row) => [
     row.name,
     row.sku,
@@ -80,8 +132,9 @@ export function stockCsvRows(rows: StockReportRow[]): (string | number)[][] {
     Number(row.onHand),
     Number(row.reorderLevel),
     Number(row.onOrder),
-    Number(row.unitCost),
-    Number(row.stockValue),
+    ...(canSeePrices
+      ? [Number(row.unitCost ?? 0), Number(row.stockValue ?? 0)]
+      : []),
     stockStatus(row.onHand, row.reorderLevel),
   ]);
 }
@@ -103,7 +156,10 @@ export function movementCsvRows(
   ]);
 }
 
-export function orderCsvRows(rows: OrderReportRow[]): (string | number)[][] {
+export function orderCsvRows(
+  rows: OrderReportRow[],
+  canSeePrices = true,
+): (string | number)[][] {
   return rows.map((row) => [
     row.orderNumber,
     row.supplierName,
@@ -112,8 +168,9 @@ export function orderCsvRows(rows: OrderReportRow[]): (string | number)[][] {
     row.expectedDeliveryAt ?? "",
     row.receivedLines,
     row.lineCount,
-    Number(row.totalValue),
-    Number(row.outstandingValue),
+    ...(canSeePrices
+      ? [Number(row.totalValue ?? 0), Number(row.outstandingValue ?? 0)]
+      : []),
   ]);
 }
 
