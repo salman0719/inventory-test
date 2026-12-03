@@ -80,7 +80,10 @@ export const attachRoleSchema = z.enum(["staff", "viewer"]);
 export const approvalSchema = z
   .object({
     requestId: z.uuid("That registration is no longer available."),
-    businessId: z.uuid().optional(),
+    // `guid`, not `uuid`: Postgres accepts any canonical hex UUID, and the seeded
+    // demo businesses use memorable ids (`11111111-…`) whose variant nibble is not
+    // RFC 9562, so the stricter check rejected every attach to them.
+    businessId: z.guid().optional(),
     role: approvalRoleSchema.catch("owner"),
   })
   .refine((value) => value.businessId === undefined || value.role !== "owner", {

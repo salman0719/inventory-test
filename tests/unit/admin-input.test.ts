@@ -181,6 +181,18 @@ describe("approvalSchema", () => {
     ).toBe(true);
   });
 
+  it("accepts a business id Postgres accepts but RFC 9562 does not", () => {
+    // The seeded demo businesses use memorable ids; their variant nibble is not
+    // 8/9/a/b, so a strict `z.uuid()` refused every attach to them.
+    expect(
+      approvalSchema.safeParse({
+        requestId: id,
+        businessId: "11111111-1111-1111-1111-111111111111",
+        role: "staff",
+      }).success,
+    ).toBe(true);
+  });
+
   it("refuses ownership of an existing business", () => {
     expect(
       approvalSchema.safeParse({
