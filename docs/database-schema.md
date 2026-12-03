@@ -30,6 +30,23 @@ least one owner and writes the member activity event. The roster reads through
 `auth.users`. Direct `authenticated` INSERT/UPDATE/DELETE on the table is revoked;
 admin approval keeps working because its function is definer-owned.
 
+### business_invites
+
+- id
+- business_id
+- role: `staff | viewer` — an invite never carries ownership
+- token_hash: SHA-256 of the link's token; the raw token is never stored
+- created_by, created_at, expires_at
+- used_at, used_by (null until the link is claimed)
+
+One row is one single-use link (decision 0019). RLS is enabled with **no policies**
+and no grants: minting, listing, revoking, previewing and claiming all go through
+`private.create_business_invite`, `business_invites_list`,
+`revoke_business_invite`, `business_invite_preview` and
+`claim_business_invite`. The claim locks the row, refuses a used or expired link,
+and refuses an account that already holds any membership — the one-employment rule
+— before it inserts the `business_members` row in the same transaction.
+
 ### categories
 
 - id
