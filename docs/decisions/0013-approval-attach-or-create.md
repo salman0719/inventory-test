@@ -45,8 +45,9 @@ nothing`) — an owner is never demoted by a second click.
 - **DR5 — Staff memberships are a role, not yet a screen.**
   The database, RLS and the app's business switcher already handle a user with several
   memberships, so an attached staff member works without new tenant plumbing. Managing
-  members afterwards — inviting, changing a role, removing someone — is deliberately
-  not built: it needs its own rules and, for invites, a mail provider (D2).
+  the people already in a business — changing a role, removing someone — is built on
+  Settings by `docs/decisions/0018-staff-and-roles.md`. Attaching a person stays here:
+  the tenant app has no invite form or emailed invitation (0018, D3).
 
 ## Consequences
 
@@ -59,8 +60,8 @@ nothing`) — an owner is never demoted by a second click.
 - Attaching gives the account access to that business's data immediately, with the
   role's existing permissions — `staff` is not a read-only role. A reviewer who is not
   sure the claim is right should reject rather than attach.
-- There is no way to detach someone from the panel. Removal is a `business_members`
-  delete by hand until member management exists.
+- The panel still cannot detach someone. An owner removes a member on Settings under
+  `docs/decisions/0018-staff-and-roles.md`; the panel's attach path is unchanged.
 - `docs/known-limitations.md` records the unverified click-through: the forms were
   typechecked and their functions covered by database tests, but no attach has been
   clicked in a browser.

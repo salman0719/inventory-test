@@ -18,7 +18,9 @@ This is a starting point for architecture discussion, not a final schema. Confir
 - id
 - business_id
 - user_id
-- role (keep simple initially)
+- role: `owner | staff | viewer` (decision 0018). Owner sees and changes everything;
+  staff operates stock and edits the catalogue but never receives money;
+  viewer is read-only and also never receives money.
 - created_at
 
 ### categories

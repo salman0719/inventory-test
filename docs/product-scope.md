@@ -29,7 +29,7 @@ short version: what is in, what is out, and where decisions are recorded.
 - Manufacturing, bills of materials, or production planning.
 - Complex multi-warehouse logistics.
 - Supplier self-service portals.
-- Advanced user roles and granular permissions.
+- Granular permissions beyond the owner, staff and viewer roles (decision 0018).
 - Invoicing, payments, payroll, or full accounting.
 - Subscription billing, usage accounting, and retention purge (seams only).
 - Mobile native apps.

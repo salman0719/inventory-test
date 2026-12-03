@@ -24,6 +24,12 @@ Keep this file current. Do not report a task as complete until it has been verif
   (public, no deployment protection; serves `main` at `fca2d18`, with the hosted
   Supabase database seeded through `db:seed:hosted` and migrated through `0024` —
   25 tracked)
+- Staff and roles, 2026-12-03: `docs/decisions/0018-staff-and-roles.md` accepts a
+  three-role model — owner, staff, viewer — with money owner-only, staff operating
+  stock and editing the catalogue without prices, and viewers read-only. People are
+  attached only in the platform-admin panel; there is no invitation flow. Owners may
+  change a role or remove an existing member, with a last-owner guard. S0 was the
+  documentation reversal only; the code slices are recorded below as they land.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

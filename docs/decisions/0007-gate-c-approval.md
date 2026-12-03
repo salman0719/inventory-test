@@ -38,6 +38,10 @@ column-level, so this cannot be a policy. The server simply does not select
 route handlers that expose cost data reject that role. Phase 5 ships a test that a
 viewer request returns no monetary fields.
 
+**Extended 2026-12-03 by `docs/decisions/0018-staff-and-roles.md`:** money is
+owner-only. A staff member operates the stock but sees no price, cost, value or
+total, and the same query-omission mechanism applies to that role as well.
+
 ### One open order per supplier
 
 Accepted. A delivery split across weeks is the same open order received twice, which

@@ -40,7 +40,7 @@ Prototype requirements:
 - User-to-business membership association.
 - Business selector for switching active business.
 
-Do not implement social sign-in, MFA, complex roles, invitations, or enterprise SSO initially.
+Do not implement social sign-in, MFA, granular permissions, emailed invitations, or enterprise SSO initially. The three tenant roles (owner, staff, viewer) and attaching a person from the platform-admin panel are built; see `docs/decisions/0018-staff-and-roles.md`.
 Google OAuth is the first social option if one is asked for; SAML SSO needs a paid
 Supabase plan and per-customer configuration. Both are assessed in
 `docs/plans/registration-and-admin.md` §6.

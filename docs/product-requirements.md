@@ -12,7 +12,7 @@ The prototype should validate demand and workflows, not deliver a complete ERP.
 - Retail shop owner or manager
 - Staff member who records stock movements or receives deliveries
 
-For the prototype, advanced roles and granular permissions are out of scope. Keep the data model capable of evolving, but do not build a complex role system.
+The prototype has three roles: `owner` (everything, including money), `staff` (stock operations and catalogue edits, never money) and `viewer` (read-only, never money). Granular per-permission roles remain out of scope; see `docs/decisions/0018-staff-and-roles.md`.
 
 ## 3. Core navigation
 
@@ -172,7 +172,7 @@ Do not implement without approval:
 - Manufacturing, bills of materials, or production planning.
 - Complex multi-warehouse logistics.
 - Supplier self-service portals.
-- Advanced user roles and permissions.
+- Granular permissions beyond the owner, staff and viewer roles.
 - Invoicing, payments, payroll, or full accounting.
 - Subscription billing.
 - Mobile native apps.
