@@ -145,6 +145,26 @@ Keep this file current. Do not report a task as complete until it has been verif
   page stayed on its loading fallbacks in the browser after the build and dev restart
   (the server HTML for `/settings` does contain the team card, and the console shows no
   error), which is the dev-streaming fault seen earlier with the wrong origin.
+- One employment per account at approval S9, 2026-12-03: 0011 approved a registration
+  with no target by creating a business and an owner membership without reading the
+  account's existing memberships, so an invited staff member who had also filed a
+  registration was approved as the owner of a second business — staff in one place,
+  owner of another, which decision 0019 forbids. A rolled-back probe
+  (`local/staff-roles/probe-approval-bypass.ts`) reproduced it before the change: the
+  staff account ended with `staff` in Demo Cafe and `owner` in the new business.
+  `0033_approval_one_employment.sql` makes `approve_signup_request` refuse an attach
+  when the account belongs to a different business (`23505`, same sentence as the
+  claim) and refuse a new business when the account is staff or viewer anywhere; an
+  owner may still own several, and a member already attached to the target keeps their
+  role. The same migration puts a transaction-scoped advisory lock on the account in
+  both `approve_signup_request` and `claim_business_invite`, because the table's unique
+  index is `(business_id, user_id)`: two concurrent grants for one account could both
+  read “no membership”. The admin screen maps `23505` to its own sentence rather than
+  the generic failure. Decision 0022 records it. The invite registration's
+  “Check your email” panel now also says that an address with an existing account gets
+  no new account and links straight to sign-in with the link as `next`, because
+  Supabase answers an existing address with a user that has no identities and sends
+  nothing.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

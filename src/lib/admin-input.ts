@@ -111,6 +111,7 @@ export type DecisionError =
   | "no-business"
   | "role"
   | "answers"
+  | "membership"
   | "rejected"
   | "approved"
   | "invalid"
@@ -127,6 +128,8 @@ export function decisionErrorCode(error: unknown): DecisionError {
   if (code === "P0002") {
     return /business does not exist/i.test(text) ? "no-business" : "missing";
   }
+  // 0033: an approval that would give one account a second employment.
+  if (code === "23505") return "membership";
   if (code === "22023") {
     if (/was rejected/i.test(text)) return "rejected";
     if (/already approved/i.test(text)) return "approved";

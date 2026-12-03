@@ -22,11 +22,13 @@ const ids = {
   applicant: randomUUID(),
   second: randomUUID(),
   third: randomUUID(),
+  employment: randomUUID(),
 };
 
 const requests: Record<string, string> = {};
 const createdBusinesses: string[] = [];
 let existingBusiness = "";
+let elsewhereBusiness = "";
 const existingName = "Attach Target Cafe";
 
 async function asUser<T>(
@@ -117,6 +119,7 @@ beforeAll(async () => {
     ["applicant", "attach-applicant"],
     ["second", "attach-second"],
     ["third", "attach-third"],
+    ["employment", "attach-employed"],
   ] as const;
 
   for (const [key, handle] of users) {
@@ -139,10 +142,21 @@ beforeAll(async () => {
     [existingBusiness, ids.owner],
   );
 
+  const elsewhere = await pool.query<{ id: string }>(
+    "insert into businesses (name, business_type) values ('Elsewhere Employment Cafe', 'cafe') returning id",
+  );
+  elsewhereBusiness = elsewhere.rows[0].id;
+  await pool.query(
+    "insert into business_members (business_id, user_id, role) values ($1, $2, 'staff')",
+    [elsewhereBusiness, ids.employment],
+  );
+
   const rows = [
     ["applicant", "Attach Target Cafe"],
     ["second", "Fresh Attachment Cafe"],
     ["third", "Refuse Owner Cafe"],
+    ["employment", "Employment Probe Cafe"],
+    ["owner", "Owner Second Cafe"],
   ] as const;
 
   for (const [key, business_name] of rows) {
@@ -158,9 +172,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const businesses = [existingBusiness, ...createdBusinesses].filter(
-    (id) => id !== "",
-  );
+  const businesses = [
+    existingBusiness,
+    elsewhereBusiness,
+    ...createdBusinesses,
+  ].filter((id) => id !== "");
   await pool.query(
     "delete from business_members where business_id = any($1::uuid[])",
     [businesses.length > 0 ? businesses : [randomUUID()]],
@@ -170,14 +186,22 @@ afterAll(async () => {
   ]);
   await pool.query(
     "delete from signup_requests where user_id = any($1::uuid[])",
-    [[ids.applicant, ids.second, ids.third]],
+    [[ids.applicant, ids.second, ids.third, ids.employment, ids.owner]],
   );
   await pool.query(
     "delete from platform_admins where user_id = any($1::uuid[])",
     [[ids.admin]],
   );
   await pool.query("delete from auth.users where id = any($1::uuid[])", [
-    [ids.admin, ids.stranger, ids.owner, ids.applicant, ids.second, ids.third],
+    [
+      ids.admin,
+      ids.stranger,
+      ids.owner,
+      ids.applicant,
+      ids.second,
+      ids.third,
+      ids.employment,
+    ],
   ]);
   await pool.end();
 });
@@ -409,5 +433,59 @@ describe("private.approve_signup_request, attaching", () => {
       [requests.third],
     );
     expect(still.rows[0].status).toBe("pending");
+  });
+});
+
+describe("private.approve_signup_request, one employment per account", () => {
+  it("refuses an attach when the account already works elsewhere", async () => {
+    await asUser(ids.admin, async (client) => {
+      const error = await refusal(
+        client,
+        "select private.approve_signup_request($1, $2, 'staff')",
+        [requests.employment, existingBusiness],
+      );
+      expect(error.code).toBe("23505");
+      expect(error.message).toMatch(/one account can work in one business/i);
+    });
+
+    const still = await pool.query<{ status: string }>(
+      "select status from signup_requests where id = $1",
+      [requests.employment],
+    );
+    expect(still.rows[0].status).toBe("pending");
+  });
+
+  it("refuses a new business for an account employed elsewhere, and writes none", async () => {
+    const before = await pool.query<{ n: number }>(
+      "select count(*)::int as n from businesses",
+    );
+
+    await asUser(ids.admin, async (client) => {
+      const error = await refusal(
+        client,
+        "select private.approve_signup_request($1)",
+        [requests.employment],
+      );
+      expect(error.code).toBe("23505");
+      expect(error.message).toMatch(/already works in another business/i);
+    });
+
+    const after = await pool.query<{ n: number }>(
+      "select count(*)::int as n from businesses",
+    );
+    expect(after.rows[0].n).toBe(before.rows[0].n);
+  });
+
+  it("still lets an owner hold a second business", async () => {
+    const approved = await approve(requests.owner);
+    createdBusinesses.push(approved.businessId);
+
+    expect(approved.alreadyApproved).toBe(false);
+    expect(approved.role).toBe("owner");
+    const owned = await pool.query<{ n: number }>(
+      "select count(*)::int as n from business_members where user_id = $1 and role = 'owner'",
+      [ids.owner],
+    );
+    expect(owned.rows[0].n).toBe(2);
   });
 });

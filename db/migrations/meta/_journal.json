@@ -232,6 +232,13 @@
       "when": 1797225600000,
       "tag": "0032_invite_refuses_existing_member",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797312000000,
+      "tag": "0033_approval_one_employment",
+      "breakpoints": true
     }
   ]
 }

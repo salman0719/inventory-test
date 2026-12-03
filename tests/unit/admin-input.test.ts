@@ -120,6 +120,16 @@ describe("decisionErrorCode", () => {
     ).toBe("missing");
   });
 
+  it("names a refused second employment", () => {
+    expect(
+      decisionErrorCode({
+        code: "23505",
+        message:
+          "That account already belongs to a business. One account can work in one business; remove it there first.",
+      }),
+    ).toBe("membership");
+  });
+
   it("recognises unusable registration answers", () => {
     expect(
       decisionErrorCode({

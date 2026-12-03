@@ -30,6 +30,13 @@ least one owner and writes the member activity event. The roster reads through
 `auth.users`. Direct `authenticated` INSERT/UPDATE/DELETE on the table is revoked;
 admin approval keeps working because its function is definer-owned.
 
+One account holds one employment relation (decision 0019): a `staff` or `viewer`
+row may not coexist with any other membership, while several `owner` rows may. The
+invite claim and `private.approve_signup_request` both enforce it (0033), and both
+take a transaction-scoped advisory lock on the account before reading memberships, so
+two concurrent grants cannot both pass. The unique index is
+`(business_id, user_id)`, which permits the several-owned-businesses case on purpose.
+
 ### business_invites
 
 - id

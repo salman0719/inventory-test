@@ -25,6 +25,8 @@ const ERROR_COPY: Record<string, string> = {
   missing: "That registration no longer exists.",
   "no-business": "That business no longer exists. Search for it again.",
   role: "Attach a colleague as staff or viewer; ownership is not changed from this screen.",
+  membership:
+    "That account already belongs to a business. One account can work in one business; remove it there first.",
   rejected: "It was already rejected. The applicant can read your note.",
   approved: "It was already approved; the business exists.",
   invalid: "The request could not be read. Reload and try again.",

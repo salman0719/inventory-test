@@ -63,6 +63,23 @@ export function RegisterForm({ inviteToken }: { inviteToken?: string }) {
               : "Open it to finish registering; then we review the account before it opens."}
           </p>
         </div>
+        {inviteToken ? (
+          // An address that already has an account is answered with a user that has
+          // no identities, the same as a new one, so no second account and no second
+          // email exist. Without this the holder of an existing account waits for a
+          // confirmation that will not come.
+          <p className="text-[11px] text-ink-faint">
+            Already have an account with that address? No new account was
+            created:{" "}
+            <Link
+              href={`/sign-in?next=${encodeURIComponent(`/invite/${inviteToken}`)}`}
+              className="underline hover:text-accent"
+            >
+              sign in
+            </Link>{" "}
+            and the link joins the account that already exists.
+          </p>
+        ) : null}
         <p className="text-[11px] text-ink-faint">
           Nothing after a few minutes? Check the spam folder, or{" "}
           <Link
