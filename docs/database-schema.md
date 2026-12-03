@@ -23,6 +23,13 @@ This is a starting point for architecture discussion, not a final schema. Confir
   viewer is read-only and also never receives money.
 - created_at
 
+Writes go through `private.change_member_role` and `private.remove_member` (0027),
+not the table: each function checks the owner role, locks the business, keeps at
+least one owner and writes the member activity event. The roster reads through
+`private.business_members_list`, which is also the only path to the member emails in
+`auth.users`. Direct `authenticated` INSERT/UPDATE/DELETE on the table is revoked;
+admin approval keeps working because its function is definer-owned.
+
 ### categories
 
 - id

@@ -38,6 +38,15 @@ Keep this file current. Do not report a task as complete until it has been verif
   0, test 312/312 in 40 files, build 0, secrets 0; the new database test
   `tests/db/staff-prices.test.ts` runs the real functions as owner and staff (6/6).
   Not walked in a browser as staff.
+- Staff and roles S2, 2026-12-03: Settings has a Team card showing every member,
+  with the role and a remove action for the owner. Migration `0027_team_members.sql`
+  adds `private.business_members_list`, `private.change_member_role` and
+  `private.remove_member`; the two writes lock the business, keep at least one owner
+  and record `member.role_changed` / `member.removed`. Direct membership writes are
+  revoked, so the functions and admin approval are the only paths. Gates: check 0,
+  315 unit tests in 41 files, build 0; membership database tests 10/10, and the
+  approval, tenant-isolation and activity suites re-ran 31/31. The Team card was not
+  walked in a browser: the local preview had no signed-in session.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

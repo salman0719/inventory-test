@@ -1,10 +1,12 @@
 import { NoBusinessNotice } from "@/components/no-business-notice";
 import { PageHeader } from "@/components/page-header";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
+import { TeamCard } from "@/components/settings/team-card";
 import { ButtonLink } from "@/components/ui/button";
 import { labelClass } from "@/components/ui/field";
 import { getActiveBusiness } from "@/lib/businesses";
-import { canImport } from "@/lib/permissions";
+import { listMembers } from "@/lib/members";
+import { canImport, canManageTeam } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -25,6 +27,8 @@ export default async function SettingsPage() {
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
+
+  const members = await listMembers(user.id, active.id);
 
   const factClass = "rounded border border-line bg-surface px-3 py-2";
 
@@ -107,6 +111,8 @@ export default async function SettingsPage() {
           </div>
         </section>
       </div>
+
+      <TeamCard members={members} canManage={canManageTeam(active.role)} />
 
       <p className="max-w-[60ch] text-[12px] text-ink-muted">
         Type and currency are fixed for this prototype: changing the currency

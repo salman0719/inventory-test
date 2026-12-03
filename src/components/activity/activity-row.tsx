@@ -23,6 +23,8 @@ const ACTION_LABELS: Record<string, string> = {
   "receipt.recorded": "Delivery received",
   "stocktake.completed": "Stocktake",
   "import.completed": "Import",
+  "member.role_changed": "Role changed",
+  "member.removed": "Member removed",
 };
 
 export function activityLabel(action: string): string {

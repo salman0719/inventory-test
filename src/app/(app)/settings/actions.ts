@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { businessNameSchema } from "@/lib/business-input";
 import { getActiveBusiness, updateBusinessName } from "@/lib/businesses";
+import { memberChangeSchema, memberRefSchema } from "@/lib/member-input";
+import {
+  changeMemberRole,
+  removeMember,
+  type MemberWriteResult,
+} from "@/lib/members";
+import { canManageTeam } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
 
 /**
@@ -59,5 +66,102 @@ export async function saveBusinessName(
   // this one, so the whole layout is revalidated rather than this route alone.
   revalidatePath("/", "layout");
 
+  return { ok: true };
+}
+
+export type MemberActionState = { error?: string; ok?: boolean };
+
+/**
+ * The role change and the removal share their failures, because the database
+ * functions raise the same invariant for both. The sentence names the fix rather
+ * than the rule: an owner who demoted the last owner needs to make someone else
+ * an owner first.
+ */
+function memberFailure(result: MemberWriteResult): MemberActionState {
+  if (result.ok) return {};
+  switch (result.reason) {
+    case "last-owner":
+      return {
+        error:
+          "A business needs at least one owner. Make someone else an owner first.",
+      };
+    case "forbidden":
+      return { error: "Only the owner can change the team." };
+    case "not-member":
+      return { error: "That person is no longer in this business." };
+    case "invalid":
+      return { error: "Choose owner, staff or viewer." };
+  }
+}
+
+/**
+ * Change one existing member's role. The business and the actor come from the
+ * session; only the target and the role come from the form, and both are parsed
+ * before the database function sees them. The function owns the last-owner guard.
+ */
+export async function saveMemberRole(
+  _previous: MemberActionState,
+  formData: FormData,
+): Promise<MemberActionState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in");
+
+  const { active } = await getActiveBusiness(user.id);
+  if (!active) return { error: "No business is available to update." };
+
+  if (!canManageTeam(active.role)) {
+    return { error: "Only the owner can change the team." };
+  }
+
+  const parsed = memberChangeSchema.safeParse({
+    userId: formValue(formData, "userId"),
+    role: formValue(formData, "role"),
+  });
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Choose a role and try again.",
+    };
+  }
+
+  const result = await changeMemberRole(
+    user.id,
+    active.id,
+    parsed.data.userId,
+    parsed.data.role,
+  );
+  if (!result.ok) return memberFailure(result);
+
+  // A role can be the caller's own; the shell and every gated screen read it.
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * Remove a member. The membership row goes; their account and their ledger history
+ * stay attributed to their user id. The last owner is refused by the function.
+ */
+export async function removeTeamMember(
+  _previous: MemberActionState,
+  formData: FormData,
+): Promise<MemberActionState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in");
+
+  const { active } = await getActiveBusiness(user.id);
+  if (!active) return { error: "No business is available to update." };
+
+  if (!canManageTeam(active.role)) {
+    return { error: "Only the owner can change the team." };
+  }
+
+  const parsed = memberRefSchema.safeParse({
+    userId: formValue(formData, "userId"),
+  });
+  if (!parsed.success) return { error: "Reload the page and try again." };
+
+  const result = await removeMember(user.id, active.id, parsed.data.userId);
+  if (!result.ok) return memberFailure(result);
+
+  revalidatePath("/", "layout");
   return { ok: true };
 }
