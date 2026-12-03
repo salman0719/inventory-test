@@ -99,6 +99,8 @@ export const businessInvites = pgTable(
       .references(() => businesses.id, { onDelete: "cascade" }),
     role: text("role").notNull(),
     tokenHash: text("token_hash").notNull(),
+    /** The one address the link is for (0020); null only on a pre-0030 link. */
+    email: text("email"),
     createdBy: uuid("created_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -114,6 +116,10 @@ export const businessInvites = pgTable(
     check(
       "business_invites_token_hash_check",
       sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      "business_invites_email_check",
+      sql`${t.email} is null or (${t.email} = lower(btrim(${t.email})) and ${t.email} ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$')`,
     ),
   ],
 );

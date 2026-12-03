@@ -59,6 +59,32 @@ export async function runInTenant<T>(
   return client ? fn(client) : withTenant(userId, fn);
 }
 
+/**
+ * Run `fn` with no identity, as `app_user`, inside one transaction.
+ *
+ * The role is `noinherit`, so this session holds none of `authenticated`'s grants and
+ * `auth.uid()` is null; only a function granted to `app_user` directly is reachable.
+ * One caller exists: the invite link opened by someone with no account, which has to
+ * learn the address the link names before creating one. It reaches
+ * `private.business_invite_visitor` alone, which reads one row by token hash.
+ */
+export async function withVisitor<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await timed("visitor.connect", () => getPool().connect());
+  try {
+    await client.query("begin");
+    const result = await timed("visitor.work", () => fn(client));
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 /** Run `fn` as the authenticated user, inside one transaction. */
 export async function withTenant<T>(
   userId: string,

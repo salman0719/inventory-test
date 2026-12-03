@@ -17,7 +17,6 @@ type Fields = {
   businessName: string;
   businessType: string;
   email: string;
-  password: string;
 };
 
 const EMPTY: Fields = {
@@ -25,7 +24,6 @@ const EMPTY: Fields = {
   businessName: "",
   businessType: "cafe",
   email: "",
-  password: "",
 };
 
 /**
@@ -39,14 +37,14 @@ export function RegisterForm({ inviteToken }: { inviteToken?: string }) {
     {},
   );
   // Controlled, because React resets a form after every action and a rejected
-  // registration must not wipe what the applicant typed. The password is not
-  // echoed back into the form after a rejection, by design.
+  // registration must not wipe what the applicant typed. The password is left out
+  // of this state, so that the reset empties it.
   const [fields, setFields] = useState<Fields>(EMPTY);
 
   function bind(key: keyof Fields) {
     return {
       name: key,
-      value: key === "password" && state.error ? "" : fields[key],
+      value: fields[key],
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setFields((current) => ({ ...current, [key]: event.target.value })),
     };
@@ -130,8 +128,15 @@ export function RegisterForm({ inviteToken }: { inviteToken?: string }) {
       </Field>
 
       <Field label="Password" hint="At least 8 characters.">
+        {/*
+          Uncontrolled on purpose. React empties the form after every action, so a
+          rejected attempt leaves the box blank and ready for a new password. Holding
+          it in state and pinning its value to "" when an error is showing looks
+          frozen instead: every keystroke is written to state and immediately
+          overwritten on screen by that "".
+        */}
         <Input
-          {...bind("password")}
+          name="password"
           size="lg"
           type="password"
           required

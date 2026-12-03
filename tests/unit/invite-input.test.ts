@@ -4,10 +4,13 @@ import {
   INVITE_TTL_DAYS,
   hashInviteToken,
   inviteCreateSchema,
+  inviteEmailSchema,
   inviteExpiry,
   invitePath,
   inviteTokenSchema,
+  maskInviteEmail,
   newInviteToken,
+  sameInviteEmail,
 } from "../../src/lib/invite-input";
 
 describe("invite tokens", () => {
@@ -52,13 +55,86 @@ describe("inviteTokenSchema", () => {
   });
 });
 
+describe("inviteEmailSchema", () => {
+  it("trims and lowercases the address the link is for", () => {
+    const parsed = inviteEmailSchema.safeParse("  Dana@Example.COM ");
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toBe("dana@example.com");
+  });
+
+  it("refuses something that is not an address", () => {
+    for (const value of ["", "   ", "dana", "dana@", "dana@example"]) {
+      expect(inviteEmailSchema.safeParse(value).success).toBe(false);
+    }
+  });
+});
+
+describe("sameInviteEmail", () => {
+  it("compares addresses without caring about case or padding", () => {
+    expect(sameInviteEmail("dana@example.com", "DANA@example.com ")).toBe(true);
+    expect(sameInviteEmail("dana@example.com", "sam@example.com")).toBe(false);
+  });
+});
+
+describe("maskInviteEmail", () => {
+  it("keeps the ends of the local part and the whole domain", () => {
+    expect(maskInviteEmail("codemen.salman+staff2@gmail.com")).toBe(
+      "cod•••ff2@gmail.com",
+    );
+    expect(maskInviteEmail("s.malik@company.com.au")).toBe(
+      "s.m•••lik@company.com.au",
+    );
+    expect(maskInviteEmail("dana@example.com")).toBe("d•••a@example.com");
+    expect(maskInviteEmail("sam@x.io")).toBe("s•••m@x.io");
+    expect(maskInviteEmail("a@x.io")).toBe("a•••@x.io");
+  });
+
+  it("is recognisable to the person it names", () => {
+    // Two accounts of one person that differ only in their suffix must not look the
+    // same, or the hint cannot tell them which one the link is for.
+    expect(maskInviteEmail("codemen.salman+staff1@gmail.com")).not.toBe(
+      maskInviteEmail("codemen.salman+staff2@gmail.com"),
+    );
+    expect(maskInviteEmail("dana.work@acme.test")).not.toBe(
+      maskInviteEmail("dana.home@acme.test"),
+    );
+  });
+
+  it("never returns the whole local part", () => {
+    for (const address of [
+      "codemen.salman+staff2@gmail.com",
+      "dana@example.com",
+      "sam@x.io",
+    ]) {
+      const local = address.slice(0, address.lastIndexOf("@"));
+      expect(maskInviteEmail(address)).not.toContain(local);
+    }
+  });
+});
+
 describe("inviteCreateSchema", () => {
-  it("accepts staff and viewer", () => {
-    expect(inviteCreateSchema.safeParse({ role: "staff" }).success).toBe(true);
-    expect(inviteCreateSchema.safeParse({ role: "viewer" }).success).toBe(true);
+  it("accepts staff and viewer with an address", () => {
+    expect(
+      inviteCreateSchema.safeParse({ role: "staff", email: "dana@example.com" })
+        .success,
+    ).toBe(true);
+    expect(
+      inviteCreateSchema.safeParse({ role: "viewer", email: "sam@example.com" })
+        .success,
+    ).toBe(true);
   });
 
   it("refuses owner: an invite never carries ownership", () => {
-    expect(inviteCreateSchema.safeParse({ role: "owner" }).success).toBe(false);
+    expect(
+      inviteCreateSchema.safeParse({ role: "owner", email: "dana@example.com" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("refuses a link with no address", () => {
+    expect(inviteCreateSchema.safeParse({ role: "staff" }).success).toBe(false);
+    expect(
+      inviteCreateSchema.safeParse({ role: "staff", email: "" }).success,
+    ).toBe(false);
   });
 });

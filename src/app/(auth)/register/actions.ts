@@ -3,8 +3,13 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { resolveAppOrigin } from "@/lib/app-origin";
-import { hashInviteToken, inviteRegisterSchema } from "@/lib/invite-input";
-import { claimInviteByHash } from "@/lib/invites";
+import {
+  hashInviteToken,
+  inviteRegisterSchema,
+  maskInviteEmail,
+  sameInviteEmail,
+} from "@/lib/invite-input";
+import { claimInviteByHash, previewInviteForVisitor } from "@/lib/invites";
 import {
   ensureSignupRequest,
   registerErrorMessage,
@@ -119,6 +124,19 @@ async function registerWithInvite(
   }
 
   const email = parsed.data.email.trim().toLowerCase();
+
+  // The link names one address (0020). Refusing here rather than after confirmation
+  // keeps a mistyped address from spending a confirmation email and creating an
+  // account nobody can then join with: the claim would refuse it afterwards.
+  const invite = await previewInviteForVisitor(parsed.data.inviteToken);
+  if (invite.status !== "active") redirect("/invite/failed");
+  if (invite.email && !sameInviteEmail(invite.email, email)) {
+    return {
+      error: `This invitation is for ${maskInviteEmail(invite.email)}. Use that address, or ask the owner for a new link.`,
+      invite: true,
+    };
+  }
+
   const tokenHash = hashInviteToken(parsed.data.inviteToken);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signUp({
@@ -145,7 +163,13 @@ async function registerWithInvite(
   // rather than in the email link.
   if (data.session && data.user) {
     const claimed = await claimInviteByHash(data.user.id, tokenHash);
-    redirect(claimed.ok ? "/" : "/invite/failed");
+    redirect(
+      claimed.ok
+        ? "/"
+        : claimed.reason === "wrong-email"
+          ? "/invite/failed?reason=email"
+          : "/invite/failed",
+    );
   }
 
   return { sentTo: email, invite: true };

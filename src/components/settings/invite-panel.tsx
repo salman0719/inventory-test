@@ -7,7 +7,7 @@ import {
   type InviteActionState,
 } from "@/app/(app)/settings/actions";
 import { Button } from "@/components/ui/button";
-import { Select, labelClass } from "@/components/ui/field";
+import { Input, Select, labelClass } from "@/components/ui/field";
 import {
   INVITE_ROLES,
   INVITE_ROLE_LABELS,
@@ -21,8 +21,9 @@ import type { Invite } from "@/lib/invites";
  *
  * The owner is the courier: the project's built-in mailer cannot reach an address
  * outside the organisation, so the link is shown once, to be copied and sent by hand.
- * It is a bearer credential — one use, seven days, revocable here — which is why the
- * list never shows it again.
+ * It is a credential for one address — the owner types it, only that account can use
+ * the link, it works once, lasts seven days and is revocable here — which is why the
+ * list never shows the link again.
  */
 export function InvitePanel({ invites }: { invites: Invite[] }) {
   const [state, action, pending] = useActionState<InviteActionState, FormData>(
@@ -37,13 +38,25 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
       <div>
         <h3 className="text-[12px] font-semibold">Invite by link</h3>
         <p className="mt-0.5 text-[11px] text-ink-muted">
-          Make a link, then send it to the person yourself. Whoever opens it
-          while signed in joins as the role you choose. One use,{" "}
-          {INVITE_TTL_DAYS} days, revocable.
+          Make a link for one email address, then send it to that person
+          yourself. Only an account signed in as that address can use it. One
+          use, {INVITE_TTL_DAYS} days, revocable.
         </p>
       </div>
 
       <form action={action} className="flex flex-wrap items-end gap-2">
+        <label className="flex min-w-[220px] flex-1 flex-col gap-1">
+          <span className={labelClass}>Their email</span>
+          <Input
+            type="email"
+            name="email"
+            size="sm"
+            required
+            autoComplete="off"
+            placeholder="name@example.com"
+            aria-label="The email address the invite link is for"
+          />
+        </label>
         <label className="flex flex-col gap-1">
           <span className={labelClass}>Role</span>
           <Select
@@ -84,7 +97,7 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
           </p>
           <code className="break-all font-mono text-[11px]">{state.url}</code>
           <p className="text-[11px] text-ink-faint">
-            Expires{" "}
+            For {state.email ?? "one address"}. Expires{" "}
             {state.expiresAt ? formatDate(state.expiresAt) : "in a week"}.
           </p>
           <CopyButton value={state.url} />
@@ -141,6 +154,10 @@ function InviteRow({ invite }: { invite: Invite }) {
       <div className="min-w-0 flex-1">
         <p className="text-[12px] font-medium">
           {INVITE_ROLE_LABELS[invite.role]} link
+        </p>
+        <p className="truncate text-[11px] text-ink-muted">
+          {invite.email ??
+            "No address — a link from before addresses were required"}
         </p>
         <p className="text-[11px] text-ink-faint">
           Expires {formatDate(invite.expiresAt)}

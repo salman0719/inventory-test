@@ -66,6 +66,25 @@ async function main(): Promise<void> {
 
     await owner.query(`grant authenticated to ${ROLE}`);
 
+    // The signed-out invite link reaches one function as this role, with no `set
+    // role`: `noinherit` keeps `authenticated`'s grants away from that session. CI
+    // creates this role after the migrations, where the migration's conditional grant
+    // is skipped, so the grant is repeated here and both orders work.
+    const visitor = await owner.query<{ fn: string | null }>(
+      "select to_regprocedure('private.business_invite_visitor(text)') as fn",
+    );
+    if (visitor.rows[0]?.fn) {
+      // USAGE lets this role resolve a name in the schema; it grants no table and no
+      // other function, so the one execute grant below is the whole surface.
+      await owner.query(`grant usage on schema private to ${ROLE}`);
+      await owner.query(
+        `grant execute on function private.business_invite_visitor(text) to ${ROLE}`,
+      );
+      console.log(
+        "app-role: granted the visitor invite read to the request role",
+      );
+    }
+
     const check = await owner.query<{
       rolbypassrls: boolean;
       rolsuper: boolean;

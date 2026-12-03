@@ -1,7 +1,7 @@
 # 0019 Invite by link
 
 - **Date:** 2026-12-03
-- **Status:** Accepted
+- **Status:** Accepted, amended by 0020 and 0021
 - **Context:** Decision 0018 deliberately had no invitation flow: people were
   attached only in the platform-admin panel, because the project holds no mail
   provider and the built-in Supabase mailer refuses addresses outside the
@@ -31,6 +31,10 @@ not built. Binding the link to a typed email was considered and left out: it add
 mistake the owner can make without adding a control the database can enforce. An
 optional “lock to this address” can be added later without changing the table's
 shape (a nullable `email` column checked in the claim).
+
+**Amended 2026-12-03 by 0020:** the lock was added, and made required rather than
+optional — every link names one address, stored in that nullable column, and the
+claim refuses any other account. The rest of this decision still stands.
 
 ## Membership rule
 

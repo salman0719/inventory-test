@@ -1,4 +1,4 @@
-import { withTenant } from "./db";
+import { withTenant, withVisitor } from "./db";
 import {
   INVITE_MAX_ACTIVE,
   hashInviteToken,
@@ -18,6 +18,8 @@ import {
 export type Invite = {
   id: string;
   role: InviteRole;
+  /** The address the link is for; null only on a link minted before 0030. */
+  email: string | null;
   createdAt: string;
   expiresAt: string;
   usedAt: string | null;
@@ -31,12 +33,21 @@ export type InvitePreview =
       businessName: string;
       role: InviteRole;
       expiresAt: string;
+      email: string | null;
+    }
+  | {
+      status: "wrong-email";
+      businessId: string;
+      businessName: string;
+      role: InviteRole;
+      email: string;
     }
   | { status: "used" | "expired" | "invalid" };
 
 type InviteRow = {
   id: string;
   role: string;
+  email: string | null;
   created_at: Date;
   expires_at: Date;
   used_at: Date | null;
@@ -49,13 +60,14 @@ export async function listInvites(
 ): Promise<Invite[]> {
   return withTenant(userId, async (client) => {
     const result = await client.query<InviteRow>(
-      `select id, role, created_at, expires_at, used_at, is_active
+      `select id, role, email, created_at, expires_at, used_at, is_active
          from private.business_invites_list($1)`,
       [businessId],
     );
     return result.rows.map((row) => ({
       id: row.id,
       role: row.role as InviteRole,
+      email: row.email,
       createdAt: row.created_at.toISOString(),
       expiresAt: row.expires_at.toISOString(),
       usedAt: row.used_at ? row.used_at.toISOString() : null,
@@ -66,7 +78,12 @@ export async function listInvites(
 
 export type InviteCreateResult =
   | { ok: true; token: string; id: string; expiresAt: Date }
-  | { ok: false; reason: "forbidden" | "invalid" | "limit" };
+  | {
+      ok: false;
+      reason: "forbidden" | "invalid" | "limit" | "already-member";
+      /** The function's own sentence; it distinguishes this business from another. */
+      message?: string;
+    };
 
 type InvitePreviewRow = {
   status: string;
@@ -74,6 +91,7 @@ type InvitePreviewRow = {
   businessName?: string;
   role?: string;
   expiresAt?: string;
+  email?: string | null;
 };
 
 export async function previewInvite(
@@ -88,6 +106,15 @@ export async function previewInvite(
     return result.rows[0]?.preview;
   });
 
+  if (row?.status === "wrong-email" && row.businessId && row.businessName) {
+    return {
+      status: "wrong-email",
+      businessId: row.businessId,
+      businessName: row.businessName,
+      role: (row.role ?? "staff") as InviteRole,
+      email: row.email ?? "",
+    };
+  }
   if (row?.status === "active" && row.businessId && row.businessName) {
     return {
       status: "active",
@@ -95,6 +122,7 @@ export async function previewInvite(
       businessName: row.businessName,
       role: (row.role ?? "staff") as InviteRole,
       expiresAt: row.expiresAt ?? "",
+      email: row.email ?? null,
     };
   }
   if (row?.status === "used" || row?.status === "expired") {
@@ -111,10 +139,19 @@ function errorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+function errorMessage(error: unknown): string | undefined {
+  const message =
+    typeof error === "object" && error !== null
+      ? (error as { message?: string }).message
+      : undefined;
+  return message ? message : undefined;
+}
+
 export async function createInvite(
   userId: string,
   businessId: string,
   role: InviteRole,
+  email: string,
 ): Promise<InviteCreateResult> {
   const token = newInviteToken();
   const expiresAt = inviteExpiry();
@@ -122,8 +159,8 @@ export async function createInvite(
   try {
     const id = await withTenant(userId, async (client) => {
       const result = await client.query<{ id: string }>(
-        `select private.create_business_invite($1, $2, $3, $4) as id`,
-        [businessId, role, hashInviteToken(token), expiresAt],
+        `select private.create_business_invite($1, $2, $3, $4, $5) as id`,
+        [businessId, role, hashInviteToken(token), email, expiresAt],
       );
       return result.rows[0]?.id;
     });
@@ -137,6 +174,14 @@ export async function createInvite(
         return { ok: false, reason: "limit" };
       case "22023":
         return { ok: false, reason: "invalid" };
+      // The address already holds a membership, so the link could never be claimed.
+      // 0032 refuses it here rather than minting a dead link for the claim to reject.
+      case "23505":
+        return {
+          ok: false,
+          reason: "already-member",
+          message: errorMessage(error),
+        };
       default:
         throw error;
     }
@@ -175,7 +220,13 @@ export type InviteClaimResult =
   | { ok: true; businessName: string; role: InviteRole }
   | {
       ok: false;
-      reason: "expired" | "used" | "invalid" | "already-member" | "forbidden";
+      reason:
+        | "expired"
+        | "used"
+        | "invalid"
+        | "already-member"
+        | "wrong-email"
+        | "forbidden";
       message?: string;
     };
 
@@ -203,12 +254,23 @@ export async function claimInviteByHash(
         return { ok: false, reason: "forbidden" };
       case "P0002":
         return { ok: false, reason: "invalid" };
+      // The function raises two sentences — already in this business, or already in
+      // another one it names — and each carries its own fix. Substituting one generic
+      // line told the first case to remove an account from the business it was in.
       case "23505":
         return {
           ok: false,
           reason: "already-member",
           message:
+            errorMessage(error) ??
             "This account already belongs to a business. One account can work in one business; remove it there first.",
+        };
+      case "28000":
+        return {
+          ok: false,
+          reason: "wrong-email",
+          message:
+            "This invitation was sent to a different email address. Sign in with that address, or ask the owner for a new link.",
         };
       case "22023":
         return {
@@ -227,6 +289,40 @@ export async function claimInvite(
   token: string,
 ): Promise<InviteClaimResult> {
   return claimInviteByHash(userId, hashInviteToken(token));
+}
+
+/**
+ * What a visitor with no account may learn about a link (decision 0020): whether it is
+ * still usable, and the address it names, so the account they create is the one it
+ * expects. The business, the role and the token stay hidden until sign-in.
+ *
+ * This is the only read on the anonymous path (`withVisitor`), so it goes through a
+ * function granted to `app_user` alone rather than through the table.
+ */
+export type InviteVisitorPreview =
+  | { status: "active"; email: string | null }
+  | { status: "used" | "expired" | "invalid" };
+
+type InviteVisitorRow = { status: string; email: string | null };
+
+export async function previewInviteForVisitor(
+  token: string,
+): Promise<InviteVisitorPreview> {
+  const row = await withVisitor(async (client) => {
+    const result = await client.query<{ preview: InviteVisitorRow }>(
+      `select private.business_invite_visitor($1) as preview`,
+      [hashInviteToken(token)],
+    );
+    return result.rows[0]?.preview;
+  });
+
+  if (row?.status === "active") {
+    return { status: "active", email: row.email ?? null };
+  }
+  if (row?.status === "used" || row?.status === "expired") {
+    return { status: row.status };
+  }
+  return { status: "invalid" };
 }
 
 export { INVITE_MAX_ACTIVE };

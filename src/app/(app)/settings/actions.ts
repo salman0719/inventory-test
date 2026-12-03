@@ -180,6 +180,8 @@ export type InviteActionState = {
   /** The absolute link, returned once; only its hash is stored. */
   url?: string;
   expiresAt?: string;
+  /** The address the link was minted for, echoed back for the card. */
+  email?: string;
 };
 
 /**
@@ -217,14 +219,22 @@ export async function createTeamInvite(
 
   const parsed = inviteCreateSchema.safeParse({
     role: formValue(formData, "role"),
+    email: formValue(formData, "email"),
   });
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "Choose staff or viewer.",
+      error:
+        parsed.error.issues[0]?.message ??
+        "Choose staff or viewer and enter an address.",
     };
   }
 
-  const result = await createInvite(user.id, active.id, parsed.data.role);
+  const result = await createInvite(
+    user.id,
+    active.id,
+    parsed.data.role,
+    parsed.data.email,
+  );
   if (!result.ok) {
     switch (result.reason) {
       case "forbidden":
@@ -236,6 +246,15 @@ export async function createTeamInvite(
         };
       case "invalid":
         return { error: "The link could not be made. Reload and try again." };
+      // 0032: the address already holds a membership, so a link for it would be dead.
+      // The sentence comes from the database, which knows whether it is this business
+      // or another one, and does not name the other one to this owner.
+      case "already-member":
+        return {
+          error:
+            result.message ??
+            "That address already belongs to a business, so it cannot be invited.",
+        };
     }
   }
 
@@ -244,6 +263,7 @@ export async function createTeamInvite(
     ok: true,
     url: `${await appOrigin()}${invitePath(result.token)}`,
     expiresAt: result.expiresAt.toISOString(),
+    email: parsed.data.email,
   };
 }
 

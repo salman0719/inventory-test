@@ -211,6 +211,27 @@
       "when": 1796966400000,
       "tag": "0029_business_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797052800000,
+      "tag": "0030_invite_email_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797139200000,
+      "tag": "0031_invite_visitor_schema_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797225600000,
+      "tag": "0032_invite_refuses_existing_member",
+      "breakpoints": true
     }
   ]
 }

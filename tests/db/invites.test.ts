@@ -4,10 +4,12 @@ import { Pool, type PoolClient } from "pg";
 import { databaseUrl, loadEnv } from "../../db/env";
 
 /**
- * Decision 0019 against real Postgres: an owner mints a link, anyone else cannot;
- * the claim adds the membership once, refuses a second use, an expiry, and any
- * account that already belongs somewhere; revoking removes an unused link and
- * leaves a used one alone; the roster list never returns a token.
+ * Decisions 0019 and 0020 against real Postgres: an owner mints a link for one
+ * address, anyone else cannot; the claim adds the membership once, refuses a second
+ * use, an expiry, the wrong address and any account that already belongs somewhere;
+ * revoking removes an unused link and leaves a used one alone; the roster list never
+ * returns a token; and a visitor with no session can read a link's state and address
+ * and nothing else.
  */
 loadEnv();
 const pool = new Pool({ connectionString: databaseUrl(), max: 4 });
@@ -22,6 +24,18 @@ const ids = {
   secondInvitee: randomUUID(),
   otherMember: randomUUID(),
   otherOwner: randomUUID(),
+};
+
+/** The addresses the fixture accounts carry; the claim compares against these. */
+const emails = {
+  owner: `invite-owner-${suffix}@test.invalid`,
+  staff: `invite-staff-${suffix}@test.invalid`,
+  invitee: `invite-new-${suffix}@test.invalid`,
+  // Deliberately upper case: auth.users.email is whatever the provider wrote, so the
+  // claim has to lower-case it before comparing.
+  secondInvitee: `INVITE-SECOND-${suffix}@TEST.INVALID`,
+  otherMember: `invite-other-member-${suffix}@test.invalid`,
+  otherOwner: `invite-other-owner-${suffix}@test.invalid`,
 };
 
 function hash(label: string): string {
@@ -46,11 +60,31 @@ async function asUser<T>(
   }
 }
 
+/**
+ * Run `fn` as `app_user` with no identity, the way a signed-out visitor's read runs.
+ * The owner connection can assume the role; the app's own connection gives it the
+ * same rights with none of `authenticated`'s grants, because it is `noinherit`.
+ */
+async function asVisitor<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query("set local role app_user");
+    return await fn(client);
+  } finally {
+    await client.query("rollback").catch(() => undefined);
+    client.release();
+  }
+}
+
 /** Insert a link directly, for the states the create function refuses to make. */
 async function seedInvite(options: {
   businessId?: string;
   role?: string;
   tokenHash: string;
+  email?: string | null;
   expiresIn?: string;
   createdAt?: string;
   used?: boolean;
@@ -62,13 +96,14 @@ async function seedInvite(options: {
       : options.expiresIn;
   const result = await pool.query<{ id: string }>(
     `insert into business_invites
-       (business_id, role, token_hash, created_by, created_at, expires_at, used_at)
-     values ($1, $2, $3, $4, ${created}, ${expires}, $5)
+       (business_id, role, token_hash, email, created_by, created_at, expires_at, used_at)
+     values ($1, $2, $3, $4, $5, ${created}, ${expires}, $6)
      returning id`,
     [
       options.businessId ?? ids.business,
       options.role ?? "staff",
       options.tokenHash,
+      options.email ?? null,
       ids.owner,
       options.used ? new Date() : null,
     ],
@@ -90,17 +125,17 @@ beforeAll(async () => {
          ($1, $2), ($3, $4), ($5, $6), ($7, $8), ($9, $10), ($11, $12)`,
       [
         ids.owner,
-        `invite-owner-${suffix}@test.invalid`,
+        emails.owner,
         ids.staff,
-        `invite-staff-${suffix}@test.invalid`,
+        emails.staff,
         ids.invitee,
-        `invite-new-${suffix}@test.invalid`,
+        emails.invitee,
         ids.secondInvitee,
-        `invite-second-${suffix}@test.invalid`,
+        emails.secondInvitee,
         ids.otherMember,
-        `invite-other-member-${suffix}@test.invalid`,
+        emails.otherMember,
         ids.otherOwner,
-        `invite-other-owner-${suffix}@test.invalid`,
+        emails.otherOwner,
       ],
     );
     await client.query(
@@ -146,8 +181,8 @@ describe("minting a link", () => {
     const tokenHash = hash("mint-ok");
     await asUser(ids.owner, async (client) => {
       const result = await client.query<{ create_business_invite: string }>(
-        "select private.create_business_invite($1, $2, $3, now() + interval '7 days')",
-        [ids.business, "staff", tokenHash],
+        "select private.create_business_invite($1, $2, $3, $4, now() + interval '7 days')",
+        [ids.business, "staff", tokenHash, "new-staff@test.invalid"],
       );
       expect(result.rows[0]?.create_business_invite).toMatch(/^[0-9a-f-]{36}$/);
 
@@ -164,12 +199,60 @@ describe("minting a link", () => {
     });
   });
 
+  it("refuses an address that is already in this business, and writes nothing", async () => {
+    const tokenHash = hash("mint-same-member");
+
+    await asUser(ids.owner, async (client) => {
+      // A savepoint, so the abort the refusal causes can be rolled back and the table
+      // read in the same transaction: an invite row here would be a slot spent on a
+      // link nobody could claim.
+      await client.query("savepoint mint");
+      await expect(
+        client.query(
+          "select private.create_business_invite($1, 'staff', $2, $3, now() + interval '7 days')",
+          [ids.business, tokenHash, emails.staff],
+        ),
+      ).rejects.toMatchObject({
+        code: "23505",
+        message: "That address is already in this business.",
+      });
+      await client.query("rollback to savepoint mint");
+
+      // Read through the owner's own function: `authenticated` holds no grant on the
+      // table itself (RLS, no policies), so the list is how an owner sees its state.
+      const listed = await client.query<{ email: string }>(
+        "select email from private.business_invites_list($1)",
+        [ids.business],
+      );
+      expect(listed.rows.map((row) => row.email)).not.toContain(emails.staff);
+    });
+  });
+
+  it("refuses an address that works in another business, without naming it", async () => {
+    const error: unknown = await asUser(ids.owner, (client) =>
+      client.query(
+        "select private.create_business_invite($1, 'staff', $2, $3, now() + interval '7 days')",
+        [ids.business, hash("mint-other-member"), emails.otherMember],
+      ),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      code: "23505",
+      message:
+        "That address already works in another business. One account can work in one business, so it cannot be invited here.",
+    });
+    // The owner asking is not told which other business employs the address.
+    expect((error as { message: string }).message).not.toContain(
+      "Elsewhere Cafe",
+    );
+  });
+
   it("refuses staff and refuses ownership", async () => {
     await expect(
       asUser(ids.staff, (client) =>
         client.query(
-          "select private.create_business_invite($1, 'viewer', $2, now() + interval '1 day')",
-          [ids.business, hash("staff-mint")],
+          "select private.create_business_invite($1, 'viewer', $2, $3, now() + interval '1 day')",
+          [ids.business, hash("staff-mint"), "viewer@test.invalid"],
         ),
       ),
     ).rejects.toMatchObject({ code: "42501" });
@@ -177,11 +260,30 @@ describe("minting a link", () => {
     await expect(
       asUser(ids.owner, (client) =>
         client.query(
-          "select private.create_business_invite($1, 'owner', $2, now() + interval '1 day')",
-          [ids.business, hash("owner-mint")],
+          "select private.create_business_invite($1, 'owner', $2, $3, now() + interval '1 day')",
+          [ids.business, hash("owner-mint"), "owner@test.invalid"],
         ),
       ),
     ).rejects.toMatchObject({ code: "22023" });
+  });
+
+  it("refuses a link with no address, or one the table would not store", async () => {
+    for (const value of [
+      null,
+      "",
+      "dana",
+      "Dana@Example.com",
+      "dana@example",
+    ]) {
+      await expect(
+        asUser(ids.owner, (client) =>
+          client.query(
+            "select private.create_business_invite($1, 'staff', $2, $3, now() + interval '1 day')",
+            [ids.business, hash(`bad-email-${String(value)}`), value],
+          ),
+        ),
+      ).rejects.toMatchObject({ code: "22023" });
+    }
   });
 
   it("caps a business at ten active links", async () => {
@@ -194,8 +296,8 @@ describe("minting a link", () => {
     await expect(
       asUser(ids.owner, (client) =>
         client.query(
-          "select private.create_business_invite($1, 'staff', $2, now() + interval '1 day')",
-          [ids.business, hash("cap-over")],
+          "select private.create_business_invite($1, 'staff', $2, $3, now() + interval '1 day')",
+          [ids.business, hash("cap-over"), "cap@test.invalid"],
         ),
       ),
     ).rejects.toMatchObject({ code: "23514" });
@@ -209,7 +311,7 @@ describe("minting a link", () => {
 describe("claiming a link", () => {
   it("adds the membership once and marks the link used", async () => {
     const tokenHash = hash("claim-ok");
-    await seedInvite({ tokenHash });
+    await seedInvite({ tokenHash, email: emails.invitee });
 
     const claim = await asUser(ids.invitee, async (client) => {
       const result = await client.query<{
@@ -278,6 +380,44 @@ describe("claiming a link", () => {
     ).rejects.toMatchObject({ code: "23505" });
   });
 
+  it("refuses an account the link was not sent to, and does not burn the link", async () => {
+    const tokenHash = hash("claim-wrong-email");
+    await seedInvite({ tokenHash, email: emails.invitee });
+
+    await expect(
+      asUser(ids.secondInvitee, (client) =>
+        client.query("select private.claim_business_invite($1)", [tokenHash]),
+      ),
+    ).rejects.toMatchObject({ code: "28000" });
+
+    // The refusal raises before `used_at` is written, so a forwarded link still works
+    // for the person it names.
+    const row = await pool.query<{ used_at: Date | null }>(
+      "select used_at from business_invites where token_hash = $1",
+      [tokenHash],
+    );
+    expect(row.rows[0]?.used_at).toBeNull();
+  });
+
+  it("accepts the address whatever case the account stored it in", async () => {
+    const tokenHash = hash("claim-email-case");
+    // The fixture account's address is upper case; the invite's is lower case.
+    await seedInvite({
+      tokenHash,
+      email: `invite-second-${suffix}@test.invalid`,
+    });
+
+    const claimed = await asUser(ids.secondInvitee, async (client) => {
+      const result = await client.query<{ claim: { businessName: string } }>(
+        "select private.claim_business_invite($1) as claim",
+        [tokenHash],
+      );
+      return result.rows[0]?.claim;
+    });
+
+    expect(claimed).toMatchObject({ businessName: "Invite Cafe" });
+  });
+
   it("refuses the owner of another business, so one account is never staff too", async () => {
     const tokenHash = hash("claim-other-owner");
     await seedInvite({ tokenHash });
@@ -287,6 +427,51 @@ describe("claiming a link", () => {
         client.query("select private.claim_business_invite($1)", [tokenHash]),
       ),
     ).rejects.toMatchObject({ code: "23505" });
+  });
+});
+
+describe("a visitor with no account", () => {
+  it("reads the link's state and address as app_user, and nothing else", async () => {
+    const tokenHash = hash("visitor");
+    await seedInvite({ tokenHash, email: emails.invitee });
+
+    const preview = await asVisitor(async (client) => {
+      const result = await client.query<{
+        preview: { status: string; email: string };
+      }>("select private.business_invite_visitor($1) as preview", [tokenHash]);
+      return result.rows[0]?.preview;
+    });
+
+    expect(preview).toMatchObject({ status: "active", email: emails.invitee });
+
+    // The signed-in preview stays closed to this path: the role holds no inherited
+    // grants, so it can execute the one function it was given and no other.
+    await expect(
+      asVisitor((client) =>
+        client.query("select private.business_invite_preview($1)", [tokenHash]),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("reports a used link and an unknown token", async () => {
+    const usedHash = hash("visitor-used");
+    await seedInvite({
+      tokenHash: usedHash,
+      email: emails.invitee,
+      used: true,
+    });
+
+    const status = async (tokenHash: string) =>
+      asVisitor(async (client) => {
+        const result = await client.query<{ preview: { status: string } }>(
+          "select private.business_invite_visitor($1) as preview",
+          [tokenHash],
+        );
+        return result.rows[0]?.preview.status;
+      });
+
+    expect(await status(usedHash)).toBe("used");
+    expect(await status(hash("visitor-none"))).toBe("invalid");
   });
 });
 
@@ -334,6 +519,8 @@ describe("revoking and listing", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(Object.keys(rows[0] ?? {})).not.toContain("token");
     expect(Object.keys(rows[0] ?? {})).not.toContain("token_hash");
+    // The owner sees who each link is for; that is the point of storing the address.
+    expect(Object.keys(rows[0] ?? {})).toContain("email");
 
     await expect(
       asUser(ids.staff, (client) =>

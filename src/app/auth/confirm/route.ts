@@ -73,7 +73,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  let inviteFailed = false;
+  // `email` is the claim's wrong-address refusal: the account that confirmed is not
+  // the one the link names, which the failure page explains differently from a used
+  // or expired link.
+  let inviteFailure: "email" | "other" | null = null;
 
   if (user) {
     // First, and separately: a shim that cannot be written must not stop a confirmed
@@ -94,10 +97,12 @@ export async function GET(request: NextRequest) {
     if (inviteHash.success) {
       try {
         const claimed = await claimInviteByHash(user.id, inviteHash.data);
-        inviteFailed = !claimed.ok;
-        if (inviteFailed) console.warn("auth/confirm: invite not claimed");
+        if (!claimed.ok) {
+          inviteFailure = claimed.reason === "wrong-email" ? "email" : "other";
+          console.warn("auth/confirm: invite not claimed");
+        }
       } catch (error) {
-        inviteFailed = true;
+        inviteFailure = "other";
         console.error("auth/confirm: could not claim the invite", error);
       }
     } else {
@@ -119,7 +124,8 @@ export async function GET(request: NextRequest) {
   }
 
   const url = request.nextUrl.clone();
-  url.pathname = inviteFailed ? "/invite/failed" : "/";
+  url.pathname = inviteFailure ? "/invite/failed" : "/";
   url.search = "";
+  if (inviteFailure === "email") url.searchParams.set("reason", "email");
   return NextResponse.redirect(url);
 }

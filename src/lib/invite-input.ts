@@ -4,10 +4,10 @@ import { z } from "zod";
 /**
  * Invite-by-link input rules, with no database access so they are unit-testable.
  *
- * The link is a bearer credential: whoever opens it first, signed in, joins the
- * business. Only its SHA-256 is stored, so a database read cannot mint a working
- * link, and the raw token exists solely in the page that shows it to the owner.
- * Decision 0019 records why that trade is accepted.
+ * The link is a credential for one address (decision 0020, amending 0019): whoever
+ * opens it, signed in as that address, joins the business. Only its SHA-256 is
+ * stored, so a database read cannot mint a working link, and the raw token exists
+ * solely in the page that shows it to the owner.
  */
 export const INVITE_ROLES = ["staff", "viewer"] as const;
 
@@ -56,13 +56,56 @@ export function inviteExpiry(now: Date = new Date()): Date {
   return new Date(now.getTime() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000);
 }
 
+/**
+ * The address a link is for, normalised to the rule the database stores: trimmed and
+ * lowercased, so `Dana@Example.com` and `dana@example.com` are one invite.
+ */
+export const inviteEmailSchema = z
+  .string()
+  .trim()
+  .max(254, "Keep the address to 254 characters or fewer.")
+  .transform((value) => value.toLowerCase())
+  .pipe(z.email("Enter the email address the link is for."));
+
 export const inviteCreateSchema = z.object({
   role: inviteRoleSchema,
+  email: inviteEmailSchema,
 });
 
 export const inviteRefSchema = z.object({
   inviteId: z.guid("Reload the page and try again."),
 });
+
+/** The account's address against the link's, both normalised. */
+export function sameInviteEmail(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * The address as a holder of the link may see it: the first and last characters of
+ * the local part, with the domain intact.
+ *
+ * It has to be recognisable or it cannot do its job. `codemen.salman+staff2@gmail.com`
+ * reads `cod•••ff2@gmail.com`, which tells the person it names that the link is for
+ * them and tells someone on another account that it is not. One leading character
+ * (`c•••@gmail.com`) fails both: the part that distinguishes a person's own accounts
+ * is usually at the end, and `gmail.com` identifies nobody.
+ *
+ * It stays partial because the token travels — a forwarded link should not publish a
+ * full address — so the middle of the local part is dropped and the ends are kept.
+ */
+export function maskInviteEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at <= 0) return "•••";
+
+  const local = email.slice(0, at);
+  const domain = email.slice(at);
+  if (local.length <= 2) return `${local.slice(0, 1)}•••${domain}`;
+  if (local.length <= 5) {
+    return `${local.slice(0, 1)}•••${local.slice(-1)}${domain}`;
+  }
+  return `${local.slice(0, 3)}•••${local.slice(-3)}${domain}`;
+}
 
 /** What the invite link's registration form posts: no business name, by design. */
 export const inviteRegisterSchema = z.object({

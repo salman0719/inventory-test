@@ -83,6 +83,24 @@ Keep this file current. Do not report a task as complete until it has been verif
   **Cleaned up:** the walkthrough artifacts from the earlier staff demo were removed
   (one phantom registration, two memberships, the applicant's local auth row); Demo
   Cafe's roster is the two owners and the seeded staff identity again.
+- Staff and roles S7, 2026-12-03: an invite link names one address. Decision 0020
+  amends 0019's bearer link: `0030_invite_email_lock.sql` adds
+  `business_invites.email` (lowercased, nullable only for links minted before it) and
+  replaces `create_business_invite` with a five-argument version that refuses a link
+  without a valid address, so no new unbound link can exist. `claim_business_invite`
+  refuses any other account with `28000` before it writes `used_at`, which keeps a
+  forwarded link usable by the person it names; `business_invite_preview` reports
+  `wrong-email`, and `business_invites_list` returns the address so an active link
+  reads "for dana@example.com". The signed-out page and the registration form need
+  the address before an account exists, so `private.business_invite_visitor` is the
+  project's only anonymous database path: it runs as `app_user` with no `set role`
+  (`noinherit`, no bypassrls), is granted to that role directly, and returns only the
+  link's state and address. Registration compares the typed address with the link's
+  before calling Supabase, so a typo does not spend a confirmation email, and a claim
+  refused on the address after confirmation lands on `/invite/failed?reason=email`.
+  The address is never rendered unmasked and never written to the activity log.
+  **Gates:** see the entry below; the screens were not walked in a browser for this
+  slice.
 - Staff walkthrough and the attach fix, 2026-12-03. The staff screens were walked in
   a browser after all, and the earlier “streamed Suspense” stalls were a dev-origin
   fault: the browser was opened on `http://127.0.0.1:25000` while `next dev` calls
@@ -107,6 +125,26 @@ Keep this file current. Do not report a task as complete until it has been verif
   applicant's hosted account id and sign-up metadata were mirrored into the local
   auth shim (`local/staff-roles/bridge-applicant.ts`, untracked); the Confirm-address
   step and everything after it is the app's own path.
+- Invites refuse an existing member S8, 2026-12-03: an owner could mint a link for an
+  address that already held a membership. The claim refused it with `23505` before
+  `used_at`, so the link was not burned but was active, unclaimable, counted against the
+  ten slots and had promised the holder a join. `0032_invite_refuses_existing_member.sql`
+  moves that refusal to the mint: `create_business_invite` reads `auth.users` by address
+  and raises before inserting — “That address is already in this business.” or “That
+  address already works in another business…”, which names no business, because the
+  owner asking is not entitled to know another employer (the claim still names it, to
+  the member). A refusal writes no invite, no `invite.created` event and spends no slot.
+  `claimInviteByHash` now passes the function's own `message` through instead of
+  substituting a fixed sentence, so the same-business case no longer reads “remove it
+  there first”; `createInvite` maps `23505` to a new `already-member` reason and the
+  Settings action renders that sentence. Decision 0021 records it. **Gates:** check 0,
+  331 unit tests in 42 files, database suite 207 in 21 files, build 0, secrets 0. The
+  application path was proved by a probe against Demo Cafe (`createInvite` returned
+  `already-member :: That address is already in this business.`, and a new address still
+  minted); the panel's rendering of it was not observed, because every business-scoped
+  page stayed on its loading fallbacks in the browser after the build and dev restart
+  (the server HTML for `/settings` does contain the team card, and the console shows no
+  error), which is the dev-streaming fault seen earlier with the wrong origin.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

@@ -43,6 +43,12 @@ export async function acceptInvite(
         return {
           error: "That invitation link has expired or was already used.",
         };
+      case "wrong-email":
+        return {
+          error:
+            result.message ??
+            "This invitation was sent to a different email address. Sign in with that address, or ask the owner for a new link.",
+        };
       case "invalid":
         return { error: "That invitation link is not valid." };
       case "forbidden":

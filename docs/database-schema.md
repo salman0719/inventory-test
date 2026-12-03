@@ -36,16 +36,33 @@ admin approval keeps working because its function is definer-owned.
 - business_id
 - role: `staff | viewer` — an invite never carries ownership
 - token_hash: SHA-256 of the link's token; the raw token is never stored
+- email: the one address the link is for, lowercased and trimmed (decision 0020).
+  Nullable only for links minted before `0030_invite_email_lock.sql`; minting now
+  refuses a link without one
 - created_by, created_at, expires_at
 - used_at, used_by (null until the link is claimed)
 
-One row is one single-use link (decision 0019). RLS is enabled with **no policies**
-and no grants: minting, listing, revoking, previewing and claiming all go through
-`private.create_business_invite`, `business_invites_list`,
-`revoke_business_invite`, `business_invite_preview` and
+One row is one single-use link for one address (decisions 0019 and 0020). RLS is
+enabled with **no policies** and no grants: minting, listing, revoking, previewing
+and claiming all go through `private.create_business_invite`,
+`business_invites_list`, `revoke_business_invite`, `business_invite_preview` and
 `claim_business_invite`. The claim locks the row, refuses a used or expired link,
-and refuses an account that already holds any membership — the one-employment rule
-— before it inserts the `business_members` row in the same transaction.
+then refuses an account whose `auth.users.email` is not the stored address
+(`28000`) — before writing `used_at`, so a forwarded link is not burned — and then
+refuses an account that already holds any membership, the one-employment rule,
+before it inserts the `business_members` row in the same transaction.
+
+Minting refuses an address that already holds a membership (`23505`, decision 0021):
+it reads `auth.users` by address and raises before the row is inserted, so no invite,
+no event and no active slot is ever spent on a link the claim would refuse. The
+same-business case says so; the other-business case says the address works elsewhere
+without naming the business, which is not this owner's to know.
+
+`business_invite_visitor` is the one read for a holder with no session: it is granted
+to `app_user` directly, which is `noinherit` and cannot bypass RLS, so a connection
+with no `set role` holds none of `authenticated`'s grants. It returns the link's
+state and address, never the business, the role or the token; the application masks
+the address before rendering it.
 
 ### categories
 
