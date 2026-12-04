@@ -127,9 +127,9 @@ async function feed(
     summary: string;
     detail: Record<string, unknown>;
     created_at: Date;
-    actor_email: string | null;
+    actor_name: string | null;
   }>(
-    `select id, action, entity_id, summary, detail, created_at, actor_email
+    `select id, action, entity_id, summary, detail, created_at, actor_name
        from private.activity_feed($1, $2, $3::timestamptz, $4::uuid, $5)`,
     [
       options.businessId ?? ids.business,
@@ -319,7 +319,8 @@ describe("activity feed", () => {
 
     expect(rows.products).toHaveLength(1);
     expect(rows.products[0]?.action).toBe("product.created");
-    expect(rows.products[0]?.actor_email).toBe(ownerEmail);
+    // The fixture account gave no name, so the byline falls back to its local part.
+    expect(rows.products[0]?.actor_name).toBe(ownerEmail.split("@")[0]);
     expect(rows.stock).toHaveLength(1);
     expect(rows.stock[0]?.action).toBe("receipt.recorded");
     expect(rows.everything).toHaveLength(2);

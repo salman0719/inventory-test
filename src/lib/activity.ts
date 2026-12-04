@@ -131,15 +131,8 @@ type FeedRow = {
   summary: string;
   detail: Record<string, unknown>;
   created_at: Date;
-  actor_email: string | null;
+  actor_name: string | null;
 };
-
-/** The part before @ is what a teammate recognises; the full address is noise. */
-function displayName(email: string | null): string {
-  if (!email) return "A teammate";
-  const local = email.split("@")[0]?.trim();
-  return local === undefined || local === "" ? "A teammate" : local;
-}
 
 function toEntry(row: FeedRow): ActivityEntry {
   const orderId =
@@ -156,7 +149,7 @@ function toEntry(row: FeedRow): ActivityEntry {
     entityType: row.entity_type,
     entityId: row.entity_id,
     summary: row.summary,
-    actorName: displayName(row.actor_email),
+    actorName: row.actor_name?.trim() || "A teammate",
     createdAt: row.created_at.toISOString(),
     orderId,
   };
@@ -181,7 +174,7 @@ function parseLimit(value: number | undefined): number {
  *
  * The dashboard reads it inside its own transaction, which is why this is separate
  * from `getActivityPage`. Reads through `private.activity_feed`, the only path to
- * the actor's email — `auth.users` is not readable by the application role — and
+ * the actor's name — `auth.users` is not readable by the application role — and
  * that function checks membership itself. The cursor is a `(created_at, id)` pair
  * so two events written in the same second cannot hide each other.
  */
@@ -203,7 +196,7 @@ export async function readActivity(
 
   const result = await client.query<FeedRow>(
     `select id, action, entity_type, entity_id, summary, detail, created_at,
-            actor_email
+            actor_name
        from private.activity_feed($1, $2, $3::timestamptz, $4::uuid, $5)`,
     [businessId, filter, before, beforeId, limit + 1],
   );

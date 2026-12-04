@@ -260,6 +260,20 @@
       "when": 1797571200000,
       "tag": "0036_member_names",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797657600000,
+      "tag": "0037_member_event_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797744000000,
+      "tag": "0038_activity_actor_name",
+      "breakpoints": true
     }
   ]
 }

@@ -90,12 +90,16 @@ beforeAll(async () => {
         ids.otherOwner,
       ],
     );
-    // One account gave a name when it signed up; the others did not, so the roster
-    // has to fall back to the address for them.
+    // Three accounts gave a name when they signed up; the rest did not, so the roster
+    // and the member events have to fall back to the address for them.
     await client.query(
-      `update auth.users set raw_user_meta_data = '{"full_name":"Sam Rivera"}'::jsonb
-        where id = $1`,
-      [ids.staff],
+      `update auth.users u
+          set raw_user_meta_data = jsonb_build_object('full_name', n.name)
+         from (values ($1::uuid, 'Sam Rivera'),
+                      ($2::uuid, 'Ana Cruz'),
+                      ($3::uuid, 'Vic Vale')) as n(id, name)
+        where u.id = n.id`,
+      [ids.staff, ids.ownerTwo, ids.viewer],
     );
     await client.query("commit");
   } finally {
@@ -134,8 +138,12 @@ describe("the roster", () => {
     expect(self?.is_self).toBe(true);
     expect(self?.email).toBe(`staff-${suffix}@test.invalid`);
     expect(self?.full_name).toBe("Sam Rivera");
+    expect(rows.find((row) => row.user_id === ids.ownerTwo)?.full_name).toBe(
+      "Ana Cruz",
+    );
+    // This account never gave a name, so the roster falls back to its address.
     expect(
-      rows.find((row) => row.user_id === ids.viewer)?.full_name,
+      rows.find((row) => row.user_id === ids.ownerOne)?.full_name,
     ).toBeNull();
   });
 
@@ -185,8 +193,9 @@ describe("role changes", () => {
         entity_type: "member",
         entity_id: ids.ownerTwo,
       });
-      expect(event.rows[0]?.summary).toContain("owner-two");
-      expect(event.rows[0]?.summary).toContain("staff");
+      expect(event.rows[0]?.summary).toBe(
+        "Changed Ana Cruz from owner to staff",
+      );
     });
   });
 
@@ -283,7 +292,7 @@ describe("removal", () => {
         action: "member.removed",
         entity_id: ids.viewer,
       });
-      expect(event.rows[0]?.summary).toContain("viewer");
+      expect(event.rows[0]?.summary).toBe("Removed Vic Vale from the team");
     });
   });
 
