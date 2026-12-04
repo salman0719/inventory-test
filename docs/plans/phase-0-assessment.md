@@ -16,7 +16,7 @@ not from estimates.
   `tenants`, `users`, `memberships` and `audit_events` in `db/schema.ts`.
 - Library stubs: `result.ts` (implemented), `permissions.ts` (`can()` always
   returns false), `readiness.ts` (always ok), `tenant-context.ts` (Zod schema),
-  `app-headers.ts` (security headers, currently unwired).
+  `app-headers.ts` (security headers, wired in the proxy on 2026-12-04).
 - Tooling: npm, Node 22 (`.nvmrc`), Vitest, Playwright, ESLint 9 flat config,
   Prettier, tsx.
 - Tests: one unit test (Result helpers) and one E2E test (root route heading).

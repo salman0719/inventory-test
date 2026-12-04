@@ -187,6 +187,32 @@ Keep this file current. Do not report a task as complete until it has been verif
   unbound and active. The join page, the redirect from `/register?invite=…` and the
   new wait-screen copy were not walked in a browser — a sign-up would spend the
   mailer allowance — so those are covered by tests and the build only.
+- Invite path hardening, 2026-12-04 (`bf600f4`, `2e6df33`, `2b3ab24`, `66dbe45`,
+  `fce8c07`, `a86bfbf`, `2f51c48`): four holes and three dead modules from reviewing
+  the same path. Invite and join URLs are no longer indexable — a `robots.ts`
+  disallows the token and auth routes, and the three invite pages set
+  `robots: noindex` themselves — because a token in the path that reaches a crawler is
+  a link anyone can open. The proxy excluded no `robots.txt`, so the policy was first
+  answered with a redirect to `/sign-in`; it now joins the static exclusions and the
+  dev server serves it with a 200. The headers `app-headers.ts` has always defined are
+  now set by the proxy on every response it returns, redirects included: nothing
+  imported the module before, so no page carried `X-Frame-Options`,
+  `Referrer-Policy: no-referrer` or `nosniff`, and any page could be framed. The accept
+  button no longer prints the claim's own sentence — it sends the reason to
+  `/invite/failed` like the other two paths, so an owner of the business gets the copy
+  that answers their case — and `InviteClaimResult` carries no message any more. With
+  them went `lib/logs.ts` (no callers) and `INVITE_MAX_ACTIVE` (nothing read it; the
+  limit lives in the database, whose refusal the panel hardcodes). **Gates:**
+  `npm run check` 0; `npm run test` 341 passed in 42 files — the 16 proxy tests failed
+  on the header change until their doubles gained a `Headers`, and two of them now
+  assert the headers on a page and on a redirect; `npm run build` exit 0 with
+  `robots.txt` in the output. A run of check, test and build chained in one command hit
+  worker-startup timeouts on this machine (15 vitest workers, then a build worker exit
+  `3221225794`) and was rerun one command at a time, where it passed; `npm run test:db` was not run (no SQL
+  change). **Fetched, not just built:**
+  `/robots.txt` 200 with the policy and no redirect, `/invite/failed` with all three
+  headers and `name="robots" content="noindex, nofollow"`. Not verified: any deployed
+  environment, and the `Host`-derived `emailRedirectTo` left open as a question.
 - Invite refusal reasons, 2026-12-04: `/invite/failed` is a page of its own. It had
   been resolving to the invalid-token state of `/invite/<token>` — the literal `failed`
   parsed as a token — so every refused claim read “This link is not valid”, including
