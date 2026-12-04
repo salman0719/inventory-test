@@ -14,7 +14,7 @@ import type { MemberRole } from "./member-input";
 export type Member = {
   userId: string;
   email: string;
-  /** The part before @, which is what a colleague recognises on the roster. */
+  /** The name the person gave when they signed up, or the address as a last resort. */
   name: string;
   role: BusinessRole;
   isSelf: boolean;
@@ -24,14 +24,24 @@ export type Member = {
 type MemberRow = {
   user_id: string;
   email: string | null;
+  full_name: string | null;
   role: string;
   created_at: Date;
   is_self: boolean;
 };
 
-export function memberDisplayName(email: string | null): string {
-  if (!email) return "A teammate";
-  const local = email.split("@")[0]?.trim();
+/**
+ * A person, not an account. The name is what the registration and the join form store
+ * in the account's metadata; an account that never gave one is shown by the part of
+ * the address before `@`, as the roster used to show everyone.
+ */
+export function memberDisplayName(
+  fullName: string | null,
+  email: string | null,
+): string {
+  const named = fullName?.trim();
+  if (named) return named;
+  const local = email?.split("@")[0]?.trim();
   return local === undefined || local === "" ? "A teammate" : local;
 }
 
@@ -41,14 +51,14 @@ export async function listMembers(
 ): Promise<Member[]> {
   return withTenant(userId, async (client) => {
     const result = await client.query<MemberRow>(
-      `select user_id, email, role, created_at, is_self
+      `select user_id, email, full_name, role, created_at, is_self
          from private.business_members_list($1)`,
       [businessId],
     );
     return result.rows.map((row) => ({
       userId: row.user_id,
       email: row.email ?? "",
-      name: memberDisplayName(row.email),
+      name: memberDisplayName(row.full_name, row.email),
       role: row.role as BusinessRole,
       isSelf: row.is_self,
       addedAt: row.created_at.toISOString(),

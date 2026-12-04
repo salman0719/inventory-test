@@ -253,6 +253,13 @@
       "when": 1797484800000,
       "tag": "0035_activity_invites_owner_only",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797571200000,
+      "tag": "0036_member_names",
+      "breakpoints": true
     }
   ]
 }

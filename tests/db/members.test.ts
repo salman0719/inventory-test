@@ -43,6 +43,7 @@ async function asUser<T>(
 type MemberListRow = {
   user_id: string;
   email: string;
+  full_name: string | null;
   role: string;
   is_self: boolean;
 };
@@ -89,6 +90,13 @@ beforeAll(async () => {
         ids.otherOwner,
       ],
     );
+    // One account gave a name when it signed up; the others did not, so the roster
+    // has to fall back to the address for them.
+    await client.query(
+      `update auth.users set raw_user_meta_data = '{"full_name":"Sam Rivera"}'::jsonb
+        where id = $1`,
+      [ids.staff],
+    );
     await client.query("commit");
   } finally {
     client.release();
@@ -125,6 +133,10 @@ describe("the roster", () => {
     const self = rows.find((row) => row.user_id === ids.staff);
     expect(self?.is_self).toBe(true);
     expect(self?.email).toBe(`staff-${suffix}@test.invalid`);
+    expect(self?.full_name).toBe("Sam Rivera");
+    expect(
+      rows.find((row) => row.user_id === ids.viewer)?.full_name,
+    ).toBeNull();
   });
 
   it("refuses another tenant's roster", async () => {

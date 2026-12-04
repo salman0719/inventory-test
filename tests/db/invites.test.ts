@@ -165,6 +165,13 @@ beforeAll(async () => {
        values ($1, $2, 'Pending Applicant', 'Pending Cafe', 'cafe', 'pending')`,
       [ids.pendingApplicant, emails.pendingApplicant],
     );
+    // The joiner gave a name at sign-up; the claim has to record that, not the
+    // address whose local part used to stand in for it.
+    await client.query(
+      `update auth.users set raw_user_meta_data = '{"full_name":"Sam Rivers"}'::jsonb
+        where id = $1`,
+      [ids.invitee],
+    );
     await client.query("commit");
   } finally {
     client.release();
@@ -363,6 +370,9 @@ describe("claiming a link", () => {
         [ids.business],
       );
       expect(event.rows).toHaveLength(1);
+      expect(event.rows[0]?.summary).toBe(
+        "Sam Rivers joined through an invite link",
+      );
 
       // The link is now used: a second attempt is refused for that reason, even by
       // the same account. The rejection aborts the transaction, so it comes last.

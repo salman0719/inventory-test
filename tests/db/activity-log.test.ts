@@ -417,7 +417,7 @@ describe("activity feed", () => {
 });
 
 describe("invitation activity", () => {
-  it("keeps mint and revoke to the owner, and says only that someone joined", async () => {
+  it("keeps mint and revoke to the owner, and names the person who joined", async () => {
     await asUserCommitted(ids.owner, async (client) => {
       await writeEvent(client, {
         action: "invite.created",
@@ -434,7 +434,7 @@ describe("invitation activity", () => {
         action: "invite.claimed",
         entityType: "invite",
         actorUserId: ids.staff,
-        summary: "dana joined through an invite link",
+        summary: "Dana Reyes joined through an invite link",
       });
     });
 
@@ -452,7 +452,7 @@ describe("invitation activity", () => {
       ),
     ).toBe(false);
     const joined = staff.find((row) => row.action === "invite.claimed");
-    expect(joined?.summary).toBe("A teammate joined through an invite link.");
+    expect(joined?.summary).toBe("Dana Reyes joined through an invite link");
     expect(
       viewer.filter((row) => row.action.startsWith("invite.")),
     ).toHaveLength(1);
