@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { inviteTokenSchema } from "@/lib/invite-input";
-import { claimInvite } from "@/lib/invites";
+import { inviteFailurePath, inviteTokenSchema } from "@/lib/invite-input";
+import { claimFailureReason, claimInvite } from "@/lib/invites";
 import { getSessionUser } from "@/lib/session";
 
 export type AcceptInviteState = { error?: string };
@@ -12,8 +12,12 @@ export type AcceptInviteState = { error?: string };
  *
  * The token is the only form field, parsed before it is hashed; the business and the
  * role come from the invite row, never from the browser. The database function owns
- * the single-use, expiry and one-membership rules, and the action only translates
- * its refusal into a sentence.
+ * the single-use, expiry, one-membership and pending-registration rules.
+ *
+ * A refusal goes to `/invite/failed` with its reason, exactly as the confirmation
+ * route and the join form do: one page explains every refusal and names the one thing
+ * to fix. This action used to print the claim's own sentence under the button, and
+ * that sentence told an account which owned a business to remove itself from it.
  */
 export async function acceptInvite(
   _previous: AcceptInviteState,
@@ -29,31 +33,9 @@ export async function acceptInvite(
     redirect(`/sign-in?next=${encodeURIComponent(`/invite/${parsed.data}`)}`);
   }
 
-  const result = await claimInvite(user.id, parsed.data);
-  if (!result.ok) {
-    switch (result.reason) {
-      case "already-member":
-        return {
-          error:
-            result.message ??
-            "This account already belongs to a business. One account can work in one business; remove it there first.",
-        };
-      case "expired":
-      case "used":
-        return {
-          error: "That invitation link has expired or was already used.",
-        };
-      case "wrong-email":
-        return {
-          error:
-            result.message ??
-            "This invitation was sent to a different email address. Sign in with that address, or ask the owner for a new link.",
-        };
-      case "invalid":
-        return { error: "That invitation link is not valid." };
-      case "forbidden":
-        return { error: "Sign in again and retry the link." };
-    }
+  const claimed = await claimInvite(user.id, parsed.data);
+  if (!claimed.ok) {
+    redirect(inviteFailurePath(await claimFailureReason(user.id, claimed)));
   }
 
   redirect("/");

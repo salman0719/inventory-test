@@ -221,11 +221,7 @@ export async function revokeInvite(
 
 export type InviteClaimResult =
   | { ok: true; businessName: string; role: InviteRole }
-  | {
-      ok: false;
-      reason: InviteClaimRefusal;
-      message?: string;
-    };
+  | { ok: false; reason: InviteClaimRefusal };
 
 /** Claims by hash, so the confirmation step can use the value stored at sign-up. */
 export async function claimInviteByHash(
@@ -251,30 +247,15 @@ export async function claimInviteByHash(
         return { ok: false, reason: "forbidden" };
       case "P0002":
         return { ok: false, reason: "invalid" };
-      // The function raises two sentences — already in this business, or already in
-      // another one it names — and each carries its own fix. Substituting one generic
-      // line told the first case to remove an account from the business it was in.
+      // The refusal's own sentence is deliberately not carried through: one page
+      // explains a refusal, and the claim's `23505` text told an owner to remove an
+      // account from a business they had no other owner to ask about.
       case "23505":
-        return {
-          ok: false,
-          reason: "already-member",
-          message:
-            errorMessage(error) ??
-            "This account already belongs to a business. One account can work in one business; remove it there first.",
-        };
+        return { ok: false, reason: "already-member" };
       case "28000":
-        return {
-          ok: false,
-          reason: "wrong-email",
-          message:
-            "This invitation was sent to a different email address. Sign in with that address, or ask the owner for a new link.",
-        };
+        return { ok: false, reason: "wrong-email" };
       case "22023":
-        return {
-          ok: false,
-          reason: "used",
-          message: "That invitation link has expired or was already used.",
-        };
+        return { ok: false, reason: "used" };
       default:
         throw error;
     }
