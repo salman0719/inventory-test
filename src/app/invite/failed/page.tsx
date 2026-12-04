@@ -32,10 +32,14 @@ const FAILURES: Record<InviteFailureReason, { title: string; body: string }> = {
     body: "The invitation is for another email address. Sign in with that one — the link is still unused — or ask the owner for a link to this address.",
   },
   // 23505 on a second employment. Nothing needs minting: leaving the business the
-  // account is in is the whole fix, and the link survives it.
+  // account is in is the whole fix, and the link survives it. That membership is not
+  // always staff — 0019 refuses an owner of one business joining another as staff —
+  // so the copy names both: "ask the owner" is a question with no other answer when
+  // the reader is that owner, and `remove_member` keeps at least one owner per
+  // business, so the fix for a sole owner is passing the business on, not a button.
   member: {
-    title: "This account already works in a business",
-    body: "One account works in one business. Ask the owner of that business to remove this account in Settings → Team, then open the link again: it stays usable until it is claimed.",
+    title: "This account is already in a business",
+    body: "One account works in one business. If someone else owns that business, ask them to remove this account in Settings → Team. If you own it, ownership has to pass to someone else first. The link stays usable until it is claimed.",
   },
   // 23505 on a `signup_requests` row under review, which 0033 refuses to approve
   // alongside a membership. Waiting for the decision is the fix, not a new link.

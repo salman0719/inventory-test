@@ -228,7 +228,11 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   notice's own button, and the same walkthrough clicked it: `/sign-in` with the form,
   then back in as the demo owner. The four failure states and the join form were read
   in the preview browser; no refused claim was produced end to end, so `/auth/confirm`
-  still rests on typecheck and the unit tests.
+  still rests on typecheck and the unit tests. The member copy was then rewritten on
+  its own: the membership that refuses a join can be ownership of the person's own
+  business, where “ask the owner of that business” has no other answer, and
+  `remove_member` keeps at least one owner, so the case now names both — ask another
+  owner, or pass the business on first — and its heading no longer says “works in”.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and
