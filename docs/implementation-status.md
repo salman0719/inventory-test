@@ -209,8 +209,12 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   `?reason=bogus` and the bare path returned the generic invalid link, and
   `/invite/<token>` and `/join/<token>` still render their own invalid states. A
   refused claim itself was not produced — a real sign-up spends the mailer allowance —
-  so the routing from `/auth/confirm` rests on typecheck and the unit tests, and the
-  pages were not looked at in a browser.
+  so the routing from `/auth/confirm` rests on typecheck and the unit tests.
+  **Walked in a browser (localhost:25000, signed-in session):** the four states render
+  their own heading and body at 1000×640, the session gets “Go to your account”, and
+  the shots are in `local/invite-failure/screenshots` (untracked). The expired body
+  and the pending and member copy were shortened after that walk; the pending heading
+  now says the registration is still under review.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

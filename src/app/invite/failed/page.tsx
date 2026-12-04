@@ -34,18 +34,18 @@ const FAILURES: Record<InviteFailureReason, { title: string; body: string }> = {
   // account is in is the whole fix, and the link survives it.
   member: {
     title: "This account already works in a business",
-    body: "One account can work in one business, so it cannot join a second one. If this is the business it should be in, ask its owner to remove this account in Settings → Team and open the link again: it is only used up once it is claimed.",
+    body: "One account works in one business. Ask the owner of that business to remove this account in Settings → Team, then open the link again: it stays usable until it is claimed.",
   },
   // 23505 on a `signup_requests` row under review, which 0033 refuses to approve
   // alongside a membership. Waiting for the decision is the fix, not a new link.
   pending: {
-    title: "Your own registration comes first",
-    body: "This account has a business registration waiting for review. One account can own a business or work in one, not both, so the join waits until that decision is made. The link is still unused: open it again after that, or ask for a new one if it has expired.",
+    title: "Your registration is still under review",
+    body: "One account can own a business or work in one, not both. Once that request is decided, open this link again — it stays usable until it is claimed.",
   },
   // 22023 for both an expiry and a second use: neither has a fix on the link.
   expired: {
     title: "This link has expired or was already used",
-    body: "An invite lasts seven days and works once. Ask the owner for a new one — nothing on this page can make the old link work again.",
+    body: "Invites last seven days and work once. Ask the owner for a new one.",
   },
   invalid: {
     title: "This link is not valid",
