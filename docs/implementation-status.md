@@ -499,6 +499,25 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — The roster and the feed name people, not addresses.**
+  `db/migrations/0036_member_names.sql` (37 tracked) adds `full_name` to
+  `private.business_members_list` (dropped and recreated for the new return type, its
+  grants restored), records the joiner's name in `claim_business_invite`, rewrites the
+  `invite.claimed` rows written before it, and drops 0035's neutral rewrite from
+  `activity_feed` so every member reads the stored sentence; mint and revoke stay
+  owner-only. `src/lib/members.ts` reads `full_name` and falls back to the address's
+  local part for an account that never gave one. Verified: `npm run db:migrate`
+  applied 1 of 37; the three old claim rows now read "John Doe", "George Michael" and
+  "Salman Khan joined through an invite link", and the staff role's feed returns those
+  sentences with no mint or revoke row; the roster returns `full_name` for the two
+  accounts that have one and null for the rest. `npm run test:db` 215 passed in 21
+  files (the roster test asserts the name, the claim test asserts the sentence),
+  `npm run check` 0, `npm run test` 341 passed in 42 files, `npm run build` 0,
+  `secrets:check ok`. In the browser the Settings page rendered the roster with
+  "John Doe" and "George Michael"; it then fell back to its loading skeleton and kept
+  re-requesting, which the dev server log shows as a compile per request — the tab's
+  Fast Refresh loop, not the page, so the page was seen once and not held on screen.
+
 - **2026-12-04 — Invitation activity is owner-only; team rows on one line.**
   `db/migrations/0035_activity_invites_owner_only.sql` (36 tracked) recomputes owner
   status inside `private.activity_feed`, drops `invite.created` and `invite.revoked`

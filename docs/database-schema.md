@@ -26,8 +26,9 @@ This is a starting point for architecture discussion, not a final schema. Confir
 Writes go through `private.change_member_role` and `private.remove_member` (0027),
 not the table: each function checks the owner role, locks the business, keeps at
 least one owner and writes the member activity event. The roster reads through
-`private.business_members_list`, which is also the only path to the member emails in
-`auth.users`. Direct `authenticated` INSERT/UPDATE/DELETE on the table is revoked;
+`private.business_members_list`, which is also the only path to the member names and
+emails in `auth.users` (the name is `raw_user_meta_data ->> 'full_name'`, 0036). Direct
+`authenticated` INSERT/UPDATE/DELETE on the table is revoked;
 admin approval keeps working because its function is definer-owned.
 
 One account holds one employment relation (decision 0019): a `staff` or `viewer`

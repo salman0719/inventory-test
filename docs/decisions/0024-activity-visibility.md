@@ -1,7 +1,7 @@
 # 0024 — Invitation activity is the owner's, not the team's
 
 - **Date:** 2026-12-04
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-04: the join names the person, so it is shown to everyone)
 - **Context:** The activity feed reads through `private.activity_feed`, which returned
   every `activity_log` row the caller's role could see in the business. The invite
   slice writes three rows there: `invite.created` ("Created an invite link for
@@ -29,6 +29,17 @@
 - **Consequences:** A non-owner's feed is shorter by two kinds of row and still shows
   joins, with no address. `tests/db/activity-log.test.ts` writes the three events as
   the owner and asserts, for the owner, a staff member and a viewer, which rows each
-  may read — the owner sees all three, staff see only the neutral claim summary, and
-  a viewer sees nothing but their own role's events. Adding a fourth invite action
-  means adding it to the filter or deciding it is public.
+  may read — the owner sees all three, staff see no mint or revoke row, and a viewer
+  sees nothing but their own role's events. Adding a fourth invite action means
+  adding it to the filter or deciding it is public.
+- **Amendment, 2026-12-04:** The neutral sentence hid the newcomer from the team,
+  which is not what "someone joined" should mean. `0036_member_names.sql` makes the
+  claim record the joiner's name (`raw_user_meta_data ->> 'full_name'`, the same
+  field the join form fills) instead of the local part of their address, rewrites the
+  rows written before it, and drops the rewrite from the read: the stored sentence
+  names a person now, not an address, so every member may read it. Mint and revoke
+  stay owner-only. The same migration gives the roster a `full_name` and the team
+  card shows it, falling back to the local part for an account that never gave one.
+  Amending 0024's own rewrite was the smaller change than adding a second,
+  name-shaped sentence only non-owners would see: two readers of one row, agreeing on
+  what it says, is one rule to keep.
