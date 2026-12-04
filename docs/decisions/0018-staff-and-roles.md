@@ -52,7 +52,9 @@ are not money and stay visible to staff.
   and `private.remove_member` check the owner role, keep at least one owner,
   write the activity event in the same transaction, and are the only supported
   path. Role and removal events use `member.role_changed` and `member.removed` with
-  entity type `member`.
+  entity type `member`. The role change names the person and keeps the pair in
+  `detail` (`from`, `to`), which the feed draws as two role tags; the roles are not
+  spelled out in the sentence (0039).
 
 ## Attachment and removal
 

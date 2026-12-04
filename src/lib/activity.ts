@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { withTenant } from "./db";
+import { memberRoleSchema, type MemberRole } from "./member-input";
 
 /**
  * Activity log: the record of who changed what outside the stock ledger.
@@ -72,11 +73,16 @@ export type ActivityEntry = {
   entityType: ActivityEntityType;
   entityId: string | null;
   summary: string;
-  /** The actor's email's local part, or a neutral label when it cannot be read. */
+  /** The actor's name, or a neutral label when the account has none. */
   actorName: string;
   createdAt: string;
   /** The order a receipt belongs to, when the event names one. */
   orderId: string | null;
+  /**
+   * The pair a role change moved between, read from `detail` because the sentence no
+   * longer spells the roles in running text: the row draws them as tags (0039).
+   */
+  roleChange?: { from: MemberRole; to: MemberRole };
 };
 
 export type ActivityCursor = { before: string; beforeId: string };
@@ -134,6 +140,15 @@ type FeedRow = {
   actor_name: string | null;
 };
 
+function roleChangeOf(
+  row: FeedRow,
+): { from: MemberRole; to: MemberRole } | null {
+  if (row.action !== "member.role_changed") return null;
+  const from = memberRoleSchema.safeParse(row.detail?.from);
+  const to = memberRoleSchema.safeParse(row.detail?.to);
+  return from.success && to.success ? { from: from.data, to: to.data } : null;
+}
+
 function toEntry(row: FeedRow): ActivityEntry {
   const orderId =
     typeof row.detail?.order_id === "string" &&
@@ -142,6 +157,7 @@ function toEntry(row: FeedRow): ActivityEntry {
       : row.entity_type === "purchase_order"
         ? row.entity_id
         : null;
+  const roleChange = roleChangeOf(row);
 
   return {
     id: row.id,
@@ -152,6 +168,7 @@ function toEntry(row: FeedRow): ActivityEntry {
     actorName: row.actor_name?.trim() || "A teammate",
     createdAt: row.created_at.toISOString(),
     orderId,
+    ...(roleChange ? { roleChange } : {}),
   };
 }
 

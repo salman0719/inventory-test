@@ -499,6 +499,31 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — Demo accounts are named; `link-user` can name an account.**
+  `db/seed.ts` writes `raw_user_meta_data ->> 'full_name'` for the three demo accounts
+  (Amina Haddad, Priya Nair, Tomas Ferreira) and repairs an older database on a re-run,
+  so the roster and the feed show people instead of `owner@demo-cafe`.
+  `db/link-user.ts` takes `--name "Full Name"`, the path for a real account that signed
+  in without the app's registration. Verified: `npm run db:seed` reported 3 demo users
+  and the three names are in `auth.users`; `db:link-user -- <bad uuid> <email> cafe
+  --name "Test Name"` parsed the flag out of the positionals and failed on its own UUID
+  check, as designed. Not run: `--name` against a real account (it would also grant
+  ownership of the demo businesses). Gates for this slice: `test:db` 215 passed in 21
+  files, `test` 343 passed in 43 files, `check` 0, `build` 0, `secrets:check ok`.
+
+- **2026-12-04 — A role change reads as tags, not as words in the sentence.**
+  `db/migrations/0039_member_role_tags.sql` (40 tracked) writes "Changed <name>'s role"
+  and keeps `from`/`to` in `detail`; existing rows were rewritten. `src/lib/activity.ts`
+  exposes the pair on the entry, and `src/components/activity/activity-row.tsx` draws
+  two role tags with a decorative arrow and the words "from"/"to" for a screen reader.
+  Verified: `db:migrate` applied 1 of 40; the dev database's row now reads "Changed
+  owner's role" with `from` owner / `to` viewer; `test:db` 215 passed in 21 files (the
+  role-change test asserts the new sentence); the new `tests/unit/activity-row.test.ts`
+  renders the row and asserts both tags, the screen-reader words and that the sentence
+  carries no roles (2 tests). `check` 0, `test` 343 passed in 43 files, `build` 0,
+  `secrets:check ok`. Not seen in the browser: the activity page still stops on its
+  loading skeleton in the preview panel, as before.
+
 - **2026-12-04 — Member events and the feed's byline name the person.**
   `db/migrations/0037_member_event_names.sql` (38 tracked) rebuilds the existing
   `member.role_changed` and `member.removed` rows from the member id and roles they

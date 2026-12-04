@@ -193,9 +193,8 @@ describe("role changes", () => {
         entity_type: "member",
         entity_id: ids.ownerTwo,
       });
-      expect(event.rows[0]?.summary).toBe(
-        "Changed Ana Cruz from owner to staff",
-      );
+      // The roles live in `detail` and the feed draws them as tags (0039).
+      expect(event.rows[0]?.summary).toBe("Changed Ana Cruz's role");
     });
   });
 

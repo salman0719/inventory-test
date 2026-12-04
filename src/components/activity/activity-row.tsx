@@ -1,5 +1,7 @@
 import { PendingLink } from "@/components/pending-link";
+import { Badge } from "@/components/ui/badge";
 import type { ActivityEntry } from "@/lib/activity";
+import { MEMBER_ROLE_LABELS } from "@/lib/member-input";
 
 const TIME = new Intl.DateTimeFormat("en-AU", {
   hour: "numeric",
@@ -64,7 +66,26 @@ export function ActivityRow({ entry }: { entry: ActivityEntry }) {
         {TIME.format(new Date(entry.createdAt))}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12.5px]">{entry.summary}</span>
+        {/* The roles a change moved between are tags, not words in the sentence:
+            "from owner to staff" reads as three roles in a row (0039). */}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-[12.5px]">{entry.summary}</span>
+          {entry.roleChange ? (
+            <span className="flex shrink-0 items-center gap-1">
+              <span className="sr-only">from</span>
+              <Badge variant="tag" tone="neutral">
+                {MEMBER_ROLE_LABELS[entry.roleChange.from]}
+              </Badge>
+              <span aria-hidden className="text-[10px] text-ink-faint">
+                →
+              </span>
+              <span className="sr-only">to</span>
+              <Badge variant="tag" tone="accent">
+                {MEMBER_ROLE_LABELS[entry.roleChange.to]}
+              </Badge>
+            </span>
+          ) : null}
+        </span>
         <span className="block text-[10.5px] text-ink-faint">
           {activityLabel(entry.action)} · {entry.actorName}
         </span>
