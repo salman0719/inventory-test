@@ -1,0 +1,34 @@
+# 0024 — Invitation activity is the owner's, not the team's
+
+- **Date:** 2026-12-04
+- **Status:** Accepted
+- **Context:** The activity feed reads through `private.activity_feed`, which returned
+  every `activity_log` row the caller's role could see in the business. The invite
+  slice writes three rows there: `invite.created` ("Created an invite link for
+  <address>"), `invite.revoked` ("Revoked the invite link for <address>") and
+  `invite.claimed` ("<address> joined through an invite link"). Staff and viewers
+  therefore read which addresses an owner had invited, when each link was minted and
+  when it was pulled — hiring information about people who are not on the team yet,
+  which the roster itself never shows them. Filtering in the feed component was
+  rejected: the rows would still leave the database and reappear in any other reader
+  of the function.
+- **Decision:**
+  1. `0035_activity_invites_owner_only.sql` recomputes the caller's owner status
+     inside the function (`private.has_role(p_business_id, ARRAY['owner'])`) and
+     drops `invite.created` and `invite.revoked` rows for anyone who is not an owner.
+  2. `invite.claimed` stays visible to every member, because a teammate joining is
+     something the team should see, but its stored sentence names the address that
+     accepted. For non-owners the function replaces the summary with
+     "A teammate joined through an invite link."; owners keep the stored sentence.
+  3. The three invite actions are added to `ACTIVITY_ACTIONS` and the entity type is
+     `invite`, so the feed has a label for them rather than rendering a raw action
+     key. `invite.claimed`'s label is "Invite link accepted".
+  4. The rule lives in the read, so a later writer of an invite row cannot widen it,
+     and the existing owners-only role checks on the invite actions themselves are
+     unchanged.
+- **Consequences:** A non-owner's feed is shorter by two kinds of row and still shows
+  joins, with no address. `tests/db/activity-log.test.ts` writes the three events as
+  the owner and asserts, for the owner, a staff member and a viewer, which rows each
+  may read — the owner sees all three, staff see only the neutral claim summary, and
+  a viewer sees nothing but their own role's events. Adding a fourth invite action
+  means adding it to the filter or deciding it is public.

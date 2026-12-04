@@ -499,6 +499,25 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — Invitation activity is owner-only; team rows on one line.**
+  `db/migrations/0035_activity_invites_owner_only.sql` (36 tracked) recomputes owner
+  status inside `private.activity_feed`, drops `invite.created` and `invite.revoked`
+  for non-owners, and rewrites `invite.claimed` to "A teammate joined through an
+  invite link." for them, because the stored sentence names the joiner's address;
+  `src/lib/activity.ts` and the feed's `ACTION_LABELS` gained the three invite
+  actions. The Settings roster dropped the caption above each role select and now
+  puts name, address, role, Save and Remove on one line, wrapping only when the
+  width forces it. Verified: `npm run db:migrate` applied 1 of 36 tracked
+  migrations; `npm run check` 0; `npm run test:db` 215 passed in 21 files, including
+  the new "invitation activity" case (owner 3 invite rows, staff none of
+  created/revoked and the neutral claim summary, viewer 1); `npm run test` 341
+  passed in 42 files; `npm run build` 0; `secrets:check ok`. In the browser at
+  1200px a roster row measures 47px against the previous stacked layout, and the
+  invite rows wrap at 900px, as intended. The activity page itself could not be
+  re-checked in the browser: every data page stayed on its loading shell while the
+  server was returning the rendered payload, on a restarted dev server, a cleared
+  `.next`, and a production build; the rule is covered by the database test above.
+
 - **2026-11-26 — Demo reset removed from Settings; guarded account seeding CLI
   added.** Deleted `src/components/settings/reset-demo-panel.tsx`,
   `src/app/(app)/settings/actions.ts` and `src/lib/demo.ts`; Settings no longer
