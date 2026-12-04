@@ -11,7 +11,7 @@ import type { ActivityEntry } from "@/lib/activity";
  * words as a handle and as a role, three times in one line — and even with a name the
  * pair sat in running text. The roles live in `detail` and the row draws them, so this
  * checks the row and not only the write: the sentence carries no roles and the pair is
- * there as two labelled tags, with the words "from"/"to" kept for a screen reader.
+ * two tags with an arrow between them, read as "Owner to Viewer".
  */
 const entry: ActivityEntry = {
   id: "3f0f9ad2-1f4e-4a54-9c8b-6c3f1c1e0a11",
@@ -33,10 +33,11 @@ describe("an activity row", () => {
     expect(html).not.toContain("from owner");
     expect(html).toContain(">Owner<");
     expect(html).toContain(">Staff<");
-    // The arrow is decoration; the words are what a screen reader gets.
+    // The arrow is decoration; the whole pair is one labelled image to a reader.
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain(">from<");
-    expect(html).toContain(">to<");
+    expect(html).toContain('aria-label="Owner to Staff"');
+    expect(html).not.toContain(">from<");
+    expect(html).not.toContain(">to<");
   });
 
   it("leaves an ordinary row without tags", () => {

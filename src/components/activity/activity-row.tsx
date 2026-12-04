@@ -71,15 +71,19 @@ export function ActivityRow({ entry }: { entry: ActivityEntry }) {
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-[12.5px]">{entry.summary}</span>
           {entry.roleChange ? (
-            <span className="flex shrink-0 items-center gap-1">
-              <span className="sr-only">from</span>
+            // Two tags and an arrow, nothing else: the pair is read as "Owner to
+            // Viewer" by a screen reader and never spells the roles twice.
+            <span
+              role="img"
+              aria-label={`${MEMBER_ROLE_LABELS[entry.roleChange.from]} to ${MEMBER_ROLE_LABELS[entry.roleChange.to]}`}
+              className="flex shrink-0 items-center gap-1"
+            >
               <Badge variant="tag" tone="neutral">
                 {MEMBER_ROLE_LABELS[entry.roleChange.from]}
               </Badge>
               <span aria-hidden className="text-[10px] text-ink-faint">
                 →
               </span>
-              <span className="sr-only">to</span>
               <Badge variant="tag" tone="accent">
                 {MEMBER_ROLE_LABELS[entry.roleChange.to]}
               </Badge>

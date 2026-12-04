@@ -505,22 +505,24 @@ Add date, task, verification method, and result.
   so the roster and the feed show people instead of `owner@demo-cafe`.
   `db/link-user.ts` takes `--name "Full Name"`, the path for a real account that signed
   in without the app's registration. Verified: `npm run db:seed` reported 3 demo users
-  and the three names are in `auth.users`; `db:link-user -- <bad uuid> <email> cafe
-  --name "Test Name"` parsed the flag out of the positionals and failed on its own UUID
-  check, as designed. Not run: `--name` against a real account (it would also grant
-  ownership of the demo businesses). Gates for this slice: `test:db` 215 passed in 21
+  and the three names are in `auth.users`; `db:link-user -- 7de96fda… owner@cafe.test
+cafe --name "Salman"` linked the account and wrote the name (its first run failed on an
+  untyped `$2` inside `jsonb_build_object`, fixed with a cast, and the transaction rolled
+  back); the historical `member.role_changed` row was re-run through the 0039 statement so
+  it reads "Changed Salman's role". Gates for this slice: `test:db` 215 passed in 21
   files, `test` 343 passed in 43 files, `check` 0, `build` 0, `secrets:check ok`.
 
 - **2026-12-04 — A role change reads as tags, not as words in the sentence.**
   `db/migrations/0039_member_role_tags.sql` (40 tracked) writes "Changed <name>'s role"
   and keeps `from`/`to` in `detail`; existing rows were rewritten. `src/lib/activity.ts`
   exposes the pair on the entry, and `src/components/activity/activity-row.tsx` draws
-  two role tags with a decorative arrow and the words "from"/"to" for a screen reader.
+  two role tags with a decorative arrow, wrapped in one element labelled
+  "Owner to Viewer" for a screen reader, so the roles are never spelled twice.
   Verified: `db:migrate` applied 1 of 40; the dev database's row now reads "Changed
   owner's role" with `from` owner / `to` viewer; `test:db` 215 passed in 21 files (the
   role-change test asserts the new sentence); the new `tests/unit/activity-row.test.ts`
-  renders the row and asserts both tags, the screen-reader words and that the sentence
-  carries no roles (2 tests). `check` 0, `test` 343 passed in 43 files, `build` 0,
+  renders the row and asserts both tags, the `aria-label`, and that the sentence
+  carries no roles and no extra "from"/"to" words (2 tests). `check` 0, `test` 343 passed in 43 files, `build` 0,
   `secrets:check ok`. Not seen in the browser: the activity page still stops on its
   loading skeleton in the preview panel, as before.
 
