@@ -158,8 +158,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except Next assets, the favicon and static files. The scanner's
-    // wasm is fetched by a worker, which cannot carry the session redirect flow.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|wasm)$).*)",
+    // Everything except Next assets, the favicon, the robots policy and static files.
+    // The scanner's wasm is fetched by a worker, which cannot carry the session
+    // redirect flow, and `robots.txt` has to be readable signed out — without this it
+    // is treated as a protected page and redirected to sign-in.
+    "/((?!_next/static|_next/image|favicon.ico|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|wasm)$).*)",
   ],
 };
