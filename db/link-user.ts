@@ -21,7 +21,12 @@ import { fetchHostedIdentities } from "./hosted-auth";
  * By default the user joins both demo businesses, so the business selector can
  * be demonstrated without hand-written SQL. Pass `cafe` or `retail` to link one.
  *
- * Usage: `npm run db:link-user -- <user-uuid> <email> [cafe|retail|both]`
+ * `--name "Full Name"` also writes the account's name, which is what the roster and
+ * the activity feed show (0036, 0037). An account that signed in without going through
+ * the app's own registration has no name, so it appears as the handle from its address;
+ * this is where that gets fixed, without a migration naming one person.
+ *
+ * Usage: `npm run db:link-user -- <user-uuid> <email> [cafe|retail|both] [--name "Full Name"]`
  */
 const input = z.object({
   userId: z.uuid(
@@ -29,6 +34,7 @@ const input = z.object({
   ),
   email: z.email("Pass the user's email as the second argument."),
   demo: z.enum(["cafe", "retail", "both"]).default("both"),
+  fullName: z.string().trim().min(1).max(80).optional(),
 });
 
 const BUSINESS_IDS = {
@@ -37,10 +43,21 @@ const BUSINESS_IDS = {
 } as const;
 
 async function main(): Promise<void> {
+  // `--name` is a flag, the rest are positional, so it can sit anywhere on the line.
+  const args = process.argv.slice(2);
+  const nameAt = args.indexOf("--name");
+  const fullName =
+    nameAt === -1 ? undefined : args[nameAt + 1]?.trim() || undefined;
+  const positional =
+    nameAt === -1
+      ? args
+      : args.filter((_, index) => index !== nameAt && index !== nameAt + 1);
+
   const parsed = input.safeParse({
-    userId: process.argv[2],
-    email: process.argv[3],
-    demo: process.argv[4] ?? "both",
+    userId: positional[0],
+    email: positional[1],
+    demo: positional[2] ?? "both",
+    fullName,
   });
   if (!parsed.success) {
     throw new Error(
@@ -73,6 +90,16 @@ async function main(): Promise<void> {
   try {
     await client.query("begin");
     await writeAuthIdentity(client, identity);
+    if (parsed.data.fullName) {
+      await client.query(
+        `update auth.users
+            set raw_user_meta_data =
+                  coalesce(raw_user_meta_data, '{}'::jsonb)
+                  || jsonb_build_object('full_name', $2)
+          where id = $1`,
+        [identity.id, parsed.data.fullName],
+      );
+    }
     for (const demo of demos) {
       await client.query(
         `insert into business_members (business_id, user_id, role)
@@ -96,6 +123,9 @@ async function main(): Promise<void> {
         : "not confirmed"
     }, joined ${identity.createdAt.toISOString()}`,
   );
+  if (parsed.data.fullName) {
+    console.log(`link-user: named the account ${parsed.data.fullName}.`);
+  }
   console.log(
     demos.length > 1
       ? `link-user: now an owner of ${demos.join(" and ")}; the selector lists both demo businesses.`

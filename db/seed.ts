@@ -33,14 +33,17 @@ const DEMO_USERS = [
   {
     id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
     email: "owner@demo-cafe.invalid",
+    fullName: "Amina Haddad",
   },
   {
     id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
     email: "owner@demo-retail.invalid",
+    fullName: "Priya Nair",
   },
   {
     id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
     email: "staff@demo-cafe.invalid",
+    fullName: "Tomas Ferreira",
   },
 ] as const;
 
@@ -85,11 +88,17 @@ async function main(): Promise<void> {
         });
     }
 
+    // The name is what the roster and the activity feed show (0036, 0037); a demo
+    // account without one appears as `staff@demo-cafe` instead of a person. These
+    // three rows belong to the seed, so a re-run repairs an older database too.
     for (const user of DEMO_USERS) {
       await pool.query(
-        `insert into auth.users (id, email) values ($1, $2)
-         on conflict (id) do update set email = excluded.email`,
-        [user.id, user.email],
+        `insert into auth.users (id, email, raw_user_meta_data)
+         values ($1, $2, jsonb_build_object('full_name', $3::text))
+         on conflict (id) do update
+           set email = excluded.email,
+               raw_user_meta_data = excluded.raw_user_meta_data`,
+        [user.id, user.email, user.fullName],
       );
     }
 
