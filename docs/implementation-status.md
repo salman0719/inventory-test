@@ -499,6 +499,22 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — One display-name lookup; seeded members can be removed.**
+  `db/migrations/0040_member_display_name.sql` (41 tracked) adds
+  `private.member_display_name(uuid)` — full name, else the address local part, else "A
+  teammate" — and the roster, the claim, both member events and the feed call it; the
+  roster's column is now `display_name`, since that is what it is. Removing or renaming a
+  seeded member returned "Reload the page and try again." before any SQL ran:
+  `memberRefSchema` and `memberChangeSchema` used `z.uuid()`, which enforces RFC 4122
+  version and variant nibbles and so refuses the seed's ids (`cccccccc-…`); both are
+  `z.guid()` now, the loose form the invite schemas already used. Verified:
+  `db:migrate` applied 1 of 41; inside a rolled-back transaction as the owner,
+  `private.remove_member` on `staff@demo-cafe.invalid` returned `{"removed": true}` and
+  wrote "Removed Tomas Ferreira from the team"; the roster returns `display_name` for all
+  five members (names where the account has one, the address local part where not); the
+  new unit case accepts the seeded id in both member schemas; `test:db` 215 passed in 21
+  files, `test` 344 passed in 43 files, `check` 0, `build` 0, `secrets:check ok`.
+
 - **2026-12-04 — Demo accounts are named; `link-user` can name an account.**
   `db/seed.ts` writes `raw_user_meta_data ->> 'full_name'` for the three demo accounts
   (Amina Haddad, Priya Nair, Tomas Ferreira) and repairs an older database on a re-run,
