@@ -106,9 +106,6 @@ export const INVITE_TOKEN_HASH_REGEX = "^(?:[0-9a-f]{64})$";
 /** Days a link stays usable. The database refuses anything over 30. */
 export const INVITE_TTL_DAYS = 7;
 
-/** How many unused, unexpired links one business may hold at once. */
-export const INVITE_MAX_ACTIVE = 10;
-
 export function newInviteToken(): string {
   return randomBytes(32).toString("base64url");
 }

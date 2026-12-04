@@ -1,6 +1,5 @@
 import { withTenant, withVisitor } from "./db";
 import {
-  INVITE_MAX_ACTIVE,
   hashInviteToken,
   inviteExpiry,
   inviteFailureReason,
@@ -341,5 +340,3 @@ export async function previewInviteForVisitor(
   }
   return { status: "invalid" };
 }
-
-export { INVITE_MAX_ACTIVE };
