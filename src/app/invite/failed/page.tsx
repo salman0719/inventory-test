@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signOut } from "@/app/(app)/actions";
 import { InviteNotice, InviteShell } from "@/components/invite-shell";
 import {
   inviteFailureReasonSchema,
@@ -60,20 +61,28 @@ export default async function InviteFailedPage({
 }) {
   const { reason } = await searchParams;
   const parsed = inviteFailureReasonSchema.safeParse(reason);
-  const failure = FAILURES[parsed.success ? parsed.data : "invalid"];
+  const resolved = parsed.success ? parsed.data : "invalid";
+  const failure = FAILURES[resolved];
 
   // The refusal happens after confirmation, so most visitors here hold a session. A
   // signed-out one is there because the join form found the link spent; sign-in is
   // the right way out for them.
   const user = await getSessionUser();
 
+  // Every case but the address one leaves the account where it should be, so the way
+  // out is the app. The address case is the exception: the account that confirmed is
+  // the wrong one, and swapping it is the whole fix. A plain link to `/sign-in` is not
+  // enough — a signed-in browser is redirected away from it, which is exactly what the
+  // walkthrough showed — so that case signs out first and lands on the form.
+  const action = user
+    ? resolved === "email"
+      ? { submit: signOut, label: "Sign out and sign in with that address" }
+      : { href: "/", label: "Go to your account" }
+    : undefined;
+
   return (
     <InviteShell>
-      <InviteNotice
-        title={failure.title}
-        body={failure.body}
-        action={user ? { href: "/", label: "Go to your account" } : undefined}
-      />
+      <InviteNotice title={failure.title} body={failure.body} action={action} />
     </InviteShell>
   );
 }
