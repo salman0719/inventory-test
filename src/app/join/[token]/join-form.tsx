@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { joinPath, maskInviteEmail } from "@/lib/invite-input";
+import { joinPath } from "@/lib/invite-input";
 import { joinWithInvite, type JoinState } from "./actions";
 
 type Fields = { fullName: string; email: string };
@@ -17,14 +17,15 @@ const EMPTY: Fields = { fullName: "", email: "" };
  * It asks for no business, because the link decides which business: this is the only
  * registration a joiner ever sees, and it is not the owner's form. The address the
  * link names is shown masked, because the token can be forwarded; the action compares
- * the typed one before spending a confirmation email.
+ * the typed one before spending a confirmation email. The masking happens on the
+ * server: a raw address in this component's props would reach the browser.
  */
 export function JoinForm({
   inviteToken,
-  inviteEmail,
+  maskedEmail,
 }: {
   inviteToken: string;
-  inviteEmail: string | null;
+  maskedEmail: string | null;
 }) {
   const [state, formAction, pending] = useActionState<JoinState, FormData>(
     joinWithInvite,
@@ -100,9 +101,7 @@ export function JoinForm({
       <Field
         label="Email"
         hint={
-          inviteEmail
-            ? `This invitation is for ${maskInviteEmail(inviteEmail)}.`
-            : undefined
+          maskedEmail ? `This invitation is for ${maskedEmail}.` : undefined
         }
       >
         <Input

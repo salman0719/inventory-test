@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { InviteNotice, InviteShell } from "@/components/invite-shell";
-import { invitePath, inviteTokenSchema } from "@/lib/invite-input";
+import {
+  invitePath,
+  inviteTokenSchema,
+  maskInviteEmail,
+} from "@/lib/invite-input";
 import { previewInviteForVisitor } from "@/lib/invites";
 import { getSessionUser } from "@/lib/session";
 import { JoinForm } from "./join-form";
@@ -76,7 +80,13 @@ export default async function JoinPage({
         title="Join your team"
         description="This account joins the business that invited you. No business name is needed: the link decides which business, and the owner can see who joins."
       />
-      <JoinForm inviteToken={parsed.data} inviteEmail={invite.email} />
+      {/* Masked here, not in the form: a client component's props are serialised into
+          the payload the browser receives, so the raw address would be readable by
+          anyone the link was forwarded to. */}
+      <JoinForm
+        inviteToken={parsed.data}
+        maskedEmail={invite.email ? maskInviteEmail(invite.email) : null}
+      />
     </InviteShell>
   );
 }
