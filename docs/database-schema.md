@@ -45,7 +45,8 @@ two concurrent grants cannot both pass. The unique index is
 - token_hash: SHA-256 of the link's token; the raw token is never stored
 - email: the one address the link is for, lowercased and trimmed (decision 0020).
   Nullable only for links minted before `0030_invite_email_lock.sql`; minting now
-  refuses a link without one
+  refuses a link without one, and `0034_invite_join_only.sql` expires every row that
+  still had none (decision 0023)
 - created_by, created_at, expires_at
 - used_at, used_by (null until the link is claimed)
 
@@ -53,17 +54,22 @@ One row is one single-use link for one address (decisions 0019 and 0020). RLS is
 enabled with **no policies** and no grants: minting, listing, revoking, previewing
 and claiming all go through `private.create_business_invite`,
 `business_invites_list`, `revoke_business_invite`, `business_invite_preview` and
-`claim_business_invite`. The claim locks the row, refuses a used or expired link,
-then refuses an account whose `auth.users.email` is not the stored address
+`claim_business_invite`. The claim locks the row, refuses a used or expired link (a
+link with no stored address reads as expired, so an unbound bearer link is never
+claimable), refuses an account whose `auth.users.email` is not the stored address
 (`28000`) — before writing `used_at`, so a forwarded link is not burned — and then
-refuses an account that already holds any membership, the one-employment rule,
-before it inserts the `business_members` row in the same transaction.
+refuses an account with a `signup_requests` row still under review (`23505`: a
+business registration of its own cannot be combined with a membership) and an
+account that already holds any membership, the one-employment rule, before it
+inserts the `business_members` row in the same transaction.
 
 Minting refuses an address that already holds a membership (`23505`, decision 0021):
 it reads `auth.users` by address and raises before the row is inserted, so no invite,
 no event and no active slot is ever spent on a link the claim would refuse. The
 same-business case says so; the other-business case says the address works elsewhere
-without naming the business, which is not this owner's to know.
+without naming the business, which is not this owner's to know. It also refuses an
+address with a registration still under review (`23505`, `0034`), because the claim
+refuses that join for the same reason (decision 0023).
 
 `business_invite_visitor` is the one read for a holder with no session: it is granted
 to `app_user` directly, which is `noinherit` and cannot bypass RLS, so a connection

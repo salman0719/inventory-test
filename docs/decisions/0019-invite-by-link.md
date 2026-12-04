@@ -1,7 +1,7 @@
 # 0019 Invite by link
 
 - **Date:** 2026-12-03
-- **Status:** Accepted, amended by 0020 and 0021
+- **Status:** Accepted, amended by 0020, 0021 and 0023
 - **Context:** Decision 0018 deliberately had no invitation flow: people were
   attached only in the platform-admin panel, because the project holds no mail
   provider and the built-in Supabase mailer refuses addresses outside the
@@ -46,11 +46,11 @@ belong to, because the fix is a removal, not a retry.
 
 ## Flow
 
-| Step          | Signed out                                                                                                                  | Signed in                                                              |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Open the link | Business name is not shown; the page offers **Create an account** (`/register?invite=…`) and **Sign in** (`next=/invite/…`) | `/invite/<token>` shows the business and role, and one **Join** button |
-| Join          | Registration asks for name, email, password only; the invite hash travels in the sign-up metadata                           | The button claims the link and lands on the dashboard                  |
-| Confirm       | `/auth/confirm` claims the link after the address is proved; a refusal lands on `/invite/failed`, never a silent redirect   | —                                                                      |
+| Step          | Signed out                                                                                                                | Signed in                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Open the link | Business name is not shown; the page offers **Create an account** (`/join/<token>`) and **Sign in** (`next=/invite/…`)    | `/invite/<token>` shows the business and role, and one **Join** button |
+| Join          | Registration asks for name, email, password only; the invite hash travels in the sign-up metadata                         | The button claims the link and lands on the dashboard                  |
+| Confirm       | `/auth/confirm` claims the link after the address is proved; a refusal lands on `/invite/failed`, never a silent redirect | —                                                                      |
 
 ## Consequences
 
@@ -59,9 +59,7 @@ belong to, because the fix is a removal, not a retry.
 - The invitee still needs their own confirmation email. Custom SMTP (D2) remains the
   blocker for a real outside address, and locally the confirmation writes the local
   auth shim, not hosted GoTrue.
-- Staff no longer need a business name, so the phantom-registration path stops being
-  used. The joiner registration itself is removed in a follow-up slice, after this
-  path is proven.
+- Staff no longer need a business name, so the phantom-registration path stops being used. Decision 0023 finished the removal once this path was proven: `/join/<token>` is the only registration a joiner sees, and `/register` files a business registration alone.
 - `business_invites` has RLS enabled with no policies and no grants; the four
   `private.business_invite_*` functions are the only reads and writes.
 - The invite list never shows a token again: losing the link means revoking it and

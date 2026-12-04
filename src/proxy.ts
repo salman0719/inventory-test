@@ -102,7 +102,11 @@ export async function proxy(request: NextRequest) {
   // An invite link is opened by someone who has no account yet. The page itself
   // offers sign-in or registration and keeps the token in the path.
   const isInvite = pathname === "/invite" || pathname.startsWith("/invite/");
-  const isSignedOutPage = isSignIn || isRegister || isConfirm || isInvite;
+  // The joiner's account form. It is reachable without a session only: a signed-in
+  // visitor joins through the link itself, which is where the claim runs.
+  const isJoin = pathname === "/join" || pathname.startsWith("/join/");
+  const isSignedOutPage =
+    isSignIn || isRegister || isConfirm || isInvite || isJoin;
 
   if (!user && !isSignedOutPage) {
     const url = request.nextUrl.clone();
@@ -117,6 +121,17 @@ export async function proxy(request: NextRequest) {
   if (user && (isSignIn || isRegister)) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  // Already signed in: the join form has nothing to do, and the link is where the
+  // business, the role and the Join button are.
+  if (user && isJoin) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.startsWith("/join/")
+      ? `/invite/${pathname.slice("/join/".length)}`
+      : "/";
     url.search = "";
     return NextResponse.redirect(url);
   }

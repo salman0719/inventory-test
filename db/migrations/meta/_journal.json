@@ -239,6 +239,13 @@
       "when": 1797312000000,
       "tag": "0033_approval_one_employment",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797398400000,
+      "tag": "0034_invite_join_only",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import {
   inviteExpiry,
   invitePath,
   inviteTokenSchema,
+  joinPath,
   maskInviteEmail,
   newInviteToken,
   sameInviteEmail,
@@ -40,6 +41,12 @@ describe("invite tokens", () => {
 
   it("builds the path the owner copies", () => {
     expect(invitePath("abc")).toBe("/invite/abc");
+  });
+
+  it("builds the joiner's own route, encoded", () => {
+    expect(joinPath("abc")).toBe("/join/abc");
+    // A mistyped link has to reach the page's "not valid" state, not a 404.
+    expect(joinPath("a/b")).toBe("/join/a%2Fb");
   });
 });
 

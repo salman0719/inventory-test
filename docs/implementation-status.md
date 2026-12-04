@@ -165,6 +165,28 @@ Keep this file current. Do not report a task as complete until it has been verif
   no new account and links straight to sign-in with the link as `next`, because
   Supabase answers an existing address with a user that has no identities and sends
   nothing.
+- Join only through a link S10, 2026-12-04: the joiner's form left the owner's
+  registration. `0034_invite_join_only.sql` expires every invite minted before the
+  address lock that still names nobody, then asserts none is left claimable; the
+  claim, the signed-in preview and the anonymous visitor now treat a link with no
+  stored address as expired, so a row restored from an older dump is refused too.
+  Joining has its own route, `/join/<token>`: the signed-out link page's **Create an
+  account** button goes there, `/register?invite=…` redirects there, and `/register`
+  is the owner's form alone — the invalid-link state no longer offers “Create an
+  account without an invitation”, and the form has one shape. A signed-in visitor on
+  `/join/…` is sent back to `/invite/…`, which is where the claim runs. The wait
+  screen's “no registration” state explains that staff join through the owner's link;
+  **Sign out and register** and its `signOutAndRegister` action are gone, and plain
+  sign-out stays. An account with a `signup_requests` row under review cannot claim a
+  link (`23505`), and an owner cannot mint for such an address, so the
+  staff-plus-pending-owner pair `0033` refused at approval is refused at the join
+  instead. Decision 0023 records it. **Gates:** `npm run check` 0, `npm run test` 333
+  passed in 42 files, `npm run test:db` 214 passed in 21 files, `npm run build` exit 0,
+  `npm run secrets:check` ok; `db:migrate` applied 1, 35 tracked. **Database:** the
+  local database held one unbound link; after the migration 0 of its 3 links are both
+  unbound and active. The join page, the redirect from `/register?invite=…` and the
+  new wait-screen copy were not walked in a browser — a sign-up would spend the
+  mailer allowance — so those are covered by tests and the build only.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

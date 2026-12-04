@@ -1,21 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
-import { inviteTokenSchema } from "@/lib/invite-input";
+import { joinPath } from "@/lib/invite-input";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "Create an account — Stk" };
 
+/**
+ * Business registration, and nothing else.
+ *
+ * Joining a team used to be a mode of this page. It is not: an invited person creates
+ * the account on `/join/<token>`, which asks for no business name and files no
+ * registration. An old `?invite=…` link — including one whose token is invalid — is
+ * sent to that page rather than shown this form, so a joiner can never end up filing a
+ * business registration by following their own link.
+ */
 export default async function RegisterPage({
   searchParams,
 }: {
   searchParams: Promise<{ invite?: string }>;
 }) {
   const { invite } = await searchParams;
-  const parsed =
-    invite === undefined ? null : inviteTokenSchema.safeParse(invite);
-  const inviteToken = parsed?.success ? parsed.data : undefined;
-  const invalidInvite = invite !== undefined && inviteToken === undefined;
+  if (invite !== undefined) redirect(joinPath(invite));
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-panel px-4 py-10">
@@ -28,50 +35,21 @@ export default async function RegisterPage({
         </div>
         <div className="rounded border border-line bg-surface p-5">
           <div className="flex flex-col gap-4">
-            {invalidInvite ? (
-              <div className="flex flex-col gap-2">
-                <PageHeader
-                  size="sm"
-                  title="This invitation link is not valid"
-                  description="It may have been mistyped or revoked. Ask the owner for a new link."
-                />
-                <Link
-                  href="/register"
-                  className="text-[12px] underline hover:text-accent"
-                >
-                  Create an account without an invitation
-                </Link>
-              </div>
-            ) : inviteToken ? (
-              <>
-                <PageHeader
-                  size="sm"
-                  title="Join your team"
-                  description="This account joins the business that invited you. No business name is needed: the link decides which business, and the owner can see who joins."
-                />
-                <RegisterForm inviteToken={inviteToken} />
-              </>
-            ) : (
-              <>
-                <PageHeader
-                  size="sm"
-                  title="Create an account"
-                  description="One account per business owner. We review every registration before the business opens."
-                />
-                <RegisterForm />
-              </>
-            )}
+            <PageHeader
+              size="sm"
+              title="Create an account"
+              description="One account per business owner. We review every registration before the business opens."
+            />
+            <RegisterForm />
           </div>
         </div>
-        {invalidInvite ? null : (
-          <p className="mt-3 text-[11px] text-ink-faint">
-            Already have an account?{" "}
-            <Link href="/sign-in" className="underline hover:text-accent">
-              Sign in
-            </Link>
-            .
-          </p>
-        )}
+        <p className="mt-3 text-[11px] text-ink-faint">
+          Already have an account?{" "}
+          <Link href="/sign-in" className="underline hover:text-accent">
+            Sign in
+          </Link>
+          . Joining a team? Use the invite link the owner sent you.
+        </p>
       </div>
     </main>
   );

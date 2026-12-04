@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
+import { InviteNotice, InviteShell } from "@/components/invite-shell";
 import {
   INVITE_ROLE_LABELS,
   invitePath,
   inviteTokenSchema,
+  joinPath,
   maskInviteEmail,
 } from "@/lib/invite-input";
 import { previewInvite, previewInviteForVisitor } from "@/lib/invites";
@@ -24,9 +25,11 @@ export const metadata: Metadata = { title: "Invitation — Stk" };
  * available without sign-in, and it returns the address but not the business or the
  * role, which stay hidden until sign-in as decision 0019 chose.
  *
- * Signed in, the page shows what the link is for and one button, or says plainly that
- * this account is not the one it names. The token stays in the path until the claim,
- * and the database re-checks it there.
+ * Signed out, the only way to create an account is `/join/<token>` (decision 0023):
+ * that page asks for no business name and files no registration, so a joiner never
+ * touches the owner's form. Signed in, the page shows what the link is for and one
+ * button, or says plainly that this account is not the one it names. The token stays in
+ * the path until the claim, and the database re-checks it there.
  */
 export default async function InvitePage({
   params,
@@ -42,19 +45,19 @@ export default async function InvitePage({
 
   if (!parsed.success) {
     return (
-      <Shell>
+      <InviteShell>
         {reason === "email" ? (
-          <Notice
+          <InviteNotice
             title="That was a different address"
             body="The invitation is for another email address. Sign in with that one, or ask the owner for a link to this address."
           />
         ) : (
-          <Notice
+          <InviteNotice
             title="This link is not valid"
             body="It may have been mistyped, or revoked by the owner. Ask them for a new one."
           />
         )}
-      </Shell>
+      </InviteShell>
     );
   }
 
@@ -73,19 +76,19 @@ export default async function InvitePage({
           : null;
 
   return (
-    <Shell>
+    <InviteShell>
       {status === "invalid" ? (
-        <Notice
+        <InviteNotice
           title="This link is not valid"
           body="It may have been mistyped, or revoked by the owner. Ask them for a new one."
         />
       ) : status === "used" ? (
-        <Notice
+        <InviteNotice
           title="This link has been used"
           body="An invite works once. Ask the owner for a fresh link if you still need access."
         />
       ) : status === "expired" ? (
-        <Notice
+        <InviteNotice
           title="This link has expired"
           body="Invite links last seven days. Ask the owner to make another."
         />
@@ -104,7 +107,7 @@ export default async function InvitePage({
           ) : null}
           <div className="flex flex-col gap-2">
             <ButtonLink
-              href={`/register?invite=${inviteToken}`}
+              href={joinPath(inviteToken)}
               size="lg"
               variant="primary"
             >
@@ -162,38 +165,6 @@ export default async function InvitePage({
           </p>
         </>
       ) : null}
-    </Shell>
-  );
-}
-
-/** The centred card every state of the link shares. */
-function Shell({ children }: { children: ReactNode }) {
-  return (
-    <main className="flex min-h-dvh items-center justify-center bg-panel px-4 py-10">
-      <div className="w-full max-w-[420px]">
-        <div className="mb-3 flex items-baseline gap-2">
-          <span className="text-[17px] font-bold tracking-tight">Stk</span>
-          <span className="text-[11px] uppercase tracking-[0.07em] text-ink-muted">
-            Inventory
-          </span>
-        </div>
-
-        <div className="rounded border border-line bg-surface p-5">
-          <div className="flex flex-col gap-4">{children}</div>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function Notice({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <h1 className="text-[15px] font-semibold">{title}</h1>
-      <p className="text-[12px] text-ink-muted">{body}</p>
-      <a href="/sign-in" className="text-[12px] underline hover:text-accent">
-        Go to sign in
-      </a>
-    </div>
+    </InviteShell>
   );
 }

@@ -52,6 +52,17 @@ export function invitePath(token: string): string {
   return `/invite/${token}`;
 }
 
+/**
+ * Where a signed-out holder creates the account for a link.
+ *
+ * Separate from `/register` on purpose: that page files a business registration, and
+ * someone joining a team must never be on it. The token is encoded so a mistyped link
+ * reaches the page's own "not valid" state instead of a 404.
+ */
+export function joinPath(token: string): string {
+  return `/join/${encodeURIComponent(token)}`;
+}
+
 export function inviteExpiry(now: Date = new Date()): Date {
   return new Date(now.getTime() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000);
 }

@@ -24,6 +24,7 @@ const ids = {
   secondInvitee: randomUUID(),
   otherMember: randomUUID(),
   otherOwner: randomUUID(),
+  pendingApplicant: randomUUID(),
 };
 
 /** The addresses the fixture accounts carry; the claim compares against these. */
@@ -36,6 +37,7 @@ const emails = {
   secondInvitee: `INVITE-SECOND-${suffix}@TEST.INVALID`,
   otherMember: `invite-other-member-${suffix}@test.invalid`,
   otherOwner: `invite-other-owner-${suffix}@test.invalid`,
+  pendingApplicant: `invite-pending-${suffix}@test.invalid`,
 };
 
 function hash(label: string): string {
@@ -122,7 +124,7 @@ beforeAll(async () => {
     );
     await client.query(
       `insert into auth.users (id, email) values
-         ($1, $2), ($3, $4), ($5, $6), ($7, $8), ($9, $10), ($11, $12)`,
+         ($1, $2), ($3, $4), ($5, $6), ($7, $8), ($9, $10), ($11, $12), ($13, $14)`,
       [
         ids.owner,
         emails.owner,
@@ -136,6 +138,8 @@ beforeAll(async () => {
         emails.otherMember,
         ids.otherOwner,
         emails.otherOwner,
+        ids.pendingApplicant,
+        emails.pendingApplicant,
       ],
     );
     await client.query(
@@ -153,6 +157,14 @@ beforeAll(async () => {
         ids.otherOwner,
       ],
     );
+    // An account that asked to open its own business and is still waiting. It is not a
+    // member of anything, so only the pending-registration rule stops it joining.
+    await client.query(
+      `insert into signup_requests
+         (user_id, email, full_name, business_name, business_type, status)
+       values ($1, $2, 'Pending Applicant', 'Pending Cafe', 'cafe', 'pending')`,
+      [ids.pendingApplicant, emails.pendingApplicant],
+    );
     await client.query("commit");
   } finally {
     client.release();
@@ -163,6 +175,9 @@ afterAll(async () => {
   await pool.query("delete from businesses where id = any($1::uuid[])", [
     [ids.business, ids.otherBusiness],
   ]);
+  await pool.query("delete from signup_requests where user_id = $1", [
+    ids.pendingApplicant,
+  ]);
   await pool.query("delete from auth.users where id = any($1::uuid[])", [
     [
       ids.owner,
@@ -171,6 +186,7 @@ afterAll(async () => {
       ids.secondInvitee,
       ids.otherMember,
       ids.otherOwner,
+      ids.pendingApplicant,
     ],
   ]);
   await pool.end();
@@ -306,6 +322,23 @@ describe("minting a link", () => {
       [seeded],
     );
   });
+
+  it("refuses an address with a registration waiting for review", async () => {
+    // The claim refuses the pair as well, but the owner is the one holding the form
+    // and can still choose another person, so no dead link is minted at all.
+    await expect(
+      asUser(ids.owner, (client) =>
+        client.query(
+          "select private.create_business_invite($1, 'staff', $2, $3, now() + interval '1 day')",
+          [ids.business, hash("mint-pending"), emails.pendingApplicant],
+        ),
+      ),
+    ).rejects.toMatchObject({
+      code: "23505",
+      message:
+        "That address has a business registration waiting for review, so it cannot join a team yet.",
+    });
+  });
 });
 
 describe("claiming a link", () => {
@@ -371,7 +404,7 @@ describe("claiming a link", () => {
 
   it("refuses an account that already belongs somewhere", async () => {
     const tokenHash = hash("claim-member");
-    await seedInvite({ tokenHash });
+    await seedInvite({ tokenHash, email: emails.otherMember });
 
     await expect(
       asUser(ids.otherMember, (client) =>
@@ -420,13 +453,77 @@ describe("claiming a link", () => {
 
   it("refuses the owner of another business, so one account is never staff too", async () => {
     const tokenHash = hash("claim-other-owner");
-    await seedInvite({ tokenHash });
+    await seedInvite({ tokenHash, email: emails.otherOwner });
 
     await expect(
       asUser(ids.otherOwner, (client) =>
         client.query("select private.claim_business_invite($1)", [tokenHash]),
       ),
     ).rejects.toMatchObject({ code: "23505" });
+  });
+
+  it("refuses a link with no address, so no unbound bearer link can be claimed", async () => {
+    // The shape 0030 left behind: live, unused and naming nobody.
+    const tokenHash = hash("claim-unbound");
+    await seedInvite({ tokenHash, email: null });
+
+    await expect(
+      asUser(ids.secondInvitee, (client) =>
+        client.query("select private.claim_business_invite($1)", [tokenHash]),
+      ),
+    ).rejects.toMatchObject({ code: "22023" });
+
+    const row = await pool.query<{ used_at: Date | null }>(
+      "select used_at from business_invites where token_hash = $1",
+      [tokenHash],
+    );
+    expect(row.rows[0]?.used_at).toBeNull();
+  });
+
+  it("reports an unbound link as expired to a visitor and to its holder", async () => {
+    const tokenHash = hash("unbound-preview");
+    await seedInvite({ tokenHash, email: null });
+
+    const visitor = await asVisitor(async (client) => {
+      const result = await client.query<{ preview: { status: string } }>(
+        "select private.business_invite_visitor($1) as preview",
+        [tokenHash],
+      );
+      return result.rows[0]?.preview.status;
+    });
+    expect(visitor).toBe("expired");
+
+    const holder = await asUser(ids.owner, async (client) => {
+      const result = await client.query<{ preview: { status: string } }>(
+        "select private.business_invite_preview($1) as preview",
+        [tokenHash],
+      );
+      return result.rows[0]?.preview.status;
+    });
+    expect(holder).toBe("expired");
+  });
+
+  it("refuses an account with a business registration waiting for review", async () => {
+    const tokenHash = hash("claim-pending");
+    await seedInvite({ tokenHash, email: emails.pendingApplicant });
+
+    const error: unknown = await asUser(ids.pendingApplicant, (client) =>
+      client.query("select private.claim_business_invite($1)", [tokenHash]),
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      code: "23505",
+      message:
+        "This account has a business registration waiting for review, so it cannot join a team. Finish that first, or join with a different account.",
+    });
+
+    // Nothing is written: the person can be approved as an owner, or ask for the
+    // registration to be withdrawn, and the link still works afterwards.
+    const row = await pool.query<{ used_at: Date | null }>(
+      "select used_at from business_invites where token_hash = $1",
+      [tokenHash],
+    );
+    expect(row.rows[0]?.used_at).toBeNull();
   });
 });
 
@@ -533,7 +630,8 @@ describe("revoking and listing", () => {
 
   it("shows a held link's business and role, and reports a used one", async () => {
     const tokenHash = hash("preview");
-    await seedInvite({ tokenHash });
+    // The link names the account that holds it, so the preview reports it as active.
+    await seedInvite({ tokenHash, email: emails.owner });
 
     const active = await asUser(ids.owner, async (client) => {
       const result = await client.query<{ preview: { status: string } }>(

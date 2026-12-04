@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { signOut, signOutAndRegister } from "@/app/(app)/actions";
+import { signOut } from "@/app/(app)/actions";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -140,18 +140,13 @@ export default async function AwaitingApprovalPage() {
             <>
               <PageHeader
                 size="sm"
-                title="This account has no business"
-                description={`${user.email} is signed in, but no business is linked to it and there is no registration waiting for review. If you registered with a different address, sign in with that one.`}
+                title="This account is not part of a business"
+                description={`${user.email} is signed in, but no business is linked to it and no registration is waiting for review. Staff and viewers join a team by opening the invite link the owner sent: that link adds this account to the business. If you registered with a different address, sign in with that one.`}
               />
               <p className="mt-3 text-[11px] text-ink-faint">
-                The registration form is closed while an account is signed in,
-                so registering this address starts by signing out.
+                Opening a business of your own starts on the registration page
+                after signing out. Every business is reviewed before it opens.
               </p>
-              <form action={signOutAndRegister}>
-                <Button type="submit" size="lg" className="mt-2">
-                  Sign out and register
-                </Button>
-              </form>
             </>
           )}
 

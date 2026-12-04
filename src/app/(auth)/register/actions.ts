@@ -4,13 +4,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { resolveAppOrigin } from "@/lib/app-origin";
 import {
-  hashInviteToken,
-  inviteRegisterSchema,
-  maskInviteEmail,
-  sameInviteEmail,
-} from "@/lib/invite-input";
-import { claimInviteByHash, previewInviteForVisitor } from "@/lib/invites";
-import {
   ensureSignupRequest,
   registerErrorMessage,
   registerSchema,
@@ -21,8 +14,6 @@ export type RegisterState = {
   error?: string;
   /** Set when the account was created and the confirmation email was sent. */
   sentTo?: string;
-  /** The sign-up came from an invite link, so the wait copy does not apply. */
-  invite?: boolean;
 };
 
 /**
@@ -41,15 +32,18 @@ async function appOrigin(): Promise<string> {
   });
 }
 
+/**
+ * Owner registration: one account per business, reviewed before the business opens.
+ *
+ * This is the only place a business registration is filed, and it is deliberately not
+ * reachable from an invite link: joining a team is `/join/<token>`, which asks for no
+ * business at all. `/register?invite=…` is redirected there so an old link cannot land
+ * on this form.
+ */
 export async function register(
   _previous: RegisterState,
   formData: FormData,
 ): Promise<RegisterState> {
-  const inviteToken = formData.get("inviteToken");
-  if (typeof inviteToken === "string" && inviteToken !== "") {
-    return registerWithInvite(inviteToken, formData);
-  }
-
   const parsed = registerSchema.safeParse({
     fullName: formData.get("fullName"),
     businessName: formData.get("businessName"),
@@ -99,78 +93,4 @@ export async function register(
   }
 
   return { sentTo: email };
-}
-
-/**
- * Sign up from an invite link: no business name is asked for or stored, and the
- * invite's hash travels in the metadata so the confirmation step can claim it after
- * the address is proved. The claim itself re-checks expiry, use and membership.
- */
-async function registerWithInvite(
-  inviteToken: string,
-  formData: FormData,
-): Promise<RegisterState> {
-  const parsed = inviteRegisterSchema.safeParse({
-    fullName: formData.get("fullName"),
-    email: formData.get("email"),
-    password: formData.get("password"),
-    inviteToken,
-  });
-
-  if (!parsed.success) {
-    return {
-      error: parsed.error.issues[0]?.message ?? "Check the form and try again.",
-    };
-  }
-
-  const email = parsed.data.email.trim().toLowerCase();
-
-  // The link names one address (0020). Refusing here rather than after confirmation
-  // keeps a mistyped address from spending a confirmation email and creating an
-  // account nobody can then join with: the claim would refuse it afterwards.
-  const invite = await previewInviteForVisitor(parsed.data.inviteToken);
-  if (invite.status !== "active") redirect("/invite/failed");
-  if (invite.email && !sameInviteEmail(invite.email, email)) {
-    return {
-      error: `This invitation is for ${maskInviteEmail(invite.email)}. Use that address, or ask the owner for a new link.`,
-      invite: true,
-    };
-  }
-
-  const tokenHash = hashInviteToken(parsed.data.inviteToken);
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password: parsed.data.password,
-    options: {
-      emailRedirectTo: `${await appOrigin()}/auth/confirm`,
-      data: {
-        full_name: parsed.data.fullName,
-        invite_token_hash: tokenHash,
-      },
-    },
-  });
-
-  if (error) {
-    return { error: registerErrorMessage(error.code, error.message) };
-  }
-
-  if (data.user && data.user.identities?.length === 0) {
-    return { sentTo: email, invite: true };
-  }
-
-  // With confirmation off there is a session now, so the claim can happen here
-  // rather than in the email link.
-  if (data.session && data.user) {
-    const claimed = await claimInviteByHash(data.user.id, tokenHash);
-    redirect(
-      claimed.ok
-        ? "/"
-        : claimed.reason === "wrong-email"
-          ? "/invite/failed?reason=email"
-          : "/invite/failed",
-    );
-  }
-
-  return { sentTo: email, invite: true };
 }
