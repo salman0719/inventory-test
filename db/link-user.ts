@@ -95,7 +95,7 @@ async function main(): Promise<void> {
         `update auth.users
             set raw_user_meta_data =
                   coalesce(raw_user_meta_data, '{}'::jsonb)
-                  || jsonb_build_object('full_name', $2)
+                  || jsonb_build_object('full_name', $2::text)
           where id = $1`,
         [identity.id, parsed.data.fullName],
       );
