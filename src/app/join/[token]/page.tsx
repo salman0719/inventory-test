@@ -11,7 +11,10 @@ import { previewInviteForVisitor } from "@/lib/invites";
 import { getSessionUser } from "@/lib/session";
 import { JoinForm } from "./join-form";
 
-export const metadata: Metadata = { title: "Join your team — Stk" };
+export const metadata: Metadata = {
+  title: "Join your team — Stk",
+  robots: { index: false, follow: false },
+};
 
 /**
  * Registration for someone joining through an invite link, and the only place a person

@@ -13,7 +13,10 @@ import { previewInvite, previewInviteForVisitor } from "@/lib/invites";
 import { getSessionUser } from "@/lib/session";
 import { AcceptInviteForm } from "./accept-form";
 
-export const metadata: Metadata = { title: "Invitation — Stk" };
+export const metadata: Metadata = {
+  title: "Invitation — Stk",
+  robots: { index: false, follow: false },
+};
 
 /**
  * Where an invite link lands.

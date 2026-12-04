@@ -7,7 +7,10 @@ import {
 } from "@/lib/invite-input";
 import { getSessionUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Invitation — Stk" };
+export const metadata: Metadata = {
+  title: "Invitation — Stk",
+  robots: { index: false, follow: false },
+};
 
 /**
  * Where a claim that failed after the address was confirmed lands.
