@@ -24,7 +24,7 @@ export type Member = {
 type MemberRow = {
   user_id: string;
   email: string | null;
-  full_name: string | null;
+  display_name: string | null;
   role: string;
   created_at: Date;
   is_self: boolean;
@@ -51,14 +51,14 @@ export async function listMembers(
 ): Promise<Member[]> {
   return withTenant(userId, async (client) => {
     const result = await client.query<MemberRow>(
-      `select user_id, email, full_name, role, created_at, is_self
+      `select user_id, email, display_name, role, created_at, is_self
          from private.business_members_list($1)`,
       [businessId],
     );
     return result.rows.map((row) => ({
       userId: row.user_id,
       email: row.email ?? "",
-      name: memberDisplayName(row.full_name, row.email),
+      name: memberDisplayName(row.display_name, row.email),
       role: row.role as BusinessRole,
       isSelf: row.is_self,
       addedAt: row.created_at.toISOString(),

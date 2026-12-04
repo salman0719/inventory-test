@@ -43,7 +43,7 @@ async function asUser<T>(
 type MemberListRow = {
   user_id: string;
   email: string;
-  full_name: string | null;
+  display_name: string | null;
   role: string;
   is_self: boolean;
 };
@@ -137,14 +137,15 @@ describe("the roster", () => {
     const self = rows.find((row) => row.user_id === ids.staff);
     expect(self?.is_self).toBe(true);
     expect(self?.email).toBe(`staff-${suffix}@test.invalid`);
-    expect(self?.full_name).toBe("Sam Rivera");
-    expect(rows.find((row) => row.user_id === ids.ownerTwo)?.full_name).toBe(
+    expect(self?.display_name).toBe("Sam Rivera");
+    expect(rows.find((row) => row.user_id === ids.ownerTwo)?.display_name).toBe(
       "Ana Cruz",
     );
-    // This account never gave a name, so the roster falls back to its address.
-    expect(
-      rows.find((row) => row.user_id === ids.ownerOne)?.full_name,
-    ).toBeNull();
+    // This account never gave a name, so the shared lookup falls back to the part of
+    // its address before @.
+    expect(rows.find((row) => row.user_id === ids.ownerOne)?.display_name).toBe(
+      `owner-one-${suffix}`,
+    );
   });
 
   it("refuses another tenant's roster", async () => {
