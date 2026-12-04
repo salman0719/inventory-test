@@ -5,30 +5,9 @@ on: [push]
 jobs:
   ci:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        ports: ["5432:5432"]
-        env: { POSTGRES_DB: app, POSTGRES_USER: app, POSTGRES_PASSWORD: app }
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      mailpit:
-        image: axllent/mailpit
-        ports: ["1025:1025", "8025:8025"]
     env:
       PORT: 3000
       APP_URL: http://localhost:3000
-      DATABASE_URL: postgresql://app:app@localhost:5432/app
-      # The request middleware builds a Supabase client on every route and throws
-      # when these are empty, which 500s the app before the local auth shim can
-      # answer. CI has no hosted project, so they only have to be well-formed:
-      # no request carries a session cookie here, so nothing is verified against
-      # the dummy origin and every visitor is signed out.
-      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +16,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # One stack everywhere: local Supabase provides Postgres, GoTrue, Storage
+      # and Inbucket. The development auth shim is deleted, so a plain Postgres
+      # service can no longer migrate (the schema references auth.users).
+      - name: start local Supabase
+        run: |
+          npx supabase start
+          npx supabase status --output json | sed -n '/^{/,$p' > "$RUNNER_TEMP/supabase.json"
+          {
+            echo "DATABASE_URL=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).DB_URL')"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).API_URL')"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).PUBLISHABLE_KEY')"
+            echo "SUPABASE_SECRET_KEY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).SECRET_KEY')"
+          } >> "$GITHUB_ENV"
+      # The request middleware builds a Supabase client on every route and throws
+      # when the public URL is empty, so it points at the local stack above. The
+      # secret key authorises the seed's GoTrue admin calls only; the runner is
+      # ephemeral and nothing here is committed.
       # Fails when nothing is applied, so an empty or stale migrations folder
       # cannot pass CI again.
       - run: npm run db:migrate:ci
