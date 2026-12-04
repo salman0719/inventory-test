@@ -51,7 +51,7 @@ export function JoinForm({
         <div>
           <h2 className="text-[14px] font-semibold">Check your email</h2>
           <p className="mt-1 text-[12px] text-ink-muted">
-            We sent a confirmation link to{" "}
+            If that address is new, a confirmation link is on its way to{" "}
             <span className="font-medium text-ink">{state.sentTo}</span>. Open
             it and the account joins the team straight away.
           </p>
