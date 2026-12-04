@@ -31,6 +31,9 @@ export const ACTIVITY_ACTIONS = [
   "import.completed",
   "member.role_changed",
   "member.removed",
+  "invite.created",
+  "invite.revoked",
+  "invite.claimed",
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
@@ -42,7 +45,8 @@ export type ActivityEntityType =
   | "receipt"
   | "stocktake"
   | "import"
-  | "member";
+  | "member"
+  | "invite";
 
 export const ACTIVITY_FILTERS = [
   { value: "all", label: "Everything" },

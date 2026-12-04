@@ -25,6 +25,9 @@ const ACTION_LABELS: Record<string, string> = {
   "import.completed": "Import",
   "member.role_changed": "Role changed",
   "member.removed": "Member removed",
+  "invite.created": "Invite link made",
+  "invite.revoked": "Invite link revoked",
+  "invite.claimed": "Invite accepted",
 };
 
 export function activityLabel(action: string): string {

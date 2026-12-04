@@ -415,3 +415,46 @@ describe("activity feed", () => {
     expect(result.event?.summary).toBe("Received a delivery on PO-ACT-1");
   });
 });
+
+describe("invitation activity", () => {
+  it("keeps mint and revoke to the owner, and says only that someone joined", async () => {
+    await asUserCommitted(ids.owner, async (client) => {
+      await writeEvent(client, {
+        action: "invite.created",
+        entityType: "invite",
+        summary: "Created an invite link for staff",
+        detail: { role: "staff" },
+      });
+      await writeEvent(client, {
+        action: "invite.revoked",
+        entityType: "invite",
+        summary: "Revoked an invite link for staff",
+      });
+      await writeEvent(client, {
+        action: "invite.claimed",
+        entityType: "invite",
+        actorUserId: ids.staff,
+        summary: "dana joined through an invite link",
+      });
+    });
+
+    const owner = await asUser(ids.owner, (client) => feed(client));
+    const staff = await asUser(ids.staff, (client) => feed(client));
+    const viewer = await asUser(ids.viewer, (client) => feed(client));
+
+    expect(
+      owner.filter((row) => row.action.startsWith("invite.")),
+    ).toHaveLength(3);
+    expect(
+      staff.some(
+        (row) =>
+          row.action === "invite.created" || row.action === "invite.revoked",
+      ),
+    ).toBe(false);
+    const joined = staff.find((row) => row.action === "invite.claimed");
+    expect(joined?.summary).toBe("A teammate joined through an invite link.");
+    expect(
+      viewer.filter((row) => row.action.startsWith("invite.")),
+    ).toHaveLength(1);
+  });
+});
