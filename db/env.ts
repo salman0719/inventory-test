@@ -30,6 +30,25 @@ export function databaseUrl(): string {
 }
 
 /**
+ * The connection string for `app_user`, the role the application connects as.
+ *
+ * Written by `npm run db:app-role -- --local` (local Supabase) or the hosted
+ * `db:app-role` (Supabase session pooler). Unlike the owner URL, this role has
+ * no `bypassrls` and inherits nothing, so tests that use it exercise the exact
+ * grants the request path has.
+ */
+export function appDatabaseUrl(): string {
+  loadEnv();
+  const url = process.env.DATABASE_URL_APP;
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL_APP is not set. Run `npm run db:app-role:local` for the local database.",
+    );
+  }
+  return url;
+}
+
+/**
  * The hosted owner connection, used by migrations and the guarded demo seed.
  *
  * Supavisor exposes the same host on 5432 (session mode) and 6543 (transaction
@@ -76,22 +95,4 @@ export function hostedOwnerUrl(): string {
  */
 export function hostedSsl(): { rejectUnauthorized: boolean } {
   return { rejectUnauthorized: false };
-}
-
-/**
- * The `auth.uid()` shim belongs to development and CI only. Hosted Supabase
- * already owns the `auth` schema. Decide by host so no extra variable is needed,
- * with DB_AUTH_SHIM=1|0 as an explicit override.
- */
-export function needsAuthShim(url: string): boolean {
-  const override = process.env.DB_AUTH_SHIM;
-  if (override === "1") return true;
-  if (override === "0") return false;
-  let host: string;
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    return false;
-  }
-  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 }

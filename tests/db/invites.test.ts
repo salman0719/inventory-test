@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool, type PoolClient } from "pg";
-import { databaseUrl, loadEnv } from "../../db/env";
+import { appDatabaseUrl, databaseUrl, loadEnv } from "../../db/env";
 
 /**
  * Decisions 0019 and 0020 against real Postgres: an owner mints a link for one
@@ -13,6 +13,7 @@ import { databaseUrl, loadEnv } from "../../db/env";
  */
 loadEnv();
 const pool = new Pool({ connectionString: databaseUrl(), max: 4 });
+const appPool = new Pool({ connectionString: appDatabaseUrl(), max: 2 });
 const suffix = randomUUID().slice(0, 8);
 
 const ids = {
@@ -64,16 +65,17 @@ async function asUser<T>(
 
 /**
  * Run `fn` as `app_user` with no identity, the way a signed-out visitor's read runs.
- * The owner connection can assume the role; the app's own connection gives it the
- * same rights with none of `authenticated`'s grants, because it is `noinherit`.
+ *
+ * This connects as the role itself, exactly like the application's visitor path
+ * (`withVisitor`): the local owner is not a superuser, so it cannot `SET ROLE`
+ * to `app_user`, and `noinherit` keeps `authenticated`'s grants away here.
  */
 async function asVisitor<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
-  const client = await pool.connect();
+  const client = await appPool.connect();
   try {
     await client.query("begin");
-    await client.query("set local role app_user");
     return await fn(client);
   } finally {
     await client.query("rollback").catch(() => undefined);
@@ -197,6 +199,7 @@ afterAll(async () => {
     ],
   ]);
   await pool.end();
+  await appPool.end();
 });
 
 describe("minting a link", () => {

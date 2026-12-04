@@ -31,8 +31,6 @@
     "db:migrate:hosted": "tsx db/migrate.ts --hosted",
     "db:app-role": "tsx db/app-role.ts",
     "db:app-role:local": "tsx db/app-role.ts --local",
-    "db:link-user": "tsx db/link-user.ts",
-    "db:sync-auth": "tsx db/sync-auth.ts",
     "db:seed": "tsx db/seed.ts",
     "db:seed:hosted": "tsx db/seed-hosted.ts",
     "db:seed:account": "tsx db/seed-account.ts",

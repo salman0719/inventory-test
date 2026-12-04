@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
-import { databaseUrl, hostedOwnerUrl, hostedSsl, needsAuthShim } from "./env";
+import { databaseUrl, hostedOwnerUrl, hostedSsl } from "./env";
 
 /**
  * Apply committed migrations from db/migrations in order, exactly once.
@@ -10,15 +9,12 @@ import { databaseUrl, hostedOwnerUrl, hostedSsl, needsAuthShim } from "./env";
  * `--require-migrations` makes an empty run a failure, so CI cannot pass without
  * a migration having been applied. Local development may run this repeatedly.
  *
- * The development auth shim runs first: the schema references auth.users, which
- * exists on Supabase but not on compose or the CI service.
- *
- * `--hosted` applies the same migrations to Supabase using SUPABASE_DB_URL (owner
- * role, session pooler), so the local compose database stays the working one.
+ * Local development runs against local Supabase, whose GoTrue owns `auth.users`,
+ * so no identity shim is needed. `--hosted` applies the same migrations to the
+ * hosted project using SUPABASE_DB_URL (owner role, session pooler).
  */
 const REQUIRE_MIGRATIONS = process.argv.includes("--require-migrations");
 const HOSTED = process.argv.includes("--hosted");
-const SHIM_FILE = new URL("./dev/0001-auth-shim.sql", import.meta.url);
 
 async function appliedCount(pool: Pool): Promise<number> {
   const table = await pool.query<{ exists: boolean }>(
@@ -33,7 +29,6 @@ async function appliedCount(pool: Pool): Promise<number> {
 
 async function main(): Promise<void> {
   const url = HOSTED ? hostedOwnerUrl() : databaseUrl();
-  const shim = needsAuthShim(url);
   const pool = new Pool({
     connectionString: url,
     max: 1,
@@ -41,14 +36,9 @@ async function main(): Promise<void> {
   });
 
   try {
-    if (shim) {
-      await pool.query(readFileSync(SHIM_FILE, "utf8"));
-      console.log(
-        "migrate: development auth shim ensured (auth.uid from request.jwt.claims)",
-      );
-    } else {
-      console.log("migrate: hosted database, development auth shim skipped");
-    }
+    console.log(
+      `migrate: ${HOSTED ? "hosted Supabase" : "local Supabase"} (auth.users owned by GoTrue)`,
+    );
 
     const before = await appliedCount(pool);
     await migrate(drizzle(pool), { migrationsFolder: "db/migrations" });
