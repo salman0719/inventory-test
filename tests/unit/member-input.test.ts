@@ -27,6 +27,17 @@ describe("member input", () => {
     expect(parsed.success).toBe(false);
   });
 
+  it("accepts a seeded account id that is not an RFC versioned uuid", () => {
+    // The demo seed's ids carry no version or variant nibble. zod's `uuid()` refuses
+    // them, which made removing or renaming a seeded member fail with "Reload the page
+    // and try again." before the action ever reached the function.
+    const seeded = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    expect(memberRefSchema.safeParse({ userId: seeded }).success).toBe(true);
+    expect(
+      memberChangeSchema.safeParse({ userId: seeded, role: "staff" }).success,
+    ).toBe(true);
+  });
+
   it("refuses a member id that is not a uuid", () => {
     expect(memberRefSchema.safeParse({ userId: "not-a-uuid" }).success).toBe(
       false,
