@@ -8,7 +8,7 @@ import {
 } from "@/app/(app)/settings/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select, labelClass } from "@/components/ui/field";
+import { Select } from "@/components/ui/field";
 import {
   MEMBER_ROLES,
   MEMBER_ROLE_LABELS,
@@ -102,105 +102,100 @@ function MemberRow({
   }
 
   return (
-    <li className="flex flex-col gap-2 px-3 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium">
-            {member.name}
-            {member.isSelf ? (
-              <span className="ml-1.5 text-[11px] font-normal text-ink-faint">
-                (you)
-              </span>
-            ) : null}
-          </p>
-          <p className="truncate text-[11px] text-ink-faint">
-            {member.email || "No email on the account"}
-          </p>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+      {/* Name, address and controls on one line: the role label that used to sit
+          above the select made every row two controls tall for no extra meaning, and
+          a roster is scanned, not read. */}
+      <p className="min-w-0 flex-1 truncate text-[13px]">
+        <span className="font-medium">{member.name}</span>
+        {member.isSelf ? (
+          <span className="ml-1.5 text-[11px] font-normal text-ink-faint">
+            (you)
+          </span>
+        ) : null}
+        <span className="ml-1.5 text-[11px] text-ink-faint">
+          {member.email || "No email on the account"}
+        </span>
+      </p>
+
+      {canManage ? (
+        <div className="flex items-center gap-2">
+          <form action={roleAction} className="flex items-center gap-2">
+            <input type="hidden" name="userId" value={member.userId} />
+            <Select
+              name="role"
+              size="sm"
+              className="min-[600px]:w-auto"
+              value={role}
+              onChange={(event) => setRole(event.target.value as MemberRole)}
+              disabled={lastOwner}
+              aria-label={`Role for ${member.name}`}
+            >
+              {MEMBER_ROLES.map((value) => (
+                <option key={value} value={value}>
+                  {MEMBER_ROLE_LABELS[value]}
+                </option>
+              ))}
+            </Select>
+            <Button
+              type="submit"
+              size="sm"
+              variant="secondary"
+              pending={rolePending}
+              pendingLabel="Saving…"
+              disabled={lastOwner || role === member.role}
+            >
+              Save
+            </Button>
+          </form>
+
+          <form action={removeAction} onSubmit={confirmRemove}>
+            <input type="hidden" name="userId" value={member.userId} />
+            <Button
+              type="submit"
+              size="sm"
+              variant="danger"
+              pending={removePending}
+              pendingLabel="Removing…"
+              disabled={lastOwner}
+              title={
+                lastOwner ? "A business needs at least one owner." : undefined
+              }
+            >
+              Remove
+            </Button>
+          </form>
         </div>
-
-        {canManage ? (
-          <div className="flex items-end gap-2">
-            <form action={roleAction} className="flex items-end gap-2">
-              <input type="hidden" name="userId" value={member.userId} />
-              <label className="flex flex-col gap-1">
-                <span className={labelClass}>Role</span>
-                <Select
-                  name="role"
-                  size="sm"
-                  value={role}
-                  onChange={(event) =>
-                    setRole(event.target.value as MemberRole)
-                  }
-                  disabled={lastOwner}
-                  aria-label={`Role for ${member.name}`}
-                >
-                  {MEMBER_ROLES.map((value) => (
-                    <option key={value} value={value}>
-                      {MEMBER_ROLE_LABELS[value]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <Button
-                type="submit"
-                size="sm"
-                variant="secondary"
-                pending={rolePending}
-                pendingLabel="Saving…"
-                disabled={lastOwner || role === member.role}
-              >
-                Save
-              </Button>
-            </form>
-
-            <form action={removeAction} onSubmit={confirmRemove}>
-              <input type="hidden" name="userId" value={member.userId} />
-              <Button
-                type="submit"
-                size="sm"
-                variant="danger"
-                pending={removePending}
-                pendingLabel="Removing…"
-                disabled={lastOwner}
-                title={
-                  lastOwner ? "A business needs at least one owner." : undefined
-                }
-              >
-                Remove
-              </Button>
-            </form>
-          </div>
-        ) : (
-          <Badge tone={member.role === "owner" ? "accent" : "neutral"}>
-            {MEMBER_ROLE_LABELS[member.role]}
-          </Badge>
-        )}
-      </div>
+      ) : (
+        <Badge tone={member.role === "owner" ? "accent" : "neutral"}>
+          {MEMBER_ROLE_LABELS[member.role]}
+        </Badge>
+      )}
 
       {lastOwner ? (
-        <p className="text-[11px] text-warning">
+        <p className="w-full text-[11px] text-warning">
           {member.isSelf ? "You are" : `${member.name} is`} the only owner. Make
           someone else an owner before changing this role or removing them.
         </p>
       ) : null}
 
       {roleState.error ? (
-        <p role="alert" className="text-[11.5px] text-danger">
+        <p role="alert" className="w-full text-[11.5px] text-danger">
           {roleState.error}
         </p>
       ) : null}
       {roleState.ok ? (
-        <p role="status" className="text-[11.5px] text-success">
+        <p role="status" className="w-full text-[11.5px] text-success">
           Role saved.
         </p>
       ) : null}
       {removeState.error ? (
-        <p role="alert" className="text-[11.5px] text-danger">
+        <p role="alert" className="w-full text-[11.5px] text-danger">
           {removeState.error}
         </p>
       ) : null}
       {removeState.ok ? (
-        <p role="status" className="text-[11.5px] text-success">
+        <p role="status" className="w-full text-[11.5px] text-success">
           Member removed.
         </p>
       ) : null}
