@@ -77,9 +77,14 @@ beforeEach(() => {
   mocks.cookiesAdapter = undefined;
   mocks.next.mockImplementation(() => ({
     kind: "next",
+    headers: new Headers(),
     cookies: { set: mocks.setCookie },
   }));
-  mocks.redirect.mockImplementation((url: URL) => ({ kind: "redirect", url }));
+  mocks.redirect.mockImplementation((url: URL) => ({
+    kind: "redirect",
+    url,
+    headers: new Headers(),
+  }));
 });
 
 describe("the proxy session check", () => {
@@ -160,6 +165,31 @@ describe("the proxy session check", () => {
     const url = mocks.redirect.mock.calls[0]?.[0] as URL;
     expect(url.pathname).toBe("/sign-in");
     expect(url.searchParams.get("next")).toBe("/products?page=2");
+  });
+});
+
+describe("the app-wide headers on every response", () => {
+  it("sets them on a rendered page", async () => {
+    mocks.getClaims.mockResolvedValue({
+      data: { claims: { sub: USER_ID } },
+      error: null,
+    });
+
+    const response = (await proxy(requestFor("/products"))) as Response;
+
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("sets them on a redirect too", async () => {
+    mocks.getClaims.mockResolvedValue({ data: null, error: null });
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+
+    const response = (await proxy(requestFor("/products"))) as Response;
+
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
 });
 
