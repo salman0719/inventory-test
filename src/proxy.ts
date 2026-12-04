@@ -1,11 +1,24 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { APP_SECURITY_HEADERS } from "./lib/app-headers";
 import { timed } from "./lib/nav-timing";
 import {
   encodeVerifiedEmail,
   VERIFIED_USER_EMAIL_HEADER,
   VERIFIED_USER_ID_HEADER,
 } from "./lib/verified-session";
+
+/**
+ * Every response leaving here carries the app-wide headers, redirects included: a
+ * bounced request still renders a page, and framing matters most on the screens that
+ * ask for a decision. Static files are outside the matcher and do not get them.
+ */
+function withHeaders(response: NextResponse): NextResponse {
+  for (const [name, value] of Object.entries(APP_SECURITY_HEADERS)) {
+    response.headers.set(name, value);
+  }
+  return response;
+}
 
 /**
  * Session verification and route protection.
@@ -113,7 +126,7 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/sign-in";
     url.search = "";
     if (pathname !== "/") url.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(url);
+    return withHeaders(NextResponse.redirect(url));
   }
 
   // Already signed in: neither form has anything to do. `/auth/confirm` is left
@@ -122,7 +135,7 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
-    return NextResponse.redirect(url);
+    return withHeaders(NextResponse.redirect(url));
   }
 
   // Already signed in: the join form has nothing to do, and the link is where the
@@ -133,14 +146,14 @@ export async function proxy(request: NextRequest) {
       ? `/invite/${pathname.slice("/join/".length)}`
       : "/";
     url.search = "";
-    return NextResponse.redirect(url);
+    return withHeaders(NextResponse.redirect(url));
   }
 
   const response = NextResponse.next({ request });
   for (const { name, value, options } of pendingCookies) {
     response.cookies.set(name, value, options);
   }
-  return response;
+  return withHeaders(response);
 }
 
 export const config = {
