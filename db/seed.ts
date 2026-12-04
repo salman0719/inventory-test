@@ -1,8 +1,9 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { databaseUrl, needsAuthShim } from "./env";
+import { databaseUrl, loadEnv } from "./env";
 import * as schema from "./schema";
 import { CATALOGUES, DEMO_BUSINESSES } from "./seed-demo";
+import { ensureLocalAuthUsers } from "./seed-auth";
 import {
   countSeedRows,
   seedDemoCatalogue,
@@ -10,7 +11,7 @@ import {
 } from "./seed-shared";
 
 /**
- * Idempotent demo seed: two businesses, three demo users, their memberships,
+ * Idempotent demo seed: three demo accounts, two businesses, their memberships,
  * fictional suppliers, the catalogue (60 cafe ingredients, 160 retail lines) and
  * opening stock.
  *
@@ -20,14 +21,14 @@ import {
  * Two cafe purchase orders demonstrate the receiving flow; the retail store stays
  * empty, which is a valid first state for a new business.
  *
- * Development and CI only: it writes to auth.users, which Supabase owns. A hosted
- * database is rejected; `db:seed:hosted` loads the same baseline there.
+ * Local Supabase only: `auth.users` belongs to GoTrue, so the accounts are
+ * created through its admin API (`SUPABASE_SECRET_KEY`) and keep their fixture
+ * ids, which is what the memberships and the ledger reference. A non-loopback
+ * database is refused outright.
  */
 /**
  * Reserved `.invalid` addresses (RFC 2606), deliberately unusable as real
- * accounts. `email` is unique in both this shim and Supabase Auth, so fixtures
- * that borrowed a real-looking address made `db:link-user` fail for anyone who
- * had registered that address in Supabase.
+ * accounts.
  */
 const DEMO_USERS = [
   {
@@ -65,14 +66,40 @@ const DEMO_MEMBERSHIPS = [
   },
 ] as const;
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 async function main(): Promise<void> {
   const url = databaseUrl();
-  if (!needsAuthShim(url)) {
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    throw new Error("seed: DATABASE_URL is not a valid URL.");
+  }
+  if (!LOOPBACK_HOSTS.has(host)) {
     throw new Error(
-      "seed: refusing to write demo users to a hosted database. " +
-        "Supabase Auth owns auth.users; use `db:seed:hosted` there.",
+      `seed: refusing a non-loopback database (${host}). ` +
+        "Demo data is local-only; use `db:seed:account` against a real business.",
     );
   }
+
+  loadEnv();
+  const apiUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!apiUrl) {
+    throw new Error(
+      "seed: NEXT_PUBLIC_SUPABASE_URL is not set. It must be the local Supabase API (http://127.0.0.1:54321).",
+    );
+  }
+
+  const identities = await ensureLocalAuthUsers({
+    apiUrl,
+    secretKey: process.env.SUPABASE_SECRET_KEY ?? "",
+    password: process.env.LOCAL_DEV_AUTH_PASSWORD ?? "LocalDevPass123!",
+    users: [...DEMO_USERS],
+  });
+  console.log(
+    `seed: auth — ${identities.created} created, ${identities.updated} updated in GoTrue`,
+  );
 
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema });
@@ -86,20 +113,6 @@ async function main(): Promise<void> {
           target: schema.businesses.id,
           set: { name: business.name, businessType: business.businessType },
         });
-    }
-
-    // The name is what the roster and the activity feed show (0036, 0037); a demo
-    // account without one appears as `staff@demo-cafe` instead of a person. These
-    // three rows belong to the seed, so a re-run repairs an older database too.
-    for (const user of DEMO_USERS) {
-      await pool.query(
-        `insert into auth.users (id, email, raw_user_meta_data)
-         values ($1, $2, jsonb_build_object('full_name', $3::text))
-         on conflict (id) do update
-           set email = excluded.email,
-               raw_user_meta_data = excluded.raw_user_meta_data`,
-        [user.id, user.email, user.fullName],
-      );
     }
 
     for (const membership of DEMO_MEMBERSHIPS) {
