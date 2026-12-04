@@ -499,6 +499,24 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — Member events and the feed's byline name the person.**
+  `db/migrations/0037_member_event_names.sql` (38 tracked) rebuilds the existing
+  `member.role_changed` and `member.removed` rows from the member id and roles they
+  already carry, and both functions now take the name from
+  `raw_user_meta_data ->> 'full_name'` with the address local part as fallback;
+  `db/migrations/0038_activity_actor_name.sql` (39 tracked) returns `actor_name`
+  instead of `actor_email`, so the byline beside every summary is a name — 0035 had
+  hidden a join's summary while its byline still showed the newcomer's handle.
+  Verified: `npm run db:migrate` applied 1 of 38, then 1 of 39; the staff role's feed
+  reads "George Michael joined through an invite link · George Michael"; inside a
+  rolled-back transaction the role-change backfill turned a stored "Changed
+  codemen.salman+staff2 from owner to staff" into "Changed George Michael from owner to
+  staff"; `npm run test:db` 215 passed in 21 files (the roster test asserts names and
+  the fallback for an unnamed account, the role-change and removal tests assert the
+  written sentences), `npm run check` 0, `npm run test` 341 passed in 42 files,
+  `npm run build` 0, `secrets:check ok`. Not exercised in the browser: the activity
+  page was not reloaded after these two migrations.
+
 - **2026-12-04 — The roster and the feed name people, not addresses.**
   `db/migrations/0036_member_names.sql` (37 tracked) adds `full_name` to
   `private.business_members_list` (dropped and recreated for the new return type, its
