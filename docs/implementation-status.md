@@ -506,10 +506,10 @@ Add date, task, verification method, and result.
   `db/link-user.ts` takes `--name "Full Name"`, the path for a real account that signed
   in without the app's registration. Verified: `npm run db:seed` reported 3 demo users
   and the three names are in `auth.users`; `db:link-user -- 7de96fda… owner@cafe.test
-cafe --name "Salman"` linked the account and wrote the name (its first run failed on an
+cafe --name "Apu"` linked the account and wrote the name (its first run failed on an
   untyped `$2` inside `jsonb_build_object`, fixed with a cast, and the transaction rolled
   back); the historical `member.role_changed` row was re-run through the 0039 statement so
-  it reads "Changed Salman's role". Gates for this slice: `test:db` 215 passed in 21
+  it reads "Changed Apu's role". Gates for this slice: `test:db` 215 passed in 21
   files, `test` 343 passed in 43 files, `check` 0, `build` 0, `secrets:check ok`.
 
 - **2026-12-04 — A role change reads as tags, not as words in the sentence.**
