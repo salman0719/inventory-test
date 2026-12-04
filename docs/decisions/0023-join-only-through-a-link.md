@@ -64,6 +64,11 @@
     a second employment, or a registration still under review — is no longer sent
     after a new link, which the claim would refuse the same way; both pages say the
     link is still unused, because the refusal raises before `used_at`.
+  - The address refusal is the one case whose fix is a different account, so its
+    notice signs out before showing the sign-in form: a signed-in browser is
+    redirected away from `/sign-in`, so a link alone would have bounced back to the
+    app. Masking the invited address happens on the server — a client component's
+    props are serialised into the response — because the token can be forwarded.
   - A link made before the address lock keeps its business and role in the list but is
     expired everywhere; the owner mints a new one.
   - The wait screen no longer offers a one-click way to register a business from a

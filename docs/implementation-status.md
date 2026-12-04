@@ -211,10 +211,24 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   refused claim itself was not produced — a real sign-up spends the mailer allowance —
   so the routing from `/auth/confirm` rests on typecheck and the unit tests.
   **Walked in a browser (localhost:25000, signed-in session):** the four states render
-  their own heading and body at 1000×640, the session gets “Go to your account”, and
-  the shots are in `local/invite-failure/screenshots` (untracked). The expired body
-  and the pending and member copy were shortened after that walk; the pending heading
-  now says the registration is still under review.
+  their own heading and body at 1000×640, the three account cases get “Go to your
+  account”, and the shots are in `local/invite-failure/screenshots` (untracked). The
+  expired body and the pending and member copy were shortened after that walk; the
+  pending heading now says the registration is still under review.
+  **Review of the same path (`9541350`, `0c62516`, `56b141b`):** three holes closed.
+  `/join/<token>` passed the invite's address into a client component, so the raw
+  address sat in the response the browser receives while the hint on screen showed it
+  masked; masking moved to the server, and the walkthrough confirmed the response now
+  carries one masked address and no raw one. The join form's “We sent a confirmation
+  link” was untrue for an address that already has an account — exactly the person
+  re-invited after a refused claim — and now reads conditionally. The address refusal
+  offered “Go to your account”; the walkthrough showed why replacing that with a plain
+  `/sign-in` link does not work, because a signed-in browser is redirected away from
+  `/sign-in` and back to its account. That case now signs out first through the
+  notice's own button, and the same walkthrough clicked it: `/sign-in` with the form,
+  then back in as the demo owner. The four failure states and the join form were read
+  in the preview browser; no refused claim was produced end to end, so `/auth/confirm`
+  still rests on typecheck and the unit tests.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and
