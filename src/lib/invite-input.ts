@@ -28,6 +28,76 @@ export const inviteTokenSchema = z
   .trim()
   .regex(INVITE_TOKEN_PATTERN, "That invitation link is not valid.");
 
+/**
+ * Why the database refused a claim, as `claim_business_invite` reports it.
+ *
+ * Declared here rather than beside the claim so the failure page's mapping can be a
+ * pure function of it, with no database import; `src/lib/invites.ts` types its own
+ * result with this union.
+ */
+export const INVITE_CLAIM_REFUSALS = [
+  "expired",
+  "used",
+  "invalid",
+  "already-member",
+  "wrong-email",
+  "forbidden",
+] as const;
+
+export type InviteClaimRefusal = (typeof INVITE_CLAIM_REFUSALS)[number];
+
+/**
+ * What the failure page explains, one case per thing the person has to do about it.
+ *
+ * A closed set because `?reason=` arrives from the browser: the page parses it against
+ * this list and falls back to `invalid` instead of rendering a value it was handed.
+ */
+export const INVITE_FAILURE_REASONS = [
+  "email",
+  "member",
+  "pending",
+  "expired",
+  "invalid",
+] as const;
+
+export type InviteFailureReason = (typeof INVITE_FAILURE_REASONS)[number];
+
+export const inviteFailureReasonSchema = z.enum(INVITE_FAILURE_REASONS);
+
+/**
+ * The claim's own refusal, as the failure page names it.
+ *
+ * `22023` covers an expired link and one already used, and neither has a fix on the
+ * link, so they share a page. `23505` covers the two account conflicts, which the
+ * claim tells apart only by which check it reached: a registration under review is
+ * checked before a second employment, so `hasPendingRegistration` — the caller's own
+ * request row — decides which one stopped it. A refusal with no explanation of its
+ * own (`forbidden`, a token that no longer exists) is the generic invalid link.
+ */
+export function inviteFailureReason(
+  refusal: InviteClaimRefusal,
+  hasPendingRegistration: boolean,
+): InviteFailureReason {
+  switch (refusal) {
+    case "wrong-email":
+      return "email";
+    case "already-member":
+      return hasPendingRegistration ? "pending" : "member";
+    case "used":
+    case "expired":
+      return "expired";
+    default:
+      return "invalid";
+  }
+}
+
+/** The failure page for a reason; the generic case is the bare path. */
+export function inviteFailurePath(reason: InviteFailureReason): string {
+  return reason === "invalid"
+    ? "/invite/failed"
+    : `/invite/failed?reason=${reason}`;
+}
+
 /** The stored form. Matches `business_invites_token_hash_check` in migration 0029. */
 export const INVITE_TOKEN_HASH_PATTERN = /^[0-9a-f]{64}$/;
 

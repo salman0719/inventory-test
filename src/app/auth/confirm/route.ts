@@ -2,8 +2,12 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { shimIdentityFromUser, syncDevAuthUser } from "@/lib/auth-shim";
-import { INVITE_TOKEN_HASH_REGEX } from "@/lib/invite-input";
-import { claimInviteByHash } from "@/lib/invites";
+import {
+  INVITE_TOKEN_HASH_REGEX,
+  inviteFailurePath,
+  type InviteFailureReason,
+} from "@/lib/invite-input";
+import { claimFailureReason, claimInviteByHash } from "@/lib/invites";
 import { ensureSignupRequest } from "@/lib/signup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -73,10 +77,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // `email` is the claim's wrong-address refusal: the account that confirmed is not
-  // the one the link names, which the failure page explains differently from a used
-  // or expired link.
-  let inviteFailure: "email" | "other" | null = null;
+  // A refused claim becomes one of the failure page's own reasons — the address, a
+  // second employment, a registration still under review, or a link that is spent — so
+  // the page says what to do instead of sending the person after a new link that would
+  // fail in the same way.
+  let inviteFailure: InviteFailureReason | null = null;
 
   if (user) {
     // First, and separately: a shim that cannot be written must not stop a confirmed
@@ -98,11 +103,11 @@ export async function GET(request: NextRequest) {
       try {
         const claimed = await claimInviteByHash(user.id, inviteHash.data);
         if (!claimed.ok) {
-          inviteFailure = claimed.reason === "wrong-email" ? "email" : "other";
+          inviteFailure = await claimFailureReason(user.id, claimed);
           console.warn("auth/confirm: invite not claimed");
         }
       } catch (error) {
-        inviteFailure = "other";
+        inviteFailure = "invalid";
         console.error("auth/confirm: could not claim the invite", error);
       }
     } else {
@@ -124,8 +129,12 @@ export async function GET(request: NextRequest) {
   }
 
   const url = request.nextUrl.clone();
-  url.pathname = inviteFailure ? "/invite/failed" : "/";
+  url.pathname = "/";
   url.search = "";
-  if (inviteFailure === "email") url.searchParams.set("reason", "email");
+  if (inviteFailure) {
+    const failure = new URL(inviteFailurePath(inviteFailure), url.origin);
+    url.pathname = failure.pathname;
+    url.search = failure.search;
+  }
   return NextResponse.redirect(url);
 }

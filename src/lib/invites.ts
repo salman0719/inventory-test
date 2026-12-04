@@ -3,9 +3,13 @@ import {
   INVITE_MAX_ACTIVE,
   hashInviteToken,
   inviteExpiry,
+  inviteFailureReason,
+  type InviteClaimRefusal,
+  type InviteFailureReason,
   type InviteRole,
   newInviteToken,
 } from "./invite-input";
+import { getSignupRequest } from "./signup";
 
 /**
  * Invite links (decision 0019): database access only.
@@ -220,13 +224,7 @@ export type InviteClaimResult =
   | { ok: true; businessName: string; role: InviteRole }
   | {
       ok: false;
-      reason:
-        | "expired"
-        | "used"
-        | "invalid"
-        | "already-member"
-        | "wrong-email"
-        | "forbidden";
+      reason: InviteClaimRefusal;
       message?: string;
     };
 
@@ -289,6 +287,25 @@ export async function claimInvite(
   token: string,
 ): Promise<InviteClaimResult> {
   return claimInviteByHash(userId, hashInviteToken(token));
+}
+
+/**
+ * A refused claim, as the failure page names it.
+ *
+ * The one fact the claim's SQLSTATE cannot carry is which `23505` it was, and the
+ * person is told a different thing for each. The claim checks a registration under
+ * review before it looks at memberships, so a pending row of the caller's own is
+ * exactly what stopped it; the read failing falls back to the membership sentence
+ * rather than swallowing the refusal.
+ */
+export async function claimFailureReason(
+  userId: string,
+  claim: Exclude<InviteClaimResult, { ok: true }>,
+): Promise<InviteFailureReason> {
+  const pending =
+    claim.reason === "already-member" &&
+    (await getSignupRequest(userId).catch(() => null))?.status === "pending";
+  return inviteFailureReason(claim.reason, pending);
 }
 
 /**

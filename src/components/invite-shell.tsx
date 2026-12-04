@@ -25,14 +25,28 @@ export function InviteShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** A link that cannot be used, with the one action that helps: sign in. */
-export function InviteNotice({ title, body }: { title: string; body: string }) {
+/**
+ * A link that cannot be used, with the one action that helps.
+ *
+ * Sign-in is the right way out for a signed-out holder; a person who is already
+ * signed in — the claim runs after confirmation, while a session exists — is offered
+ * their account instead, through `action`.
+ */
+export function InviteNotice({
+  title,
+  body,
+  action = { href: "/sign-in", label: "Go to sign in" },
+}: {
+  title: string;
+  body: string;
+  action?: { href: string; label: string };
+}) {
   return (
     <div className="flex flex-col gap-2">
       <h1 className="text-[15px] font-semibold">{title}</h1>
       <p className="text-[12px] text-ink-muted">{body}</p>
-      <a href="/sign-in" className="text-[12px] underline hover:text-accent">
-        Go to sign in
+      <a href={action.href} className="text-[12px] underline hover:text-accent">
+        {action.label}
       </a>
     </div>
   );

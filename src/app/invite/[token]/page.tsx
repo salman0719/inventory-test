@@ -33,30 +33,20 @@ export const metadata: Metadata = { title: "Invitation — Stk" };
  */
 export default async function InvitePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ reason?: string }>;
 }) {
   const { token } = await params;
-  const { reason } = await searchParams;
   const parsed = inviteTokenSchema.safeParse(token);
   const user = await getSessionUser();
 
   if (!parsed.success) {
     return (
       <InviteShell>
-        {reason === "email" ? (
-          <InviteNotice
-            title="That was a different address"
-            body="The invitation is for another email address. Sign in with that one, or ask the owner for a link to this address."
-          />
-        ) : (
-          <InviteNotice
-            title="This link is not valid"
-            body="It may have been mistyped, or revoked by the owner. Ask them for a new one."
-          />
-        )}
+        <InviteNotice
+          title="This link is not valid"
+          body="It may have been mistyped, or revoked by the owner. Ask them for a new one."
+        />
       </InviteShell>
     );
   }

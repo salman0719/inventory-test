@@ -6,6 +6,9 @@ import {
   inviteCreateSchema,
   inviteEmailSchema,
   inviteExpiry,
+  inviteFailurePath,
+  inviteFailureReason,
+  inviteFailureReasonSchema,
   invitePath,
   inviteTokenSchema,
   joinPath,
@@ -115,6 +118,45 @@ describe("maskInviteEmail", () => {
     ]) {
       const local = address.slice(0, address.lastIndexOf("@"));
       expect(maskInviteEmail(address)).not.toContain(local);
+    }
+  });
+});
+
+describe("inviteFailureReason", () => {
+  it("gives the wrong address its own page", () => {
+    expect(inviteFailureReason("wrong-email", false)).toBe("email");
+  });
+
+  it("splits the one 23505 into the two conflicts behind it", () => {
+    // The claim refuses a registration under review before it looks at memberships,
+    // so the caller's pending row is what stopped a link with an existing account.
+    expect(inviteFailureReason("already-member", true)).toBe("pending");
+    expect(inviteFailureReason("already-member", false)).toBe("member");
+  });
+
+  it("gives an expired link and a used one the same page", () => {
+    // Both are 22023 and neither is fixed by anything on the link.
+    expect(inviteFailureReason("used", false)).toBe("expired");
+    expect(inviteFailureReason("expired", false)).toBe("expired");
+  });
+
+  it("falls back to the generic invalid link when there is nothing to explain", () => {
+    expect(inviteFailureReason("invalid", false)).toBe("invalid");
+    expect(inviteFailureReason("forbidden", false)).toBe("invalid");
+  });
+});
+
+describe("inviteFailurePath", () => {
+  it("names the reason, except the generic case", () => {
+    expect(inviteFailurePath("member")).toBe("/invite/failed?reason=member");
+    expect(inviteFailurePath("pending")).toBe("/invite/failed?reason=pending");
+    expect(inviteFailurePath("invalid")).toBe("/invite/failed");
+  });
+
+  it("parses only the reasons the page has copy for", () => {
+    expect(inviteFailureReasonSchema.safeParse("pending").success).toBe(true);
+    for (const value of [undefined, "", "PENDING", "already-member", "other"]) {
+      expect(inviteFailureReasonSchema.safeParse(value).success).toBe(false);
     }
   });
 });

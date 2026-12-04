@@ -187,6 +187,30 @@ Keep this file current. Do not report a task as complete until it has been verif
   unbound and active. The join page, the redirect from `/register?invite=…` and the
   new wait-screen copy were not walked in a browser — a sign-up would spend the
   mailer allowance — so those are covered by tests and the build only.
+- Invite refusal reasons, 2026-12-04: `/invite/failed` is a page of its own. It had
+  been resolving to the invalid-token state of `/invite/<token>` — the literal `failed`
+  parsed as a token — so every refused claim read “This link is not valid”, including
+  a person stopped by their own account, who was then sent after a new link that would
+  be refused the same way. The confirm route and the join action now pass the claim's
+  reason: `email` (`28000`); `member` and `pending` (both `23505`, told apart by the
+  caller's `signup_requests` row, which the claim checks before memberships);
+  `expired` (`22023`, an expiry and a second use sharing one page because neither has
+  a fix on the link); and the generic invalid link for a token that no longer exists.
+  `?reason=` is parsed against a closed set in `invite-input.ts` and never printed; the
+  mapping there is pure and unit-tested, with the one database read behind
+  `claimFailureReason` in `lib/invites.ts`. The two account pages say the link is still
+  unused, so the fix is finishing the conflict, not re-minting. `InviteNotice` takes
+  the action it offers: a signed-in visitor — the claim runs after confirmation — gets
+  their account instead of sign-in. Decision 0023 records it. **Gates:** `npm run
+check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
+  (`/invite/failed` in the route list), `npm run secrets:check` ok. No migration and
+  no SQL change, so `npm run test:db` was not rerun. **HTTP on localhost:25000:**
+  `?reason=pending|member|expired` each returned 200 with its own heading,
+  `?reason=bogus` and the bare path returned the generic invalid link, and
+  `/invite/<token>` and `/join/<token>` still render their own invalid states. A
+  refused claim itself was not produced — a real sign-up spends the mailer allowance —
+  so the routing from `/auth/confirm` rests on typecheck and the unit tests, and the
+  pages were not looked at in a browser.
 - Navigation, 2026-11-29 (`f74d0ee`): the rail is seven
   destinations, down from ten. Stocktake is a secondary action in the Inventory
   header and Reorder one in the Purchase orders header; both keep their URLs, and

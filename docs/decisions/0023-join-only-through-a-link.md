@@ -1,7 +1,7 @@
 # 0023 — Joining happens only through a link, never through business registration
 
 - **Date:** 2026-12-04
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-04: the refusal page carries the claim's reason)
 - **Context:** 0019–0021 gave an owner an invite link bound to one address, but the
   joiner's form was still a mode of `/register`, the page that files a business
   registration. Three ways back onto that page were left open:
@@ -37,6 +37,17 @@
      claim's refusal is the same conflict `0033` refuses at approval — one account
      cannot own a new business and be staff in another — caught where the person can
      still choose, and it raises before `used_at`, so the link survives the decision.
+  6. A claim refused after confirmation carries its reason into `/invite/failed`, which
+     is now a route of its own. It had been resolving to the invalid-token state of
+     `/invite/<token>` — the literal `failed` parsed as a token — so every refusal read
+     “This link is not valid”, including the two the person could actually do
+     something about. The reason is all that is known at that point: the raw token is
+     gone once the confirmation link is opened and only its hash was kept. `?reason=`
+     names one of five cases and is parsed against a closed set, never printed: the
+     address (`28000`); a second employment and a registration under review (both
+     `23505`, told apart by the caller's own `signup_requests` row, which the claim
+     checks before memberships); an expired or already-used link (`22023`, one page
+     because neither has a fix on the link); and the generic invalid link.
 - **Why not just let the approval refuse it:** by then the person believes they have
   joined, the owner believes the seat is filled, and the queue holds a request that
   can only be rejected. The refusal costs one sentence at the join and leaves the
@@ -49,6 +60,10 @@
   - A person who already filed a registration must finish or have it withdrawn before
     a link will join them. The refusal says so; nothing is written and the link is not
     burned.
+  - A refusal now names the one thing to fix. Someone stopped by their own account —
+    a second employment, or a registration still under review — is no longer sent
+    after a new link, which the claim would refuse the same way; both pages say the
+    link is still unused, because the refusal raises before `used_at`.
   - A link made before the address lock keeps its business and role in the list but is
     expired everywhere; the owner mints a new one.
   - The wait screen no longer offers a one-click way to register a business from a

@@ -5,11 +5,16 @@ import { redirect } from "next/navigation";
 import { resolveAppOrigin } from "@/lib/app-origin";
 import {
   hashInviteToken,
+  inviteFailurePath,
   inviteRegisterSchema,
   maskInviteEmail,
   sameInviteEmail,
 } from "@/lib/invite-input";
-import { claimInviteByHash, previewInviteForVisitor } from "@/lib/invites";
+import {
+  claimFailureReason,
+  claimInviteByHash,
+  previewInviteForVisitor,
+} from "@/lib/invites";
 import { registerErrorMessage } from "@/lib/signup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -66,7 +71,13 @@ export async function joinWithInvite(
   // keeps a mistyped address from spending a confirmation email and creating an
   // account nobody can then join with: the claim would refuse it afterwards.
   const invite = await previewInviteForVisitor(parsed.data.inviteToken);
-  if (invite.status !== "active") redirect("/invite/failed");
+  if (invite.status !== "active") {
+    // Spent and expired share the failure page's one case; a token that no longer
+    // exists is the generic invalid link.
+    redirect(
+      inviteFailurePath(invite.status === "invalid" ? "invalid" : "expired"),
+    );
+  }
   if (invite.email && !sameInviteEmail(invite.email, email)) {
     return {
       error: `This invitation is for ${maskInviteEmail(invite.email)}. Use that address, or ask the owner for a new link.`,
@@ -105,9 +116,7 @@ export async function joinWithInvite(
     redirect(
       claimed.ok
         ? "/"
-        : claimed.reason === "wrong-email"
-          ? "/invite/failed?reason=email"
-          : "/invite/failed",
+        : inviteFailurePath(await claimFailureReason(data.user.id, claimed)),
     );
   }
 
