@@ -499,6 +499,23 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — Local Supabase replaces compose Postgres; the auth shim and sync path are deleted** (branch `feat/local-supabase-migration`, unmerged).
+  `supabase@3.5.0` is pinned and `supabase start` provides Postgres 17, GoTrue,
+  Storage, PostgREST and Inbucket on 54321–54324. All 14 accounts were recreated
+  in GoTrue with their original UUIDs (GoTrue honours an explicit `id`), and the
+  business data restored exactly (products 223, movements 221, members 13 after the
+  seed). RLS was proved against real `auth.uid()`: an owner sees 220 products
+  across 2 businesses, Demo Cafe staff 60 in 1, a non-member 0, anon 0 — the same
+  counts through password grant → JWT → PostgREST. `app_user` is minted in local
+  Supabase (`DATABASE_URL_APP` → 54322; bare reads denied 42501) and the invite
+  visitor tests now connect as the role instead of `SET ROLE` (the local owner is
+  not a superuser). `db/seed` creates its three fixture accounts through the GoTrue
+  admin API (`db/seed-auth.ts`, loopback-guarded) and stays idempotent; the shim
+  files, `db:link-user`, `db:sync-auth`, `needsAuthShim` and the confirm-route
+  write are deleted, and CI starts the Supabase stack instead of a pg-service.
+  Gates on the deletion: `check` 0, `test` 338 passed in 42 files, `test:db` 215
+  passed in 21 files, `build` 0, `secrets:check ok`.
+
 - **2026-12-04 — One display-name lookup; seeded members can be removed.**
   `db/migrations/0040_member_display_name.sql` (41 tracked) adds
   `private.member_display_name(uuid)` — full name, else the address local part, else "A
