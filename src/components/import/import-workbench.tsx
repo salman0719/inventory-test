@@ -45,6 +45,9 @@ const DEFAULT_OPTIONS: ImportOptions = {
   partial: false,
 };
 
+/** The review paints this many valid rows; the rest is one click away. */
+const VALID_ROWS_SHOWN = 10;
+
 type ImportResult = Extract<ConfirmImportResult, { ok: true }>;
 
 export function ImportWorkbench({
@@ -660,9 +663,13 @@ function ReviewStep({
   const { notices: missingNotices, rowErrors } = groupMissingNotices(
     evaluation.rows,
   );
-  const preview = evaluation.rows
-    .filter((row) => row.status === "new" || row.status === "update")
-    .slice(0, 10);
+  const valid = evaluation.rows.filter(
+    (row) => row.status === "new" || row.status === "update",
+  );
+  // A 500-row file would make the review step unreasonably tall, so only the
+  // first rows paint until the reader asks for the rest.
+  const [showAllValid, setShowAllValid] = useState(false);
+  const preview = showAllValid ? valid : valid.slice(0, VALID_ROWS_SHOWN);
 
   return (
     <section className="rounded border border-line bg-surface">
@@ -862,10 +869,24 @@ function ReviewStep({
             </tbody>
           </Table>
         </div>
-        {importable > preview.length ? (
-          <p className="border-t border-line px-2 py-1 text-[11px] text-ink-muted">
-            and {importable - preview.length} more valid row
-            {importable - preview.length === 1 ? "" : "s"}.
+        {importable > VALID_ROWS_SHOWN ? (
+          <p className="flex flex-wrap items-baseline gap-x-1 border-t border-line px-2 py-1 text-[11px] text-ink-muted">
+            {showAllValid ? (
+              <span>Showing all {importable} valid rows.</span>
+            ) : (
+              <span>
+                and {importable - preview.length} more valid row
+                {importable - preview.length === 1 ? "" : "s"}.
+              </span>
+            )}
+            <button
+              type="button"
+              aria-expanded={showAllValid}
+              onClick={() => setShowAllValid((value) => !value)}
+              className="font-medium underline underline-offset-2 hover:text-ink"
+            >
+              {showAllValid ? "Show fewer" : `Show all ${importable}`}
+            </button>
           </p>
         ) : null}
       </div>
