@@ -10,11 +10,10 @@ import {
 } from "./seed-demo";
 
 /**
- * Catalogue, order, and count helpers shared by `db:seed` (local fixtures)
- * and `db/seed-hosted.ts` (Supabase Auth identity). The SQL here is the demo
- * baseline: change it once and both seeds stay identical. The only deliberate
- * difference between the seeds is *who* rows are attributed to — passed in as
- * `createdBy` because local fixtures do not exist in hosted `auth.users`.
+ * Catalogue, order, and count helpers for `db:seed`. The SQL here is the demo
+ * baseline. *Who* rows are attributed to is passed in as `createdBy`, because
+ * the seed takes owner ids and never creates identity itself — local fixtures
+ * do not exist in hosted `auth.users`.
  */
 
 /**

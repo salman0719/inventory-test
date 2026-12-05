@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { databaseUrl, hostedOwnerUrl, hostedSsl } from "./env";
+import { databasePoolConfig } from "./env";
 import { buildResetPayload, type DemoBusinessType } from "./seed-demo";
 
 /**
@@ -20,8 +20,9 @@ import { buildResetPayload, type DemoBusinessType } from "./seed-demo";
  *   npm run db:seed:account -- --business <uuid> --dataset cafe --replace \
  *     --apply --confirm "REPLACE Demo Cafe"
  *
- * Hosted databases require --hosted. Production environments require
- * --production and ALLOW_PRODUCTION_DEMO_SEED=1.
+ * One connection contract: DATABASE_URL in both environments, different
+ * values per environment (local Supabase vs the hosted owner URL).
+ * Production environments require --production and ALLOW_PRODUCTION_DEMO_SEED=1.
  */
 
 const USAGE = `Usage:
@@ -37,8 +38,6 @@ Options:
   --apply                 Actually write. Without it, only a dry run is printed.
   --confirm "<phrase>"    Must be exactly "SEED <business name>" for an empty
                           business, or "REPLACE <business name>" when replacing.
-  --hosted                Use SUPABASE_DB_URL (session pooler) instead of the
-                          local DATABASE_URL.
   --production            Acknowledge a production environment. Also requires
                           ALLOW_PRODUCTION_DEMO_SEED=1.
   --help                  Print this message.
@@ -48,8 +47,8 @@ Safety:
     creates businesses or users.
   - It never writes unless --apply and the exact --confirm phrase are present.
   - A non-empty business is refused unless --replace is also present.
-  - Local and hosted targets are explicit; a non-loopback DATABASE_URL is
-    refused unless --hosted is passed.
+  - The target is whatever DATABASE_URL points at; the dry run names it
+    before anything is written.
   - The write is one transaction; a failure rolls back.
 `;
 
@@ -59,7 +58,6 @@ type Args = {
   replace: boolean;
   apply: boolean;
   confirm?: string;
-  hosted: boolean;
   production: boolean;
 };
 
@@ -67,7 +65,6 @@ function readArgs(argv: string[]): Args | null {
   const args: Args = {
     replace: false,
     apply: false,
-    hosted: false,
     production: false,
   };
 
@@ -80,10 +77,6 @@ function readArgs(argv: string[]): Args | null {
     }
     if (arg === "--apply") {
       args.apply = true;
-      continue;
-    }
-    if (arg === "--hosted") {
-      args.hosted = true;
       continue;
     }
     if (arg === "--production") {
@@ -177,30 +170,14 @@ async function main(): Promise<void> {
     );
   }
 
-  const url = args.hosted ? hostedOwnerUrl() : databaseUrl();
-  const host = new URL(url).hostname;
-  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(host);
-
-  if (args.hosted && loopback) {
-    throw new Error(
-      "--hosted was passed but the configured URL is loopback. Use the local script for local data.",
-    );
-  }
-  if (!args.hosted && !loopback) {
-    throw new Error(
-      `Refusing a non-loopback database (${host}) without --hosted. Use --hosted for Supabase.`,
-    );
-  }
+  const { connectionString, ssl } = databasePoolConfig();
+  const host = new URL(connectionString).hostname;
 
   if (args.dataset && args.dataset !== "cafe" && args.dataset !== "retail") {
     throw new Error("--dataset must be cafe or retail.");
   }
 
-  const pool = new Pool({
-    connectionString: url,
-    max: 1,
-    ssl: args.hosted ? hostedSsl() : undefined,
-  });
+  const pool = new Pool({ connectionString, max: 1, ssl });
 
   const client = await pool.connect();
   try {
@@ -279,6 +256,7 @@ async function main(): Promise<void> {
 
     console.log("seed-account: target");
     console.log(`  business: ${target.name} (${target.id})`);
+    console.log(`  database: ${host}`);
     console.log(
       `  type: ${target.business_type} · currency ${target.currency_code}`,
     );

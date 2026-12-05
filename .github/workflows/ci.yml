@@ -74,8 +74,9 @@ jobs:
         run: |
           npm run db:app-role:local
           grep '^DATABASE_URL_APP=' .env.local >> "$GITHUB_ENV"
-      # Twice: the seed must be idempotent.
-      - run: npm run db:seed && npm run db:seed
+      # Auth first: the seed takes owner ids and never creates identity.
+      # Twice after that: the seed must be idempotent.
+      - run: npm run db:seed:auth && npm run db:seed && npm run db:seed
       - run: npm run test:run
       # Real Postgres, real migrations: cross-tenant reads and ledger write
       # protection are proved here, not by hand.

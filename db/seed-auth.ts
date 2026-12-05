@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { loadEnv } from "./env";
+import { DEMO_USERS } from "./seed-demo";
 
 /**
  * Ensure demo accounts exist in the local Supabase Auth (GoTrue), by UUID.
@@ -118,4 +120,40 @@ export async function ensureLocalAuthUsers(input: {
   }
 
   return { created, updated };
+}
+
+/**
+ * Local GoTrue bootstrap: `npm run db:seed:auth` ensures the three fixture
+ * accounts before `db:seed` verifies them. Split out of the seed so the seed
+ * itself never touches identity — it takes owner ids and only reads
+ * `auth.users`. Loopback-only, same as the module above.
+ */
+async function main(): Promise<void> {
+  loadEnv();
+  const apiUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!apiUrl) {
+    throw new Error(
+      "seed-auth: NEXT_PUBLIC_SUPABASE_URL is not set. It must be the local Supabase API (http://127.0.0.1:54321).",
+    );
+  }
+
+  const identities = await ensureLocalAuthUsers({
+    apiUrl,
+    secretKey: process.env.SUPABASE_SECRET_KEY ?? "",
+    password: process.env.LOCAL_DEV_AUTH_PASSWORD ?? "LocalDevPass123!",
+    users: [...DEMO_USERS],
+  });
+  console.log(
+    `seed-auth: ok — ${identities.created} created, ${identities.updated} updated in GoTrue`,
+  );
+}
+
+if (process.argv[1]?.endsWith("seed-auth.ts")) {
+  main().catch((error: unknown) => {
+    console.error(
+      "seed-auth: failed —",
+      error instanceof Error ? error.message : error,
+    );
+    process.exitCode = 1;
+  });
 }

@@ -615,6 +615,24 @@ cafe --name "Apu"` linked the account and wrote the name (its first run failed o
   server was returning the rendered payload, on a restarted dev server, a cleared
   `.next`, and a production build; the rule is covered by the database test above.
 
+- **2026-12-05 — Seeds converged (Phase F).** `db/seed.ts` is the one demo
+  seed: it takes `<cafeOwner> [<retailOwner> [<cafeStaff>]]`, defaults to the
+  local fixture ids with no arguments, verifies each id read-only against
+  `auth.users`, and never writes identity. Fixture creation moved to
+  `db/seed-auth.ts` (`npm run db:seed:auth`). `db/seed-hosted.ts` deleted;
+  `db/seed-account.ts` lost `--hosted` and both refusal guards — both CLIs
+  share one `DATABASE_URL` contract (`databasePoolConfig` in `db/env.ts`:
+  loopback connects plain, remote hosts get pooler TLS, 6543 switches to
+  session mode). `DEMO_USERS` lives in `db/seed-demo.ts`. Decision in
+  `docs/decisions/0025-seed-convergence.md` (supersedes DR5 of 0017). Verified
+  locally: `db:seed:auth` 0 created / 3 updated twice; `db:seed` twice with
+  identical counts (6 businesses, 3 memberships, 223 products, 221 opening
+  movements, 4 orders — the Phase E baseline); bad-UUID and unknown-user ids
+  refused with no writes; `db:seed:account` dry run prints the database host
+  and refuses a non-empty business without `--replace`. Gates:
+  check 0, test 338/42, test:db 215/21, build 0, secrets:check ok. CI runs
+  `db:seed:auth` before the double seed.
+
 - **2026-11-26 — Demo reset removed from Settings; guarded account seeding CLI
   added.** Deleted `src/components/settings/reset-demo-panel.tsx`,
   `src/app/(app)/settings/actions.ts` and `src/lib/demo.ts`; Settings no longer

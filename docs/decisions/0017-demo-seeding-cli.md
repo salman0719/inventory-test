@@ -47,6 +47,9 @@ action easier to reach, not safer.
   `DATABASE_URL` is refused unless `--hosted` is passed; `--hosted` uses
   `SUPABASE_DB_URL` and refuses a loopback URL. A production environment needs
   `--production` and `ALLOW_PRODUCTION_DEMO_SEED=1`.
+  **Superseded 2026-12-05 by 0025:** the seeds share one `DATABASE_URL`
+  contract (`databasePoolConfig`); `--hosted` and both refusal guards are
+  gone. The production gate stands.
 - **DR6 — One implementation.** The command reuses `buildResetPayload` and
   `private.reset_demo_business`; it does not grow a second seeding SQL path.
   The write runs in one transaction, and a failure rolls back. The function stays

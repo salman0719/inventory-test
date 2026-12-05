@@ -86,6 +86,41 @@ export function hostedOwnerUrl(): string {
 }
 
 /**
+ * One connection contract for the seed CLIs (`db:seed`, `db:seed:account`):
+ * `DATABASE_URL` in both environments, different values per environment.
+ * Local Supabase is loopback with no TLS; a non-loopback host is a hosted
+ * pooler and gets the same trust level as Supabase's own connection strings
+ * (encryption without CA verification). A 6543 transaction-pooler URL is
+ * switched to session mode (5432), mirroring `hostedOwnerUrl`, and the switch
+ * is logged.
+ */
+export function databasePoolConfig(): {
+  connectionString: string;
+  ssl?: { rejectUnauthorized: boolean };
+} {
+  const raw = databaseUrl();
+
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error("DATABASE_URL is not a valid URL.");
+  }
+
+  if (url.port === "6543") {
+    url.port = "5432";
+    console.log(
+      "seed: URL uses the transaction pooler (6543); switching to session mode (5432)",
+    );
+  }
+
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  return loopback
+    ? { connectionString: url.toString() }
+    : { connectionString: url.toString(), ssl: hostedSsl() };
+}
+
+/**
  * Hosted Supabase requires TLS; compose and the CI service do not offer it.
  *
  * The Supavisor pooler presents a self-signed chain, so verification fails even
