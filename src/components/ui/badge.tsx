@@ -29,9 +29,10 @@ export type BadgeTone =
 export type BadgeVariant = "pill" | "decision" | "tag";
 
 /**
- * `fill` is the tint and the text; `line` is the same tint as a border, used by
- * the two variants that draw one. `neutral` and `faint` are the greys: a draft
- * against a cancelled order, an archived record against a quiet one.
+ * `fill` is the tint and the text; `line` is the same tint as a border, drawn
+ * by every variant so a pill keeps its edge on a tinted panel. `neutral` and
+ * `faint` are the greys: a draft against a cancelled order, an archived record
+ * against a quiet one.
  */
 const TONES: Record<BadgeTone, { fill: string; line: string }> = {
   neutral: { fill: "bg-panel text-ink-muted", line: "border-line" },
@@ -49,7 +50,7 @@ const TONES: Record<BadgeTone, { fill: string; line: string }> = {
 };
 
 const VARIANTS: Record<BadgeVariant, string> = {
-  pill: "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap",
+  pill: "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap",
   decision:
     "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.02em] whitespace-nowrap",
   tag: "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] tracking-[0.06em] uppercase whitespace-nowrap",
@@ -72,12 +73,7 @@ export function Badge({
   const { fill, line } = TONES[tone];
   return (
     <span
-      className={[
-        VARIANTS[variant],
-        fill,
-        variant === "pill" ? "" : line,
-        className,
-      ]
+      className={[VARIANTS[variant], fill, line, className]
         .filter(Boolean)
         .join(" ")}
     >
