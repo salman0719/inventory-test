@@ -15,13 +15,15 @@ import { PurchaseOrderPanel } from "./purchase-order-panel";
 export function OrderPanelColumn() {
   const { href, closeHref } = usePanels();
   const params = new URL(href, "http://panel.local").searchParams;
+  const orderId = params.get("order") ?? "";
+  // An order id wins over the create flag: `new=true` describes a panel with no
+  // order in it, so a URL carrying both is asking for the order.
   const mode =
-    params.get("new") === "true"
+    orderId === "" && params.get("new") === "true"
       ? "create"
-      : params.get("edit") === "true"
+      : orderId !== "" && params.get("edit") === "true"
         ? "edit"
         : "detail";
-  const orderId = params.get("order") ?? "";
   const saved = params.get("saved") ?? "";
   const query = new URLSearchParams({
     mode,

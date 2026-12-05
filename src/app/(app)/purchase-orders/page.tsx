@@ -138,8 +138,17 @@ export default async function PurchaseOrdersPage({
                 <PurchaseOrderTable
                   orders={orders}
                   currency={active.currencyCode}
+                  // A row click replaces whatever the panel was showing, so the
+                  // create and edit flags must not survive into the new href: left
+                  // in, `new=true` would win over `order` and reopen the blank
+                  // editor instead of the order the person clicked.
                   rowHref={(orderId) =>
-                    hrefFor({ order: orderId, saved: undefined })
+                    hrefFor({
+                      order: orderId,
+                      new: undefined,
+                      edit: undefined,
+                      saved: undefined,
+                    })
                   }
                   canViewValues={canViewValues}
                 />
