@@ -152,6 +152,45 @@ function splitQuantity(label: string) {
 }
 
 /**
+ * The sentence a damaged or rejected quantity has to carry.
+ *
+ * Shared on purpose: the receiving form marks the line before it posts, and the
+ * schema refuses the same line at the boundary, so the two cannot drift apart.
+ */
+export const DISCREPANCY_REASON_MESSAGE =
+  "Say what was wrong with the delivery.";
+
+/** A discrepancy with no sentence is the part nobody can act on later. */
+export function discrepancyNeedsReason(line: {
+  damaged: string;
+  rejected: string;
+  reason: string | null;
+}): boolean {
+  return (
+    Number(line.damaged) + Number(line.rejected) > 0 &&
+    (line.reason ?? "").trim() === ""
+  );
+}
+
+/** The lines a delivery form must not post without a reason, keyed by line id. */
+export function missingReasonLines(
+  lines: {
+    lineId: string;
+    damaged: string;
+    rejected: string;
+    reason: string;
+  }[],
+): Record<string, string> {
+  const missing: Record<string, string> = {};
+  for (const line of lines) {
+    if (discrepancyNeedsReason(line)) {
+      missing[line.lineId] = DISCREPANCY_REASON_MESSAGE;
+    }
+  }
+  return missing;
+}
+
+/**
  * One line of a delivery, as the receiving form posts it.
  *
  * The operator gives the three parts; what arrived is their sum, computed here and
@@ -176,15 +215,11 @@ export const receiptLineSchema = z
       .transform((value) => (value === "" ? null : value)),
   })
   .superRefine((line, context) => {
-    // A discrepancy without a sentence is the part nobody can act on later.
-    if (
-      Number(line.damaged) + Number(line.rejected) > 0 &&
-      line.reason === null
-    ) {
+    if (discrepancyNeedsReason(line)) {
       context.addIssue({
         code: "custom",
         path: ["reason"],
-        message: "Say what was wrong with the delivery.",
+        message: DISCREPANCY_REASON_MESSAGE,
       });
     }
   });

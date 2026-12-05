@@ -28,7 +28,11 @@ import { getSessionUser } from "@/lib/session";
  */
 
 export type OrderFormState = { error?: string };
-export type OrderActionState = { error?: string };
+export type OrderActionState = {
+  error?: string;
+  /** A refused receiving line, keyed by the line's id, for the form to mark. */
+  lineErrors?: Record<string, string>;
+};
 
 function formValue(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -194,10 +198,23 @@ export async function recordReceipt(
     lines,
   });
   if (!parsed.success) {
-    return {
-      error:
-        parsed.error.issues[0]?.message ?? "Check the delivery and try again.",
-    };
+    // A line's own refusal is marked under that line's reason box, so it is not
+    // repeated in the one banner under the form.
+    const lineErrors: Record<string, string> = {};
+    let error: string | undefined;
+    for (const issue of parsed.error.issues) {
+      const [scope, index, field] = issue.path;
+      const line =
+        scope === "lines" && typeof index === "number"
+          ? lines[index]
+          : undefined;
+      if (line && field === "reason") {
+        lineErrors[line.lineId] ??= issue.message;
+        continue;
+      }
+      error ??= issue.message;
+    }
+    return { error, lineErrors };
   }
 
   const result = await recordDelivery(user.id, active.id, parsed.data);

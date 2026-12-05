@@ -19,6 +19,10 @@ import type { ComponentProps, ReactNode } from "react";
  *   fighting the base with `w-24`. A control that should shrink to its text
  *   (a filter select on a desktop) uses the `min-[600px]:w-auto` pattern the
  *   filter bars already relied on.
+ *
+ * A refused submission marks the control that caused it, not only a banner at the
+ * bottom of the form: `invalid` paints that control, and `ErrorText` carries the
+ * sentence directly under it.
  */
 export type FieldSize = "sm" | "md" | "lg";
 
@@ -28,8 +32,19 @@ export const labelClass = "text-label uppercase text-ink-muted";
 /** A sentence under a field: what it is for, or what a blank means. */
 export const hintClass = "text-[11px] text-ink-faint";
 
+/** A sentence under a field the submission was refused for. */
+export const errorClass = "text-[11px] text-danger";
+
 const BASE =
-  "w-full rounded border border-line bg-surface text-ink outline-none focus:border-accent disabled:bg-panel disabled:text-ink-muted";
+  "w-full rounded border text-ink outline-none disabled:bg-panel disabled:text-ink-muted";
+
+/**
+ * The resting and refused skins are a pair, chosen here rather than composed by a
+ * caller: with no class-merge utility, a later `bg-surface` and a `bg-danger-soft`
+ * would be settled by the order Tailwind emits its rules, not by the caller.
+ */
+const SURFACE = "border-line bg-surface focus:border-accent";
+const REFUSED = "border-danger bg-danger-soft focus:border-danger";
 
 const SIZES: Record<FieldSize, string> = {
   sm: "px-2 text-[12px]",
@@ -39,19 +54,27 @@ const SIZES: Record<FieldSize, string> = {
 
 /** Multi-line fields carry their own padding instead of a fixed height. */
 const TEXTAREA =
-  "w-full rounded border border-line bg-surface px-2 py-1.5 text-[13px] text-ink outline-none focus:border-accent disabled:bg-panel disabled:text-ink-muted";
+  "w-full rounded border px-2 py-1.5 text-[13px] text-ink outline-none disabled:bg-panel disabled:text-ink-muted";
 
 /** The control shape alone, for a field that brings its own behaviour. */
 export function fieldClass({
   size = "md",
   mono = false,
+  invalid = false,
   className,
 }: {
   size?: FieldSize;
   mono?: boolean;
+  invalid?: boolean;
   className?: string;
 } = {}): string {
-  return [BASE, SIZES[size], mono ? "font-mono" : "", className]
+  return [
+    BASE,
+    SIZES[size],
+    invalid ? REFUSED : SURFACE,
+    mono ? "font-mono" : "",
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
 }
@@ -60,36 +83,77 @@ export function fieldClass({
 export function Input({
   size = "md",
   mono = false,
+  invalid = false,
   className,
   ...rest
 }: Omit<ComponentProps<"input">, "size"> & {
   size?: FieldSize;
   mono?: boolean;
+  invalid?: boolean;
 }) {
-  return <input {...rest} className={fieldClass({ size, mono, className })} />;
+  return (
+    <input
+      {...rest}
+      aria-invalid={invalid || undefined}
+      className={fieldClass({ size, mono, invalid, className })}
+    />
+  );
 }
 
 export function Select({
   size = "md",
+  invalid = false,
   className,
   ...rest
-}: Omit<ComponentProps<"select">, "size"> & { size?: FieldSize }) {
+}: Omit<ComponentProps<"select">, "size"> & {
+  size?: FieldSize;
+  invalid?: boolean;
+}) {
   // `select` has no size attribute, so the intersection needs no omission.
 
-  return <select {...rest} className={fieldClass({ size, className })} />;
+  return (
+    <select
+      {...rest}
+      aria-invalid={invalid || undefined}
+      className={fieldClass({ size, invalid, className })}
+    />
+  );
 }
 
 export function Textarea({
+  invalid = false,
   className,
   rows = 3,
   ...rest
-}: ComponentProps<"textarea">) {
+}: ComponentProps<"textarea"> & { invalid?: boolean }) {
   return (
     <textarea
       {...rest}
       rows={rows}
-      className={[TEXTAREA, className].filter(Boolean).join(" ")}
+      aria-invalid={invalid || undefined}
+      className={[TEXTAREA, invalid ? REFUSED : SURFACE, className]
+        .filter(Boolean)
+        .join(" ")}
     />
+  );
+}
+
+/**
+ * The sentence under a control the submission was refused for. Let it be the id
+ * the control's `aria-describedby` names: the message then belongs to the field,
+ * so a screen reader reads it with the input rather than leaving it as loose text.
+ */
+export function ErrorText({
+  id,
+  children,
+}: {
+  id?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span id={id} className={errorClass}>
+      {children}
+    </span>
   );
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canReceive,
+  missingReasonLines,
   outstandingQuantity,
   parseOrderFilter,
   purchaseOrderInputSchema,
@@ -197,6 +198,25 @@ describe("receiptSchema", () => {
 
     expect(empty.success).toBe(false);
     expect(key.success).toBe(false);
+  });
+});
+
+describe("missingReasonLines", () => {
+  it("marks only the lines that arrived short, by line id", () => {
+    expect(
+      missingReasonLines([
+        { lineId: PRODUCT_A, damaged: "1", rejected: "0", reason: "  " },
+        { lineId: PRODUCT_B, damaged: "0", rejected: "0", reason: "" },
+      ]),
+    ).toEqual({ [PRODUCT_A]: "Say what was wrong with the delivery." });
+  });
+
+  it("leaves a noted discrepancy alone", () => {
+    expect(
+      missingReasonLines([
+        { lineId: PRODUCT_A, damaged: "0", rejected: "2", reason: "Torn" },
+      ]),
+    ).toEqual({});
   });
 });
 
