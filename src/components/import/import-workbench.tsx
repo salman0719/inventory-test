@@ -58,6 +58,9 @@ export function ImportWorkbench({
 
   const [step, setStep] = useState<Step>(1);
   const [busy, setBusy] = useState(false);
+  // Checking options re-runs the review; importing writes rows. They are two
+  // requests, so the button label must not follow the re-check.
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filename, setFilename] = useState("");
@@ -167,7 +170,7 @@ export function ImportWorkbench({
       return;
     }
 
-    setBusy(true);
+    setChecking(true);
     try {
       const response = await previewProductImport(buildRequest(nextOptions));
       if (!response.ok) {
@@ -179,7 +182,7 @@ export function ImportWorkbench({
     } catch {
       setError("The file could not be checked. Reload and try again.");
     } finally {
-      setBusy(false);
+      setChecking(false);
     }
   }
 
@@ -559,8 +562,8 @@ export function ImportWorkbench({
               <Button
                 type="button"
                 variant="primary"
-                disabled={busy || !mappingComplete}
-                pending={busy}
+                disabled={checking || busy || !mappingComplete}
+                pending={checking}
                 pendingLabel="Checking…"
                 onClick={() => preview()}
               >
@@ -576,6 +579,7 @@ export function ImportWorkbench({
           evaluation={evaluation}
           options={options}
           busy={busy}
+          checking={checking}
           currency={currency}
           openingCount={openingCount}
           onChangeOption={changeOption}
@@ -626,6 +630,7 @@ function ReviewStep({
   evaluation,
   options,
   busy,
+  checking,
   currency,
   openingCount,
   onChangeOption,
@@ -635,6 +640,7 @@ function ReviewStep({
   evaluation: ImportEvaluation;
   options: ImportOptions;
   busy: boolean;
+  checking: boolean;
   currency: string;
   openingCount: number;
   onChangeOption: (key: keyof ImportOptions, value: boolean) => void;
@@ -843,7 +849,7 @@ function ReviewStep({
             onChange={(event) =>
               onChangeOption("updateExisting", event.target.checked)
             }
-            disabled={busy}
+            disabled={busy || checking}
           />
           <span>
             <span className="font-medium">Update existing products</span>
@@ -860,7 +866,7 @@ function ReviewStep({
             onChange={(event) =>
               onChangeOption("createSuppliers", event.target.checked)
             }
-            disabled={busy}
+            disabled={busy || checking}
           />
           <span>
             <span className="font-medium">Create missing suppliers</span>
@@ -876,7 +882,7 @@ function ReviewStep({
             onChange={(event) =>
               onChangeOption("createCategories", event.target.checked)
             }
-            disabled={busy}
+            disabled={busy || checking}
           />
           <span>
             <span className="font-medium">Create missing categories</span>
@@ -893,7 +899,7 @@ function ReviewStep({
               onChange={(event) =>
                 onChangeOption("partial", event.target.checked)
               }
-              disabled={busy}
+              disabled={busy || checking}
             />
             <span>
               <span className="font-medium text-warning">
@@ -910,6 +916,12 @@ function ReviewStep({
           </label>
         ) : null}
 
+        {checking ? (
+          <p role="status" className="text-[11px] text-ink-muted">
+            Rechecking the file against these settings…
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <Button type="button" onClick={onBack}>
             Back to matching
@@ -920,6 +932,7 @@ function ReviewStep({
             className="ml-auto"
             disabled={
               busy ||
+              checking ||
               importable === 0 ||
               (counts.errorRows > 0 && !options.partial)
             }

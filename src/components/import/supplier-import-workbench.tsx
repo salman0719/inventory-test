@@ -55,6 +55,9 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
 
   const [step, setStep] = useState<Step>(1);
   const [busy, setBusy] = useState(false);
+  // Checking options re-runs the review; importing writes rows. They are two
+  // requests, so the button label must not follow the re-check.
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filename, setFilename] = useState("");
@@ -153,7 +156,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
       return;
     }
 
-    setBusy(true);
+    setChecking(true);
     try {
       const response = await previewSupplierImport(buildRequest(nextOptions));
       if (!response.ok) {
@@ -165,7 +168,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
     } catch {
       setError("The file could not be checked. Reload and try again.");
     } finally {
-      setBusy(false);
+      setChecking(false);
     }
   }
 
@@ -522,8 +525,8 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
               <Button
                 type="button"
                 variant="primary"
-                disabled={busy || !nameMapped}
-                pending={busy}
+                disabled={checking || busy || !nameMapped}
+                pending={checking}
                 pendingLabel="Checking…"
                 onClick={() => preview()}
               >
@@ -539,6 +542,7 @@ export function SupplierImportWorkbench({ data }: { data: ImportPageData }) {
           evaluation={evaluation}
           options={options}
           busy={busy}
+          checking={checking}
           onChangeOption={changeOption}
           onBack={() => {
             setError(null);
@@ -581,6 +585,7 @@ function SupplierReviewStep({
   evaluation,
   options,
   busy,
+  checking,
   onChangeOption,
   onBack,
   onConfirm,
@@ -588,6 +593,7 @@ function SupplierReviewStep({
   evaluation: SupplierEvaluation;
   options: SupplierOptions;
   busy: boolean;
+  checking: boolean;
   onChangeOption: (key: keyof SupplierOptions, value: boolean) => void;
   onBack: () => void;
   onConfirm: () => void;
@@ -762,7 +768,7 @@ function SupplierReviewStep({
             onChange={(event) =>
               onChangeOption("updateExisting", event.target.checked)
             }
-            disabled={busy}
+            disabled={busy || checking}
           />
           <span>
             <span className="font-medium">Update existing suppliers</span>
@@ -780,7 +786,7 @@ function SupplierReviewStep({
               onChange={(event) =>
                 onChangeOption("partial", event.target.checked)
               }
-              disabled={busy}
+              disabled={busy || checking}
             />
             <span>
               <span className="font-medium text-warning">
@@ -797,6 +803,12 @@ function SupplierReviewStep({
           </label>
         ) : null}
 
+        {checking ? (
+          <p role="status" className="text-[11px] text-ink-muted">
+            Rechecking the file against these settings…
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <Button type="button" onClick={onBack}>
             Back to matching
@@ -807,6 +819,7 @@ function SupplierReviewStep({
             className="ml-auto"
             disabled={
               busy ||
+              checking ||
               importable === 0 ||
               (counts.errorRows > 0 && !options.partial)
             }
