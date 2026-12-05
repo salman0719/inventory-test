@@ -12,8 +12,8 @@ import {
 } from "./seed-catalogue";
 
 /**
- * One definition of the demo dataset, shared by `db:seed`, `db:seed:hosted` and
- * the account-level `db:seed:account` command.
+ * One definition of the demo dataset, shared by `db:seed` and the
+ * account-level `db:seed:account` command.
  *
  * The seed writes it with the owner connection; the account command sends the same
  * data to `private.reset_demo_business` with an owner's claims. Both paths derive
@@ -21,6 +21,39 @@ import {
  * seed would: 60 cafe products, 160 retail lines, the same suppliers and the same
  * two demonstration orders.
  */
+
+/**
+ * The three local demo accounts. Reserved `.invalid` addresses (RFC 2606),
+ * deliberately unusable as real accounts.
+ *
+ * Single source for the fixture ids: `db:seed` uses them as its default owner
+ * ids, and `db:seed:auth` ensures the matching GoTrue accounts. `z.uuid()`
+ * enforces the variant bits, which these long-standing ids predate, so
+ * consumers validate shape (see `db/seed-auth.ts`), not strict uuid.
+ */
+export type DemoUser = {
+  id: string;
+  email: string;
+  fullName: string;
+};
+
+export const DEMO_USERS: readonly DemoUser[] = [
+  {
+    id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    email: "owner@demo-cafe.invalid",
+    fullName: "Amina Haddad",
+  },
+  {
+    id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    email: "owner@demo-retail.invalid",
+    fullName: "Priya Nair",
+  },
+  {
+    id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+    email: "staff@demo-cafe.invalid",
+    fullName: "Tomas Ferreira",
+  },
+];
 
 export type DemoBusinessType = "cafe" | "retail";
 

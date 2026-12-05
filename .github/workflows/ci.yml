@@ -5,38 +5,60 @@ on: [push]
 jobs:
   ci:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        ports: ["5432:5432"]
-        env: { POSTGRES_DB: app, POSTGRES_USER: app, POSTGRES_PASSWORD: app }
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      mailpit:
-        image: axllent/mailpit
-        ports: ["1025:1025", "8025:8025"]
     env:
       PORT: 3000
       APP_URL: http://localhost:3000
-      DATABASE_URL: postgresql://app:app@localhost:5432/app
-      # The request middleware builds a Supabase client on every route and throws
-      # when these are empty, which 500s the app before the local auth shim can
-      # answer. CI has no hosted project, so they only have to be well-formed:
-      # no request carries a session cookie here, so nothing is verified against
-      # the dummy origin and every visitor is signed out.
-      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run check
+      # Pinned to the same CLI as local dev (devDependencies). Provides the
+      # `supabase` binary before `npm ci`, so the stack can boot in background
+      # while dependencies install.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - name: cache Docker images
+        uses: ScribeMD/docker-cache@0.5.0
+        continue-on-error: true
+        with:
+          key: docker-${{ runner.os }}-${{ hashFiles('supabase/config.jsonc', 'package.json', '.github/workflows/ci.yml') }}
+      # CI-only trim: local `supabase/config.jsonc` is unchanged and still
+      # boots everything. CI keeps Postgres + GoTrue + PostgREST/Kong (the app
+      # and GoTrue admin need them) and skips Realtime, Storage, Studio,
+      # mailpit, Edge Runtime, analytics and the pooler, which no test uses.
+      # One shell: `wait` only sees children of its own shell, so the
+      # background start, the overlapped `npm ci` / `check`, and the `wait`
+      # must share this step. A `wait` in a later step cannot see this PID.
+      # `supabase start` runs its own healthchecks and exits 0 when ready.
+      # One stack everywhere: local Supabase provides Postgres and GoTrue. The
+      # development auth shim is deleted, so a plain Postgres service can no
+      # longer migrate (the schema references auth.users).
+      - name: install deps, check, and boot Supabase
+        run: |
+          supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit > "$RUNNER_TEMP/supabase-start.log" 2>&1 &
+          SUPABASE_PID=$!
+          npm ci
+          npm run check
+          if ! wait "$SUPABASE_PID"; then
+            echo "supabase start failed; log follows"
+            cat "$RUNNER_TEMP/supabase-start.log"
+            supabase status || true
+            exit 1
+          fi
+          supabase status --output json | sed -n '/^{/,$p' > "$RUNNER_TEMP/supabase.json"
+          {
+            echo "DATABASE_URL=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).DB_URL')"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).API_URL')"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).PUBLISHABLE_KEY')"
+            echo "SUPABASE_SECRET_KEY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).SECRET_KEY')"
+          } >> "$GITHUB_ENV"
+      # The request middleware builds a Supabase client on every route and throws
+      # when the public URL is empty, so it points at the local stack above. The
+      # secret key authorises the db:seed:auth GoTrue admin calls only; the runner is
+      # ephemeral and nothing here is committed.
       # Fails when nothing is applied, so an empty or stale migrations folder
       # cannot pass CI again.
       - run: npm run db:migrate:ci
@@ -52,8 +74,9 @@ jobs:
         run: |
           npm run db:app-role:local
           grep '^DATABASE_URL_APP=' .env.local >> "$GITHUB_ENV"
-      # Twice: the seed must be idempotent.
-      - run: npm run db:seed && npm run db:seed
+      # Auth first: the seed takes owner ids and never creates identity.
+      # Twice after that: the seed must be idempotent.
+      - run: npm run db:seed:auth && npm run db:seed && npm run db:seed
       - run: npm run test:run
       # Real Postgres, real migrations: cross-tenant reads and ledger write
       # protection are proved here, not by hand.

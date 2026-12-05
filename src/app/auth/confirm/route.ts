@@ -1,7 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { shimIdentityFromUser, syncDevAuthUser } from "@/lib/auth-shim";
 import {
   INVITE_TOKEN_HASH_REGEX,
   inviteFailurePath,
@@ -21,12 +20,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  *
  * The identity used to write the registration row comes from the exchange itself,
  * not from a second `getUser()`: the cookies for a session created in this handler
- * are only guaranteed on the response that follows it.
- *
- * Local development reads a Postgres whose `auth.users` is a shim, while this exchange
- * created the account in the hosted project, so the row has to be written here before
- * the registration that references it. `syncDevAuthUser` does that and does nothing at
- * all against a real Supabase database.
+ * are only guaranteed on the response that follows it. Local development signs in
+ * through local GoTrue, which owns `auth.users`, so the account already exists in
+ * the same database the registration references.
  */
 const OTP_TYPES = [
   "signup",
@@ -84,12 +80,6 @@ export async function GET(request: NextRequest) {
   let inviteFailure: InviteFailureReason | null = null;
 
   if (user) {
-    // First, and separately: a shim that cannot be written must not stop a confirmed
-    // account from reaching the app, and the registration below reports its own
-    // failure. Without the row, that insert fails its user foreign key.
-    const identity = shimIdentityFromUser(user);
-    if (identity) await syncDevAuthUser(identity);
-
     // An invite sign-up carries the link's hash in its metadata; the confirmed
     // account claims it here, once the address is proved. A claim that fails (used,
     // expired, already a member) must not look like a broken link, so it gets its own

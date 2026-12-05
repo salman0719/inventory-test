@@ -30,7 +30,26 @@ export function databaseUrl(): string {
 }
 
 /**
- * The hosted owner connection, used by migrations and the guarded demo seed.
+ * The connection string for `app_user`, the role the application connects as.
+ *
+ * Written by `npm run db:app-role -- --local` (local Supabase) or the hosted
+ * `db:app-role` (Supabase session pooler). Unlike the owner URL, this role has
+ * no `bypassrls` and inherits nothing, so tests that use it exercise the exact
+ * grants the request path has.
+ */
+export function appDatabaseUrl(): string {
+  loadEnv();
+  const url = process.env.DATABASE_URL_APP;
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL_APP is not set. Run `npm run db:app-role:local` for the local database.",
+    );
+  }
+  return url;
+}
+
+/**
+ * The hosted owner connection, used by hosted migrations and hosted app-role provisioning.
  *
  * Supavisor exposes the same host on 5432 (session mode) and 6543 (transaction
  * mode). Migrations run on session mode: the whole run uses one pooled client
@@ -67,6 +86,41 @@ export function hostedOwnerUrl(): string {
 }
 
 /**
+ * One connection contract for the seed CLIs (`db:seed`, `db:seed:account`):
+ * `DATABASE_URL` in both environments, different values per environment.
+ * Local Supabase is loopback with no TLS; a non-loopback host is a hosted
+ * pooler and gets the same trust level as Supabase's own connection strings
+ * (encryption without CA verification). A 6543 transaction-pooler URL is
+ * switched to session mode (5432), mirroring `hostedOwnerUrl`, and the switch
+ * is logged.
+ */
+export function databasePoolConfig(): {
+  connectionString: string;
+  ssl?: { rejectUnauthorized: boolean };
+} {
+  const raw = databaseUrl();
+
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error("DATABASE_URL is not a valid URL.");
+  }
+
+  if (url.port === "6543") {
+    url.port = "5432";
+    console.log(
+      "seed: URL uses the transaction pooler (6543); switching to session mode (5432)",
+    );
+  }
+
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  return loopback
+    ? { connectionString: url.toString() }
+    : { connectionString: url.toString(), ssl: hostedSsl() };
+}
+
+/**
  * Hosted Supabase requires TLS; compose and the CI service do not offer it.
  *
  * The Supavisor pooler presents a self-signed chain, so verification fails even
@@ -76,22 +130,4 @@ export function hostedOwnerUrl(): string {
  */
 export function hostedSsl(): { rejectUnauthorized: boolean } {
   return { rejectUnauthorized: false };
-}
-
-/**
- * The `auth.uid()` shim belongs to development and CI only. Hosted Supabase
- * already owns the `auth` schema. Decide by host so no extra variable is needed,
- * with DB_AUTH_SHIM=1|0 as an explicit override.
- */
-export function needsAuthShim(url: string): boolean {
-  const override = process.env.DB_AUTH_SHIM;
-  if (override === "1") return true;
-  if (override === "0") return false;
-  let host: string;
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    return false;
-  }
-  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 }

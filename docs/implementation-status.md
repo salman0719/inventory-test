@@ -499,6 +499,23 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-04 — Local Supabase replaces compose Postgres; the auth shim and sync path are deleted** (branch `feat/local-supabase-migration`, unmerged).
+  `supabase@3.5.0` is pinned and `supabase start` provides Postgres 17, GoTrue,
+  Storage, PostgREST and Inbucket on 54321–54324. All 14 accounts were recreated
+  in GoTrue with their original UUIDs (GoTrue honours an explicit `id`), and the
+  business data restored exactly (products 223, movements 221, members 13 after the
+  seed). RLS was proved against real `auth.uid()`: an owner sees 220 products
+  across 2 businesses, Demo Cafe staff 60 in 1, a non-member 0, anon 0 — the same
+  counts through password grant → JWT → PostgREST. `app_user` is minted in local
+  Supabase (`DATABASE_URL_APP` → 54322; bare reads denied 42501) and the invite
+  visitor tests now connect as the role instead of `SET ROLE` (the local owner is
+  not a superuser). `db/seed` creates its three fixture accounts through the GoTrue
+  admin API (`db/seed-auth.ts`, loopback-guarded) and stays idempotent; the shim
+  files, `db:link-user`, `db:sync-auth`, `needsAuthShim` and the confirm-route
+  write are deleted, and CI starts the Supabase stack instead of a pg-service.
+  Gates on the deletion: `check` 0, `test` 338 passed in 42 files, `test:db` 215
+  passed in 21 files, `build` 0, `secrets:check ok`.
+
 - **2026-12-04 — One display-name lookup; seeded members can be removed.**
   `db/migrations/0040_member_display_name.sql` (41 tracked) adds
   `private.member_display_name(uuid)` — full name, else the address local part, else "A
@@ -597,6 +614,39 @@ cafe --name "Apu"` linked the account and wrote the name (its first run failed o
   re-checked in the browser: every data page stayed on its loading shell while the
   server was returning the rendered payload, on a restarted dev server, a cleared
   `.next`, and a production build; the rule is covered by the database test above.
+
+- **2026-12-05 — Local stack trimmed.** `npm run db:start` excludes
+  realtime, imgproxy, edge-runtime, analytics and the pooler (8 containers,
+  vector crash-loop gone); studio, storage and Inbucket stay. Verified on the
+  trimmed stack: seed idempotent, check 0, test 338/42, test:db 215/21,
+  build 0, secrets:check ok.
+
+- **2026-12-05 — Compose decommissioned (Phase G).** `docker-compose.yml`
+  deleted, `db:up` removed, the empty-DB notice points at `npx supabase
+start` + `db:seed:auth`/`db:seed`, and `new-ports` writes the local
+  Supabase owner URL default. Containers `inventory-test-db-1` /
+  `-mailpit-1` and volume `inventory-test_pgdata` removed; `backup/`
+  retains the dumps. Verified after removal: stack healthy, seed
+  idempotent. Gates: check 0, test 338/42, test:db 215/21, build 0,
+  secrets:check ok.
+
+- **2026-12-05 — Seeds converged (Phase F).** `db/seed.ts` is the one demo
+  seed: it takes `<cafeOwner> [<retailOwner> [<cafeStaff>]]`, defaults to the
+  local fixture ids with no arguments, verifies each id read-only against
+  `auth.users`, and never writes identity. Fixture creation moved to
+  `db/seed-auth.ts` (`npm run db:seed:auth`). `db/seed-hosted.ts` deleted;
+  `db/seed-account.ts` lost `--hosted` and both refusal guards — both CLIs
+  share one `DATABASE_URL` contract (`databasePoolConfig` in `db/env.ts`:
+  loopback connects plain, remote hosts get pooler TLS, 6543 switches to
+  session mode). `DEMO_USERS` lives in `db/seed-demo.ts`. Decision in
+  `docs/decisions/0025-seed-convergence.md` (supersedes DR5 of 0017). Verified
+  locally: `db:seed:auth` 0 created / 3 updated twice; `db:seed` twice with
+  identical counts (6 businesses, 3 memberships, 223 products, 221 opening
+  movements, 4 orders — the Phase E baseline); bad-UUID and unknown-user ids
+  refused with no writes; `db:seed:account` dry run prints the database host
+  and refuses a non-empty business without `--replace`. Gates:
+  check 0, test 338/42, test:db 215/21, build 0, secrets:check ok. CI runs
+  `db:seed:auth` before the double seed.
 
 - **2026-11-26 — Demo reset removed from Settings; guarded account seeding CLI
   added.** Deleted `src/components/settings/reset-demo-panel.tsx`,

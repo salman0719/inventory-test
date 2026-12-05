@@ -38,7 +38,7 @@ holds real data.
 Current implementation:
 
 - Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4
-- Postgres 17 (`docker-compose.yml`), Drizzle schema in `db/schema.ts`
+- Postgres 17 (local Supabase), Drizzle schema in `db/schema.ts`
 - npm + Node 22 (`.nvmrc`), Vitest, Playwright
 
 Target stack, decided at Gate A: hybrid Supabase (Postgres, Auth, Storage) with
@@ -61,7 +61,7 @@ npm run dev           # reads PORT from .env.local
 
 Quality gates: `npm run check`, `npm run test`, `npm run build`,
 `npm run secrets:check`. Database: `npm run db:generate`, `npm run db:migrate`,
-`npm run db:seed`. To seed an existing account, use
+`npm run db:seed:auth && npm run db:seed`. To seed an existing account, use
 `npm run db:seed:account -- --help`; it is a dry run by default and requires an
 exact UUID and confirmation phrase before writing.
 

@@ -7,4 +7,6 @@ package-lock.json
 test-results
 playwright-report
 local
+# Supabase CLI owns this directory; its generated config has its own style.
+supabase
 .freebuff

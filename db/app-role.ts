@@ -13,7 +13,7 @@ import { hostedOwnerUrl, hostedSsl, loadEnv } from "./env";
  * `SET LOCAL ROLE authenticated` inside its transaction.
  *
  * Two targets, deliberately separated:
- * - `--local`   compose Postgres (`DATABASE_URL`), writes `DATABASE_URL_APP`.
+ * - `--local`   local Supabase (`DATABASE_URL`), writes `DATABASE_URL_APP`.
  * - default     hosted Supabase (`SUPABASE_DB_URL`), writes `SUPABASE_DB_URL_APP`.
  *
  * Idempotent: a re-run rotates the password. Restart `next dev` afterwards.
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   const ownerUrl = LOCAL ? process.env.DATABASE_URL : hostedOwnerUrl();
   if (!ownerUrl) {
     throw new Error(
-      "DATABASE_URL is not set. Run `npm run db:up` or `npm run new:ports`.",
+      "DATABASE_URL is not set. Add the local Supabase owner URL to .env.local, or run `npm run new:ports` for a fresh file.",
     );
   }
 
