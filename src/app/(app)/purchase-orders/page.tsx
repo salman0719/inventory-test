@@ -8,6 +8,7 @@ import { PurchaseOrderFilters } from "@/components/purchase-orders/purchase-orde
 import { OrderPanelColumn } from "@/components/purchase-orders/order-panel-column";
 import { PurchaseOrderTable } from "@/components/purchase-orders/purchase-order-table";
 import { getActiveBusiness } from "@/lib/businesses";
+import { rowPanelParams } from "@/lib/panel";
 import { canManageOrders, canSeePrices } from "@/lib/permissions";
 import { formatMoney } from "@/lib/product-input";
 import { parseOrderFilter } from "@/lib/purchase-order-input";
@@ -138,17 +139,8 @@ export default async function PurchaseOrdersPage({
                 <PurchaseOrderTable
                   orders={orders}
                   currency={active.currencyCode}
-                  // A row click replaces whatever the panel was showing, so the
-                  // create and edit flags must not survive into the new href: left
-                  // in, `new=true` would win over `order` and reopen the blank
-                  // editor instead of the order the person clicked.
                   rowHref={(orderId) =>
-                    hrefFor({
-                      order: orderId,
-                      new: undefined,
-                      edit: undefined,
-                      saved: undefined,
-                    })
+                    hrefFor(rowPanelParams("order", orderId))
                   }
                   canViewValues={canViewValues}
                 />

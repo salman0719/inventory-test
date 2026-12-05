@@ -8,6 +8,7 @@ import { SupplierFilters } from "@/components/suppliers/supplier-filters";
 import { SupplierPanelColumn } from "@/components/suppliers/supplier-panel-column";
 import { SupplierTable } from "@/components/suppliers/supplier-table";
 import { getActiveBusiness } from "@/lib/businesses";
+import { rowPanelParams } from "@/lib/panel";
 import { getSessionUser } from "@/lib/session";
 import { listSuppliers } from "@/lib/suppliers";
 
@@ -109,18 +110,7 @@ export default async function SuppliersPage({
             {suppliers.length > 0 ? (
               <SupplierTable
                 suppliers={suppliers}
-                // A row click replaces whatever the panel was showing, so the
-                // create and edit flags must not survive into the new href: left
-                // in, `new=true` would win over `supplier` and reopen the blank
-                // editor instead of the supplier the person clicked.
-                hrefFor={(id) =>
-                  hrefFor({
-                    supplier: id,
-                    new: undefined,
-                    edit: undefined,
-                    saved: undefined,
-                  })
-                }
+                hrefFor={(id) => hrefFor(rowPanelParams("supplier", id))}
               />
             ) : (
               <Notice

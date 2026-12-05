@@ -3,6 +3,7 @@
 import { hrefWithPanel, usePanels } from "@/components/panel-host";
 import { PanelLoader, PanelNotice } from "@/components/panel-loader";
 import type { SupplierPanelPayload } from "@/lib/supplier-panel";
+import { panelMode } from "@/lib/panel";
 import { DetailPanel } from "../detail-panel";
 import { SupplierPanel } from "./supplier-panel";
 
@@ -10,17 +11,9 @@ import { SupplierPanel } from "./supplier-panel";
 export function SupplierPanelColumn() {
   const { href, closeHref } = usePanels();
   const params = new URL(href, "http://panel.local").searchParams;
-  const editRequested = params.get("edit") === "true";
   const supplierId = params.get("supplier") ?? "";
-  // An id wins over the create flag: `new=true` describes a panel with no
-  // supplier in it, so a URL carrying both is asking for the supplier.
-  const mode =
-    supplierId === "" && params.get("new") === "true"
-      ? "create"
-      : supplierId !== "" && editRequested
-        ? "edit"
-        : "detail";
-  const saved = params.get("saved") === "true" && !editRequested;
+  const mode = panelMode(supplierId, params);
+  const saved = params.get("saved") === "true" && mode === "detail";
   const query = new URLSearchParams({
     mode,
     supplier: supplierId,

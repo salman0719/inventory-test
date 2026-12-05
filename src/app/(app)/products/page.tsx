@@ -10,6 +10,7 @@ import { ProductTable } from "@/components/products/product-table";
 import { ResultsBusy } from "@/components/results-busy";
 import { ScanIcon } from "@/components/scan-icon";
 import { getActiveBusiness } from "@/lib/businesses";
+import { rowPanelParams } from "@/lib/panel";
 import { canImport, canSeePrices } from "@/lib/permissions";
 import { parseProductSort } from "@/lib/product-input";
 import { getProductsPage } from "@/lib/products";
@@ -184,17 +185,8 @@ export default async function ProductsPage({
               <ProductTable
                 products={products}
                 currency={active.currencyCode}
-                // A row click replaces whatever the panel was showing, so the
-                // create and edit flags must not survive into the new href: left
-                // in, `new=true` would win over `product` and reopen the blank
-                // editor instead of the product the person clicked.
                 rowHref={(productId) =>
-                  hrefFor({
-                    product: productId,
-                    new: undefined,
-                    edit: undefined,
-                    saved: undefined,
-                  })
+                  hrefFor(rowPanelParams("product", productId))
                 }
                 canViewValues={canViewValues}
               />

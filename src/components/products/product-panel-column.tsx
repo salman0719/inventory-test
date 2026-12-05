@@ -3,6 +3,7 @@
 import { hrefWithPanel, usePanels } from "@/components/panel-host";
 import { PanelLoader, PanelNotice } from "@/components/panel-loader";
 import type { ProductPanelPayload } from "@/lib/product-panel";
+import { panelMode } from "@/lib/panel";
 import { DetailPanel } from "../detail-panel";
 import { ProductPanel } from "./product-panel";
 
@@ -14,17 +15,9 @@ import { ProductPanel } from "./product-panel";
 export function ProductPanelColumn() {
   const { href, closeHref } = usePanels();
   const params = new URL(href, "http://panel.local").searchParams;
-  const editRequested = params.get("edit") === "true";
   const productId = params.get("product") ?? "";
-  // An id wins over the create flag: `new=true` describes a panel with no
-  // product in it, so a URL carrying both is asking for the product.
-  const mode =
-    productId === "" && params.get("new") === "true"
-      ? "create"
-      : productId !== "" && editRequested
-        ? "edit"
-        : "detail";
-  const saved = params.get("saved") === "true" && !editRequested;
+  const mode = panelMode(productId, params);
+  const saved = params.get("saved") === "true" && mode === "detail";
   const query = new URLSearchParams({
     mode,
     product: productId,

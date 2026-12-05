@@ -4,6 +4,7 @@ import { hrefWithPanel, usePanels } from "@/components/panel-host";
 import { PanelLoader, PanelNotice } from "@/components/panel-loader";
 import { ButtonLink } from "@/components/ui/button";
 import type { OrderPanelPayload } from "@/lib/order-panel";
+import { panelMode } from "@/lib/panel";
 import { DetailPanel } from "../detail-panel";
 import { PurchaseOrderForm } from "./purchase-order-form";
 import { PurchaseOrderPanel } from "./purchase-order-panel";
@@ -16,14 +17,7 @@ export function OrderPanelColumn() {
   const { href, closeHref } = usePanels();
   const params = new URL(href, "http://panel.local").searchParams;
   const orderId = params.get("order") ?? "";
-  // An order id wins over the create flag: `new=true` describes a panel with no
-  // order in it, so a URL carrying both is asking for the order.
-  const mode =
-    orderId === "" && params.get("new") === "true"
-      ? "create"
-      : orderId !== "" && params.get("edit") === "true"
-        ? "edit"
-        : "detail";
+  const mode = panelMode(orderId, params);
   const saved = params.get("saved") ?? "";
   const query = new URLSearchParams({
     mode,
