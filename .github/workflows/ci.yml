@@ -14,15 +14,44 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Pinned to the same CLI as local dev (devDependencies). Provides the
+      # `supabase` binary before `npm ci`, so the stack can boot in background
+      # while dependencies install.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - name: cache Docker images
+        uses: ScribeMD/docker-cache@0.5.0
+        continue-on-error: true
+        with:
+          key: docker-${{ runner.os }}-${{ hashFiles('supabase/config.jsonc', 'package.json', '.github/workflows/ci.yml') }}
+      # CI-only trim: local `supabase/config.jsonc` is unchanged and still
+      # boots everything. CI keeps Postgres + GoTrue + PostgREST/Kong (the app
+      # and GoTrue admin need them) and skips Realtime, Storage, Studio,
+      # mailpit, Edge Runtime, analytics and the pooler, which no test uses.
+      # Started in background so `npm ci` / `check` overlap the pull/boot.
+      - name: start Supabase in background
+        run: |
+          supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit > "$RUNNER_TEMP/supabase-start.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/supabase-start.pid"
       - run: npm ci
       - run: npm run check
-      # One stack everywhere: local Supabase provides Postgres, GoTrue, Storage
-      # and Inbucket. The development auth shim is deleted, so a plain Postgres
-      # service can no longer migrate (the schema references auth.users).
-      - name: start local Supabase
+      # One stack everywhere: local Supabase provides Postgres and GoTrue. The
+      # development auth shim is deleted, so a plain Postgres service can no
+      # longer migrate (the schema references auth.users).
+      - name: wait for Supabase and export env
         run: |
-          npx supabase start
-          npx supabase status --output json | sed -n '/^{/,$p' > "$RUNNER_TEMP/supabase.json"
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:54321/rest/v1/ > /dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          if ! wait "$(cat "$RUNNER_TEMP/supabase-start.pid")"; then
+            echo "supabase start failed; log follows"
+            cat "$RUNNER_TEMP/supabase-start.log"
+            supabase status || true
+            exit 1
+          fi
+          supabase status --output json | sed -n '/^{/,$p' > "$RUNNER_TEMP/supabase.json"
           {
             echo "DATABASE_URL=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).DB_URL')"
             echo "NEXT_PUBLIC_SUPABASE_URL=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/supabase.json", "utf8")).API_URL')"
