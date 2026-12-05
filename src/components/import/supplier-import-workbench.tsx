@@ -25,6 +25,7 @@ import {
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
+import { CappedList } from "./capped-list";
 import { ImportHistory } from "./import-history";
 import { readCsvFile } from "./read-csv-file";
 
@@ -628,19 +629,20 @@ function SupplierReviewStep({
             {counts.errorRows} row{counts.errorRows === 1 ? "" : "s"} cannot be
             imported
           </p>
-          <ul className="mt-1 space-y-0.5 text-[11px] text-danger">
-            {errors.slice(0, 30).map(({ row, message }, index) => (
-              <li key={`${row.rowNumber}-${index}`}>
-                Row {row.rowNumber}: {message}
-              </li>
-            ))}
-          </ul>
-          {errors.length > 30 ? (
-            <p className="mt-1 text-[11px] text-danger">
-              and {errors.length - 30} more. Fix the file and upload it again,
-              or import only the valid rows.
-            </p>
-          ) : null}
+          <CappedList
+            entries={errors.map(({ row, message }, index) => ({
+              key: `${row.rowNumber}-${index}`,
+              rowNumber: row.rowNumber,
+              message,
+            }))}
+            limit={30}
+            noun="errors"
+            listClassName="mt-1 space-y-0.5 text-[11px] text-danger"
+            toneClassName="text-danger"
+          />
+          <p className="mt-1 text-[11px] text-danger">
+            Fix the file and upload it again, or import only the valid rows.
+          </p>
         </div>
       ) : null}
 
@@ -650,18 +652,17 @@ function SupplierReviewStep({
             {counts.warningRows} row{counts.warningRows === 1 ? "" : "s"} with a
             warning
           </p>
-          <ul className="mt-1 space-y-0.5 text-[11px] text-warning">
-            {warnings.slice(0, 8).map(({ row, message }, index) => (
-              <li key={`${row.rowNumber}-warning-${index}`}>
-                Row {row.rowNumber}: {message}
-              </li>
-            ))}
-          </ul>
-          {warnings.length > 8 ? (
-            <p className="mt-1 text-[11px] text-warning">
-              and {warnings.length - 8} more.
-            </p>
-          ) : null}
+          <CappedList
+            entries={warnings.map(({ row, message }, index) => ({
+              key: `${row.rowNumber}-warning-${index}`,
+              rowNumber: row.rowNumber,
+              message,
+            }))}
+            limit={8}
+            noun="warnings"
+            listClassName="mt-1 space-y-0.5 text-[11px] text-warning"
+            toneClassName="text-warning"
+          />
         </div>
       ) : null}
 

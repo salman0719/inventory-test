@@ -615,6 +615,13 @@ cafe --name "Apu"` linked the account and wrote the name (its first run failed o
   server was returning the rendered payload, on a restarted dev server, a cleared
   `.next`, and a production build; the rule is covered by the database test above.
 
+- **2026-12-05 — Import review lists expand (`febf70d` on branch
+  `feat/import-error-expansion`).** Both review steps render errors/warnings
+  through a shared `CappedList`: capped at 30/8 with a "Show all N (M more)"
+  button, expandable to every entry and collapsible, resetting on re-upload.
+  The fix-the-file advice now always shows with errors. Covered by
+  `tests/unit/capped-list.test.ts` (4 tests).
+
 - **2026-12-05 — Local stack trimmed.** `npm run db:start` excludes
   realtime, imgproxy, edge-runtime, analytics and the pooler (8 containers,
   vector crash-loop gone); studio, storage and Inbucket stay. Verified on the
