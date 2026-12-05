@@ -3,6 +3,7 @@ import {
   decodeCsvBytes,
   evaluateImport,
   groupCreateNotices,
+  groupMissingNotices,
   importRequestSchema,
   mapHeaders,
   mapRows,
@@ -528,6 +529,70 @@ describe("grouped creation notices", () => {
       name: "Roast Lab",
       rows: [2, 7],
     });
+  });
+});
+
+describe("grouped missing notices", () => {
+  it("groups one missing category across rows", () => {
+    const result = evaluate([
+      candidate(2, {
+        name: "Beans",
+        sku: "CAF-001",
+        supplier: "Polar Line Frozen",
+        category: "Tea",
+      }),
+      candidate(7, {
+        name: "Leaves",
+        sku: "CAF-002",
+        supplier: "Polar Line Frozen",
+        category: "Tea",
+      }),
+    ]);
+
+    expect(result.counts.errorRows).toBe(2);
+    const { notices, rowErrors } = groupMissingNotices(result.rows);
+    expect(notices).toEqual([{ kind: "category", name: "Tea", rows: [2, 7] }]);
+    expect(rowErrors).toEqual([]);
+  });
+
+  it("groups one missing supplier across rows", () => {
+    const result = evaluate([
+      candidate(2, {
+        name: "Beans",
+        sku: "CAF-001",
+        supplier: "Roast Lab",
+      }),
+      candidate(7, {
+        name: "Leaves",
+        sku: "CAF-002",
+        supplier: "Roast Lab",
+      }),
+    ]);
+
+    const { notices } = groupMissingNotices(result.rows);
+    expect(notices).toEqual([
+      { kind: "supplier", name: "Roast Lab", rows: [2, 7] },
+    ]);
+  });
+
+  it("keeps errors that are not a missing name per row", () => {
+    const result = evaluate([
+      candidate(2, {
+        name: "Beans",
+        sku: "CAF-001",
+        supplier: "Polar Line Frozen",
+      }),
+      candidate(3, {
+        name: "More beans",
+        sku: "CAF-001",
+        supplier: "Polar Line Frozen",
+      }),
+    ]);
+
+    const { notices, rowErrors } = groupMissingNotices(result.rows);
+    expect(notices).toEqual([]);
+    expect(rowErrors.map((entry) => entry.rowNumber)).toEqual([3]);
+    expect(rowErrors[0]?.message).toContain("already appears on row 2");
   });
 });
 

@@ -15,6 +15,7 @@ import {
   IMPORT_FIELDS,
   IMPORT_LIMITS,
   groupCreateNotices,
+  groupMissingNotices,
   mapHeaders,
   productTemplateRows,
   sampleValues,
@@ -656,6 +657,9 @@ function ReviewStep({
   const { notices: createNotices, rowWarnings } = groupCreateNotices(
     evaluation.rows,
   );
+  const { notices: missingNotices, rowErrors } = groupMissingNotices(
+    evaluation.rows,
+  );
   const preview = evaluation.rows
     .filter((row) => row.status === "new" || row.status === "update")
     .slice(0, 10);
@@ -685,17 +689,41 @@ function ReviewStep({
             {counts.errorRows} row{counts.errorRows === 1 ? "" : "s"} cannot be
             imported
           </p>
-          <CappedList
-            entries={errors.map(({ row, message }, index) => ({
-              key: `${row.rowNumber}-${index}`,
-              rowNumber: row.rowNumber,
-              message,
-            }))}
-            limit={30}
-            noun="errors"
-            listClassName="mt-1 space-y-0.5 text-[11px] text-danger"
-            toneClassName="text-danger"
-          />
+          {missingNotices.length > 0 ? (
+            <ul className="mt-1 space-y-0.5 text-[11px] text-danger">
+              {missingNotices.map((notice) => (
+                <li
+                  key={`${notice.kind}-${notice.name}`}
+                  className="flex flex-wrap items-baseline gap-x-1"
+                >
+                  {notice.kind === "category" ? "Category" : "Supplier"}{" "}
+                  <Badge variant="pill">{notice.name}</Badge>{" "}
+                  {notice.kind === "category"
+                    ? "does not exist"
+                    : "is not a supplier yet"}{" "}
+                  <span className="text-danger/80">
+                    {`— ${formatRows(notice.rows)}.`}
+                  </span>{" "}
+                  {notice.kind === "category"
+                    ? "Tick “Create missing categories” or add it first."
+                    : "Tick “Create missing suppliers” or add it first."}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {rowErrors.length > 0 ? (
+            <CappedList
+              entries={rowErrors.map((error, index) => ({
+                key: `${error.rowNumber}-error-${index}`,
+                rowNumber: error.rowNumber,
+                message: error.message,
+              }))}
+              limit={30}
+              noun="errors"
+              listClassName="mt-1 space-y-0.5 text-[11px] text-danger"
+              toneClassName="text-danger"
+            />
+          ) : null}
           <p className="mt-1 text-[11px] text-danger">
             Fix the file and upload it again, or import only the valid rows.
           </p>

@@ -1011,14 +1011,44 @@ export function evaluateImport(input: {
   };
 }
 
-/** A "will be created" notice, grouped by name: one name, every row. */
-export type ImportCreateNotice = {
+/** One name and every row that names it, before the file is reviewed. */
+export type ImportNameNotice = {
   kind: "category" | "supplier";
   name: string;
   rows: number[];
 };
 
 const CREATE_NOTICE_PATTERN = /^(Category|Supplier) (.+) will be created\.$/;
+
+const MISSING_CATEGORY_PATTERN =
+  /^Category (.+) does not exist\. Tick “Create missing categories” or add it first\.$/;
+const MISSING_SUPPLIER_PATTERN =
+  /^(.+) is not a supplier yet\. Tick “Create missing suppliers” or add it first\.$/;
+
+type NoticeIndex = Map<string, ImportNameNotice>;
+
+function addNotice(
+  notices: NoticeIndex,
+  kind: ImportNameNotice["kind"],
+  name: string,
+  rowNumber: number,
+): void {
+  // Names are matched case-insensitively by the evaluator, so two spellings
+  // are one category there and are grouped as one notice here.
+  const key = `${kind}:${name.toLowerCase()}`;
+  const existing = notices.get(key);
+  if (existing) {
+    existing.rows.push(rowNumber);
+    return;
+  }
+  notices.set(key, { kind, name, rows: [rowNumber] });
+}
+
+function sortedNotices(notices: NoticeIndex): ImportNameNotice[] {
+  return [...notices.values()].sort(
+    (a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name),
+  );
+}
 
 /**
  * Split per-row warnings into grouped creation notices and everything else.
@@ -1030,10 +1060,10 @@ const CREATE_NOTICE_PATTERN = /^(Category|Supplier) (.+) will be created\.$/;
  * row, because it says something about that row (an update, a swapped price).
  */
 export function groupCreateNotices(rows: readonly EvaluatedRow[]): {
-  notices: ImportCreateNotice[];
+  notices: ImportNameNotice[];
   rowWarnings: { rowNumber: number; message: string }[];
 } {
-  const notices = new Map<string, ImportCreateNotice>();
+  const notices: NoticeIndex = new Map();
   const rowWarnings: { rowNumber: number; message: string }[] = [];
 
   for (const row of rows) {
@@ -1043,26 +1073,50 @@ export function groupCreateNotices(rows: readonly EvaluatedRow[]): {
         rowWarnings.push({ rowNumber: row.rowNumber, message });
         continue;
       }
-      const kind = match[1] === "Category" ? "category" : "supplier";
-      const name = match[2];
-      // Names are matched case-insensitively by the evaluator, so two spellings
-      // are one category there and are grouped as one notice here.
-      const key = `${kind}:${name.toLowerCase()}`;
-      const existing = notices.get(key);
-      if (existing) {
-        existing.rows.push(row.rowNumber);
-      } else {
-        notices.set(key, { kind, name, rows: [row.rowNumber] });
-      }
+      addNotice(
+        notices,
+        match[1] === "Category" ? "category" : "supplier",
+        match[2],
+        row.rowNumber,
+      );
     }
   }
 
-  return {
-    notices: [...notices.values()].sort(
-      (a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name),
-    ),
-    rowWarnings,
-  };
+  return { notices: sortedNotices(notices), rowWarnings };
+}
+
+/**
+ * Split per-row errors into grouped missing-name notices and everything else.
+ *
+ * Leaving "Create missing categories" unticked turns every row that names the
+ * same missing category into the same error, so rows 2 and 7 read as two
+ * problems. The notice is grouped by name and carries every row, the same way
+ * a creation notice is; every other error keeps its row.
+ */
+export function groupMissingNotices(rows: readonly EvaluatedRow[]): {
+  notices: ImportNameNotice[];
+  rowErrors: { rowNumber: number; message: string }[];
+} {
+  const notices: NoticeIndex = new Map();
+  const rowErrors: { rowNumber: number; message: string }[] = [];
+
+  for (const row of rows) {
+    for (const message of row.errors) {
+      const category = MISSING_CATEGORY_PATTERN.exec(message);
+      if (category !== null) {
+        addNotice(notices, "category", category[1], row.rowNumber);
+        continue;
+      }
+      const supplier = MISSING_SUPPLIER_PATTERN.exec(message);
+      if (supplier !== null) {
+        addNotice(notices, "supplier", supplier[1], row.rowNumber);
+        continue;
+      }
+      rowErrors.push({ rowNumber: row.rowNumber, message });
+    }
+  }
+
+  return { notices: sortedNotices(notices), rowErrors };
 }
 
 /** Rows that confirm may send: everything except errors and blank rows. */
