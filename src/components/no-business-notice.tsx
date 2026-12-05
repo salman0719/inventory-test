@@ -8,9 +8,8 @@ import { Notice } from "@/components/ui/notice";
 export function NoBusinessNotice() {
   return (
     <Notice title="No business data">
-      Start local Supabase (
-      <code className="font-mono">npx supabase start</code>) and seed the two
-      demo businesses with{" "}
+      Start local Supabase (<code className="font-mono">npm run db:start</code>)
+      and seed the two demo businesses with{" "}
       <code className="font-mono">npm run db:seed:auth</code> then{" "}
       <code className="font-mono">npm run db:seed</code>.
     </Notice>
