@@ -184,7 +184,18 @@ export default async function ProductsPage({
               <ProductTable
                 products={products}
                 currency={active.currencyCode}
-                rowHref={(productId) => hrefFor({ product: productId })}
+                // A row click replaces whatever the panel was showing, so the
+                // create and edit flags must not survive into the new href: left
+                // in, `new=true` would win over `product` and reopen the blank
+                // editor instead of the product the person clicked.
+                rowHref={(productId) =>
+                  hrefFor({
+                    product: productId,
+                    new: undefined,
+                    edit: undefined,
+                    saved: undefined,
+                  })
+                }
                 canViewValues={canViewValues}
               />
             ) : (

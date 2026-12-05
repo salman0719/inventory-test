@@ -15,9 +15,15 @@ export function ProductPanelColumn() {
   const { href, closeHref } = usePanels();
   const params = new URL(href, "http://panel.local").searchParams;
   const editRequested = params.get("edit") === "true";
-  const mode =
-    params.get("new") === "true" ? "create" : editRequested ? "edit" : "detail";
   const productId = params.get("product") ?? "";
+  // An id wins over the create flag: `new=true` describes a panel with no
+  // product in it, so a URL carrying both is asking for the product.
+  const mode =
+    productId === "" && params.get("new") === "true"
+      ? "create"
+      : productId !== "" && editRequested
+        ? "edit"
+        : "detail";
   const saved = params.get("saved") === "true" && !editRequested;
   const query = new URLSearchParams({
     mode,
