@@ -38,7 +38,7 @@ holds real data.
 Current implementation:
 
 - Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4
-- Postgres 17 (`docker-compose.yml`), Drizzle schema in `db/schema.ts`
+- Postgres 17 (local Supabase), Drizzle schema in `db/schema.ts`
 - npm + Node 22 (`.nvmrc`), Vitest, Playwright
 
 Target stack, decided at Gate A: hybrid Supabase (Postgres, Auth, Storage) with

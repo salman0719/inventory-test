@@ -24,7 +24,6 @@
     "perf:budget": "tsx scripts/perf-budget.ts",
     "perf:nav": "tsx scripts/nav-timing-report.ts",
     "secrets:check": "node scripts/check-client-secrets.mjs",
-    "db:up": "docker compose --env-file .env.local up -d db",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx db/migrate.ts",
     "db:migrate:ci": "tsx db/migrate.ts --require-migrations",

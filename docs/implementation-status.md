@@ -615,6 +615,15 @@ cafe --name "Apu"` linked the account and wrote the name (its first run failed o
   server was returning the rendered payload, on a restarted dev server, a cleared
   `.next`, and a production build; the rule is covered by the database test above.
 
+- **2026-12-05 — Compose decommissioned (Phase G).** `docker-compose.yml`
+  deleted, `db:up` removed, the empty-DB notice points at `npx supabase
+  start` + `db:seed:auth`/`db:seed`, and `new-ports` writes the local
+  Supabase owner URL default. Containers `inventory-test-db-1` /
+  `-mailpit-1` and volume `inventory-test_pgdata` removed; `backup/`
+  retains the dumps. Verified after removal: stack healthy, seed
+  idempotent. Gates: check 0, test 338/42, test:db 215/21, build 0,
+  secrets:check ok.
+
 - **2026-12-05 — Seeds converged (Phase F).** `db/seed.ts` is the one demo
   seed: it takes `<cafeOwner> [<retailOwner> [<cafeStaff>]]`, defaults to the
   local fixture ids with no arguments, verifies each id read-only against

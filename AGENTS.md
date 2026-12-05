@@ -46,7 +46,7 @@ this file is corrected.
 Current, verified:
 
 - Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4
-- Postgres 17 via `docker-compose.yml`; Drizzle schema in `db/schema.ts`
+- Postgres 17 via local Supabase; Drizzle schema in `db/schema.ts`
 - npm, Node 22 (`.nvmrc`), Vitest, Playwright
 
 Target stack: hybrid Supabase (Postgres, Auth, Storage) with Drizzle migrations,

@@ -19,20 +19,11 @@ async function main() {
   }
   const app = await probeFreePort();
   const smokeSpare = await probeFreePort();
-  const dbHost = await probeFreePort();
-  const smtp = await probeFreePort();
-  const mailHttp = await probeFreePort();
-  const adminer = await probeFreePort();
   const lines = [
     `PORT=${app}`,
     `APP_URL=http://localhost:${app}`,
     `SMOKE_SPARE_PORT=${smokeSpare}`,
-    `DATABASE_URL=postgresql://app:app@localhost:${dbHost}/app`,
-    `DB_HOST_PORT=${dbHost}`,
-    `MAILPIT_SMTP_PORT=${smtp}`,
-    `MAILPIT_HTTP_PORT=${mailHttp}`,
-    `MAILPIT_URL=http://localhost:${mailHttp}`,
-    `ADMINER_PORT=${adminer}`,
+    `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`,
     `EMAIL_FROM="starter <noreply@example.invalid>"`,
   ];
   writeFileSync(".env.local", lines.join("\n") + "\n");
