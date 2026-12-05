@@ -57,7 +57,7 @@ jobs:
           } >> "$GITHUB_ENV"
       # The request middleware builds a Supabase client on every route and throws
       # when the public URL is empty, so it points at the local stack above. The
-      # secret key authorises the seed's GoTrue admin calls only; the runner is
+      # secret key authorises the db:seed:auth GoTrue admin calls only; the runner is
       # ephemeral and nothing here is committed.
       # Fails when nothing is applied, so an empty or stale migrations folder
       # cannot pass CI again.

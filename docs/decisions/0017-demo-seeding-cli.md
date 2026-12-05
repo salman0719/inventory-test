@@ -65,6 +65,7 @@ action easier to reach, not safer.
   dry run and the pre-seed backup are the safeguards.
 - The local `db:seed` and hosted `db:seed:hosted` commands still create the two
   bundled demo businesses. `db:seed:account` is for any other existing account.
+  (Converged 2026-12-05 by 0025: one `db/seed.ts` takes owner ids for both.)
 - Historical documentation that describes the Settings panel is left as history;
   current requirements and limitations point at the CLI.
 

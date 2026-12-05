@@ -49,7 +49,7 @@ export function appDatabaseUrl(): string {
 }
 
 /**
- * The hosted owner connection, used by migrations and the guarded demo seed.
+ * The hosted owner connection, used by hosted migrations and hosted app-role provisioning.
  *
  * Supavisor exposes the same host on 5432 (session mode) and 6543 (transaction
  * mode). Migrations run on session mode: the whole run uses one pooled client
