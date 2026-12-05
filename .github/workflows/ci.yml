@@ -29,23 +29,20 @@ jobs:
       # boots everything. CI keeps Postgres + GoTrue + PostgREST/Kong (the app
       # and GoTrue admin need them) and skips Realtime, Storage, Studio,
       # mailpit, Edge Runtime, analytics and the pooler, which no test uses.
-      # Started in background so `npm ci` / `check` overlap the pull/boot.
-      - name: start Supabase in background
-        run: |
-          supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit > "$RUNNER_TEMP/supabase-start.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/supabase-start.pid"
-      - run: npm ci
-      - run: npm run check
+      # One shell: `wait` only sees children of its own shell, so the
+      # background start, the overlapped `npm ci` / `check`, and the `wait`
+      # must share this step. A `wait` in a later step cannot see this PID.
+      # `supabase start` runs its own healthchecks and exits 0 when ready.
       # One stack everywhere: local Supabase provides Postgres and GoTrue. The
       # development auth shim is deleted, so a plain Postgres service can no
       # longer migrate (the schema references auth.users).
-      - name: wait for Supabase and export env
+      - name: install deps, check, and boot Supabase
         run: |
-          for _ in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:54321/rest/v1/ > /dev/null 2>&1; then break; fi
-            sleep 2
-          done
-          if ! wait "$(cat "$RUNNER_TEMP/supabase-start.pid")"; then
+          supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit > "$RUNNER_TEMP/supabase-start.log" 2>&1 &
+          SUPABASE_PID=$!
+          npm ci
+          npm run check
+          if ! wait "$SUPABASE_PID"; then
             echo "supabase start failed; log follows"
             cat "$RUNNER_TEMP/supabase-start.log"
             supabase status || true
