@@ -774,7 +774,7 @@ function SupplierReviewStep({
               type="button"
               aria-expanded={showAllValid}
               onClick={() => setShowAllValid((value) => !value)}
-              className="font-medium underline underline-offset-2 hover:text-ink"
+              className="cursor-pointer font-medium underline underline-offset-2 hover:text-ink"
             >
               {showAllValid ? "Show fewer" : `Show all ${importable}`}
             </button>

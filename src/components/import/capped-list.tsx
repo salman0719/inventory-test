@@ -64,7 +64,7 @@ function CappedListInner({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
-          className={`mt-1 text-[11px] font-medium underline underline-offset-2 ${toneClassName}`}
+          className={`mt-1 cursor-pointer text-[11px] font-medium underline underline-offset-2 ${toneClassName}`}
         >
           {expanded
             ? `Show fewer ${noun}`
