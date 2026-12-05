@@ -187,7 +187,7 @@ export function PurchaseOrderForm({
           return (
             <div
               key={row.key}
-              className="grid grid-cols-[minmax(0,1fr)_72px_84px_auto] items-end gap-1.5"
+              className="grid grid-cols-[minmax(0,1fr)_72px_84px_auto] items-start gap-1.5"
             >
               <label className="flex min-w-0 flex-col gap-1">
                 <span className="sr-only">Product</span>
@@ -253,7 +253,7 @@ export function PurchaseOrderForm({
                 }
                 disabled={rows.length === 1}
                 aria-label="Remove line"
-                className="mb-[18px] inline-flex w-8 items-center justify-center rounded border border-line text-[15px] text-ink-muted hover:border-danger hover:text-danger disabled:opacity-40"
+                className="inline-flex w-8 items-center justify-center rounded border border-line text-[15px] text-ink-muted hover:border-danger hover:text-danger disabled:opacity-40"
               >
                 ×
               </button>
