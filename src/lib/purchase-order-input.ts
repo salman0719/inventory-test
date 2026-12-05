@@ -36,7 +36,12 @@ export function canReceive(status: OrderStatus): boolean {
   return AWAITING_STATUSES.includes(status);
 }
 
-export type OrderFilter = "all" | "open" | OrderStatus;
+/**
+ * A view of the list. `open` and `short` are questions about deliveries rather
+ * than statuses: what still owes stock, and which orders took damaged or rejected
+ * stock. The rest are the order's own status.
+ */
+export type OrderFilter = "all" | "open" | "short" | OrderStatus;
 
 export const ORDER_FILTERS: ReadonlyArray<{
   value: OrderFilter;
@@ -47,12 +52,14 @@ export const ORDER_FILTERS: ReadonlyArray<{
   { value: "draft", label: "Drafts" },
   { value: "received", label: "Received" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "short", label: "Damaged or rejected" },
 ];
 
 export function parseOrderFilter(
   value: string | undefined | null,
 ): OrderFilter {
   if (value === "open") return "open";
+  if (value === "short") return "short";
   return ORDER_STATUSES.find((status) => status === value) ?? "all";
 }
 

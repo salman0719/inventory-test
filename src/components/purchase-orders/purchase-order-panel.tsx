@@ -257,27 +257,58 @@ export function PurchaseOrderPanel({
             Nothing received on this order yet.
           </p>
         ) : (
-          <ul className="mt-1 flex flex-col gap-1">
+          <ul className="mt-1 flex flex-col gap-2">
+            {/* Each delivery keeps its own split: what was accepted as opposed to
+                damaged or rejected, then the line that explains it and the note
+                typed at receiving. */}
             {receipts.map((receipt) => (
               <li
                 key={receipt.id}
-                className="flex items-baseline gap-2 text-[12px]"
+                className="border-t border-line pt-1.5 first:border-t-0 first:pt-0"
               >
-                <span className="text-ink-muted">
-                  {formatMoment(receipt.receivedAt)}
-                </span>
-                <span className="ml-auto shrink-0 text-[11px] text-ink-faint">
-                  {formatQuantity(receipt.accepted)} in
-                  {Number(receipt.damaged) + Number(receipt.rejected) > 0 ? (
-                    <span className="text-warning">
-                      {" · "}
-                      {formatQuantity(
-                        Number(receipt.damaged) + Number(receipt.rejected),
-                      )}{" "}
-                      short
-                    </span>
-                  ) : null}
-                </span>
+                <div className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
+                  <span className="text-ink-muted">
+                    {formatMoment(receipt.receivedAt)}
+                  </span>
+                  <span className="ml-auto shrink-0 text-[11px] text-ink-faint">
+                    {formatQuantity(receipt.accepted)} in
+                    {Number(receipt.damaged) > 0 ? (
+                      <span className="text-warning">
+                        {` · ${formatQuantity(receipt.damaged)} damaged`}
+                      </span>
+                    ) : null}
+                    {Number(receipt.rejected) > 0 ? (
+                      <span className="text-danger">
+                        {` · ${formatQuantity(receipt.rejected)} rejected`}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+                <ul className="mt-0.5 flex flex-col">
+                  {receipt.lines.map((line) => (
+                    <li key={line.id} className="text-[11px] leading-snug">
+                      <span className="text-ink-muted">{line.productName}</span>
+                      <span className="text-ink-faint">
+                        {` — ${formatQuantity(line.received)} in`}
+                      </span>
+                      {Number(line.damaged) > 0 ? (
+                        <span className="text-warning">
+                          {` · ${formatQuantity(line.damaged)} damaged`}
+                        </span>
+                      ) : null}
+                      {Number(line.rejected) > 0 ? (
+                        <span className="text-danger">
+                          {` · ${formatQuantity(line.rejected)} rejected`}
+                        </span>
+                      ) : null}
+                      {line.reason ? (
+                        <span className="block text-ink-faint">
+                          {line.reason}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>

@@ -259,6 +259,7 @@ describe("order helpers", () => {
 
   it("falls back to all orders for an unknown filter", () => {
     expect(parseOrderFilter("open")).toBe("open");
+    expect(parseOrderFilter("short")).toBe("short");
     expect(parseOrderFilter("draft")).toBe("draft");
     expect(parseOrderFilter("nonsense")).toBe("all");
     expect(parseOrderFilter(undefined)).toBe("all");

@@ -1,10 +1,18 @@
-import { formatMoney } from "@/lib/product-input";
+import { formatMoney, formatQuantity } from "@/lib/product-input";
 import type { PurchaseOrderSummary } from "@/lib/purchase-orders";
 import { ListCardSkeletons } from "@/components/skeletons";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { ListCard } from "../list-card";
 import { PanelLink } from "../panel-link";
 import { OrderStatusChip, OrderStatusLabel } from "./order-status-label";
+
+/**
+ * What arrived unusable on an order, so a write-off is visible in the list instead
+ * of only inside the order's own deliveries.
+ */
+function shortQuantity(order: PurchaseOrderSummary): number {
+  return Number(order.damaged) + Number(order.rejected);
+}
 
 /** "24 Nov", so the list stays a single line. The panel shows the full date. */
 function formatDay(value: string | null): string {
@@ -56,6 +64,14 @@ export function PurchaseOrderTable({
                     },
                   ]
                 : []),
+              ...(shortQuantity(order) > 0
+                ? [
+                    {
+                      label: "Short",
+                      value: formatQuantity(shortQuantity(order)),
+                    },
+                  ]
+                : []),
               {
                 label: "Received",
                 value:
@@ -73,8 +89,8 @@ export function PurchaseOrderTable({
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
         <Table className="min-w-[760px]">
           <caption className="sr-only">
-            Purchase orders, with supplier, status, received lines, value and
-            expected delivery
+            Purchase orders, with supplier, status, received lines, damaged or
+            rejected quantities, value and expected delivery
           </caption>
           <TableHead>
             <tr>
@@ -82,6 +98,7 @@ export function PurchaseOrderTable({
               <Th>Supplier</Th>
               <Th>Status</Th>
               <Th>Lines</Th>
+              <Th align="right">Short</Th>
               {canViewValues ? <Th align="right">Value</Th> : null}
               <Th>Expected</Th>
             </tr>
@@ -92,6 +109,7 @@ export function PurchaseOrderTable({
                 order.status === "received"
                   ? "all received"
                   : `${order.receivedLines} of ${order.lineCount}`;
+              const short = shortQuantity(order);
               return (
                 <TableRow key={order.id} hover>
                   <Td className="border-l-2 border-transparent">
@@ -110,6 +128,12 @@ export function PurchaseOrderTable({
                   </Td>
                   <Td className="font-mono text-[12px] text-ink-muted">
                     {progress}
+                  </Td>
+                  <Td
+                    numeric
+                    className={short > 0 ? "text-warning" : "text-ink-faint"}
+                  >
+                    {short > 0 ? formatQuantity(short) : "—"}
                   </Td>
                   {canViewValues ? (
                     <Td numeric>
@@ -132,7 +156,7 @@ export function PurchaseOrderTable({
           >
             {Array.from({ length: 8 }, (_, row) => (
               <TableRow key={row}>
-                {Array.from({ length: canViewValues ? 6 : 5 }, (_, column) => (
+                {Array.from({ length: canViewValues ? 7 : 6 }, (_, column) => (
                   <Td key={column}>
                     <span
                       className={`block h-3 rounded bg-line ${

@@ -33,6 +33,9 @@ export type PurchaseOrderSummary = {
   closeReason: string | null;
   lineCount: number;
   receivedLines: number;
+  /** What arrived unusable on this order's deliveries, across the lines. */
+  damaged: string;
+  rejected: string;
   /** Null when the reader may not see prices; the query omits the value. */
   totalValue: string | null;
 };
@@ -50,6 +53,19 @@ export type PurchaseOrderLine = {
   lineTotal: string | null;
 };
 
+export type PurchaseReceiptLine = {
+  id: string;
+  productName: string;
+  unitOfMeasure: string;
+  /** What arrived on this line: accepted + damaged + rejected. */
+  received: string;
+  accepted: string;
+  damaged: string;
+  rejected: string;
+  /** The note typed when stock arrived damaged or was rejected. */
+  reason: string | null;
+};
+
 export type PurchaseReceipt = {
   id: string;
   receivedAt: string;
@@ -59,6 +75,8 @@ export type PurchaseReceipt = {
   accepted: string;
   damaged: string;
   rejected: string;
+  /** One entry per line on the receipt, so a short delivery explains itself. */
+  lines: PurchaseReceiptLine[];
 };
 
 export type PurchaseOrderDetail = {
@@ -108,7 +126,19 @@ function selectSummary(canSeePrices: boolean): string {
            where l.received_quantity >= l.quantity_ordered
          )::int as received_lines,
          ${canSeePrices ? "coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text" : "null::text"}
-           as total_value
+           as total_value,
+         (select coalesce(sum(rl.quantity_damaged), 0)::text
+            from purchase_receipts r
+            join purchase_receipt_lines rl
+              on rl.business_id = r.business_id and rl.receipt_id = r.id
+           where r.business_id = po.business_id
+             and r.purchase_order_id = po.id) as damaged,
+         (select coalesce(sum(rl.quantity_rejected), 0)::text
+            from purchase_receipts r
+            join purchase_receipt_lines rl
+              on rl.business_id = r.business_id and rl.receipt_id = r.id
+           where r.business_id = po.business_id
+             and r.purchase_order_id = po.id) as rejected
     from purchase_orders po
     join suppliers s on s.business_id = po.business_id and s.id = po.supplier_id
     left join purchase_order_lines l
@@ -130,6 +160,8 @@ type SummaryRow = {
   close_reason: string | null;
   line_count: number;
   received_lines: number;
+  damaged: string;
+  rejected: string;
   total_value?: string | null;
 };
 
@@ -148,6 +180,8 @@ function toSummary(row: SummaryRow): PurchaseOrderSummary {
     closeReason: row.close_reason,
     lineCount: row.line_count,
     receivedLines: row.received_lines,
+    damaged: row.damaged,
+    rejected: row.rejected,
     totalValue: row.total_value ?? null,
   };
 }
@@ -176,6 +210,15 @@ export async function listPurchaseOrders(
         and ($2::text is null or po.order_number ilike $2 or s.name ilike $2)
         and ($3::text is null
              or ($3 = 'open' and po.status in ('ordered', 'partially_received'))
+             or ($3 = 'short' and exists (
+                  select 1
+                    from purchase_receipts r
+                    join purchase_receipt_lines rl
+                      on rl.business_id = r.business_id and rl.receipt_id = r.id
+                   where r.business_id = po.business_id
+                     and r.purchase_order_id = po.id
+                     and rl.quantity_damaged + rl.quantity_rejected > 0
+                ))
              or po.status = $3)
     `;
     const result = await client.query<SummaryRow>(
@@ -369,6 +412,54 @@ export async function getPurchaseOrder(
       [businessId, orderId],
     );
 
+    // The same deliveries, line by line, so the panel can show what each one
+    // arrived as and the note behind a damaged or rejected quantity.
+    const receiptLines = await client.query<{
+      receipt_id: string;
+      id: string;
+      product_name: string;
+      unit_of_measure: string;
+      received: string;
+      accepted: string;
+      damaged: string;
+      rejected: string;
+      reason: string | null;
+    }>(
+      `select rl.receipt_id, rl.id, p.name as product_name,
+              p.unit_of_measure,
+              rl.quantity_received::text as received,
+              rl.quantity_accepted::text as accepted,
+              rl.quantity_damaged::text as damaged,
+              rl.quantity_rejected::text as rejected,
+              rl.discrepancy_reason as reason
+         from purchase_receipt_lines rl
+         join purchase_receipts r
+           on r.business_id = rl.business_id and r.id = rl.receipt_id
+         join purchase_order_lines l
+           on l.business_id = rl.business_id and l.id = rl.purchase_order_line_id
+         join products p
+           on p.business_id = l.business_id and p.id = l.product_id
+        where r.business_id = $1 and r.purchase_order_id = $2
+        order by rl.receipt_id, lower(p.name)`,
+      [businessId, orderId],
+    );
+
+    const linesByReceipt = new Map<string, PurchaseReceiptLine[]>();
+    for (const row of receiptLines.rows) {
+      const lines = linesByReceipt.get(row.receipt_id) ?? [];
+      lines.push({
+        id: row.id,
+        productName: row.product_name,
+        unitOfMeasure: row.unit_of_measure,
+        received: row.received,
+        accepted: row.accepted,
+        damaged: row.damaged,
+        rejected: row.rejected,
+        reason: row.reason,
+      });
+      linesByReceipt.set(row.receipt_id, lines);
+    }
+
     return {
       order: toSummary(order),
       lines: lines.rows.map((row) => ({
@@ -390,6 +481,7 @@ export async function getPurchaseOrder(
         accepted: row.accepted,
         damaged: row.damaged,
         rejected: row.rejected,
+        lines: linesByReceipt.get(row.id) ?? [],
       })),
     };
   });
