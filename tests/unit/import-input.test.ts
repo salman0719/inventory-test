@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decodeCsvBytes,
   evaluateImport,
+  groupCreateNotices,
   importRequestSchema,
   mapHeaders,
   mapRows,
@@ -453,6 +454,80 @@ describe("evaluation", () => {
       defaultSupplierName: "Polar Line Frozen",
     });
     expect(result.rows[0]?.status).toBe("new");
+  });
+});
+
+describe("grouped creation notices", () => {
+  it("groups one category across rows and keeps every row", () => {
+    const result = evaluate(
+      [
+        candidate(2, {
+          name: "Beans",
+          sku: "CAF-001",
+          supplier: "Polar Line Frozen",
+          category: "Tea",
+        }),
+        candidate(7, {
+          name: "Leaves",
+          sku: "CAF-002",
+          supplier: "Polar Line Frozen",
+          category: "Tea",
+        }),
+      ],
+      { options: { createCategories: true } },
+    );
+
+    const { notices, rowWarnings } = groupCreateNotices(result.rows);
+    expect(notices).toEqual([{ kind: "category", name: "Tea", rows: [2, 7] }]);
+    expect(rowWarnings).toEqual([]);
+  });
+
+  it("keeps warnings that are not creation notices per row", () => {
+    const result = evaluate([
+      candidate(2, {
+        name: "Beans",
+        sku: "CAF-001",
+        supplier: "Polar Line Frozen",
+        costPrice: "10",
+        sellingPrice: "8",
+      }),
+      candidate(7, {
+        name: "Leaves",
+        sku: "CAF-002",
+        supplier: "Polar Line Frozen",
+        costPrice: "10",
+        sellingPrice: "8",
+      }),
+    ]);
+
+    const { notices, rowWarnings } = groupCreateNotices(result.rows);
+    expect(notices).toEqual([]);
+    expect(rowWarnings.map((entry) => entry.rowNumber)).toEqual([2, 7]);
+  });
+
+  it("groups a supplier notice by name", () => {
+    const result = evaluate(
+      [
+        candidate(2, {
+          name: "Beans",
+          sku: "CAF-001",
+          supplier: "Roast Lab",
+        }),
+        candidate(7, {
+          name: "Leaves",
+          sku: "CAF-002",
+          supplier: "Roast Lab",
+        }),
+      ],
+      { options: { createSuppliers: true } },
+    );
+
+    const { notices } = groupCreateNotices(result.rows);
+    expect(notices).toContainEqual({
+      kind: "supplier",
+      name: "Roast Lab",
+      rows: [2, 7],
+    });
   });
 });
 

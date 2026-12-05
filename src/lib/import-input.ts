@@ -1011,6 +1011,60 @@ export function evaluateImport(input: {
   };
 }
 
+/** A "will be created" notice, grouped by name: one name, every row. */
+export type ImportCreateNotice = {
+  kind: "category" | "supplier";
+  name: string;
+  rows: number[];
+};
+
+const CREATE_NOTICE_PATTERN = /^(Category|Supplier) (.+) will be created\.$/;
+
+/**
+ * Split per-row warnings into grouped creation notices and everything else.
+ *
+ * A file that names "Coffee" on rows 2 and 7 produced two identical
+ * "will be created" warnings, so the review looked like two problems and the
+ * second row only repeated the first sentence. The notice is grouped by name
+ * and carries every row, so no row is dropped. Every other warning keeps its
+ * row, because it says something about that row (an update, a swapped price).
+ */
+export function groupCreateNotices(rows: readonly EvaluatedRow[]): {
+  notices: ImportCreateNotice[];
+  rowWarnings: { rowNumber: number; message: string }[];
+} {
+  const notices = new Map<string, ImportCreateNotice>();
+  const rowWarnings: { rowNumber: number; message: string }[] = [];
+
+  for (const row of rows) {
+    for (const message of row.warnings) {
+      const match = CREATE_NOTICE_PATTERN.exec(message);
+      if (match === null) {
+        rowWarnings.push({ rowNumber: row.rowNumber, message });
+        continue;
+      }
+      const kind = match[1] === "Category" ? "category" : "supplier";
+      const name = match[2];
+      // Names are matched case-insensitively by the evaluator, so two spellings
+      // are one category there and are grouped as one notice here.
+      const key = `${kind}:${name.toLowerCase()}`;
+      const existing = notices.get(key);
+      if (existing) {
+        existing.rows.push(row.rowNumber);
+      } else {
+        notices.set(key, { kind, name, rows: [row.rowNumber] });
+      }
+    }
+  }
+
+  return {
+    notices: [...notices.values()].sort(
+      (a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name),
+    ),
+    rowWarnings,
+  };
+}
+
 /** Rows that confirm may send: everything except errors and blank rows. */
 export function importableRows(evaluation: ImportEvaluation): ImportValues[] {
   return evaluation.rows

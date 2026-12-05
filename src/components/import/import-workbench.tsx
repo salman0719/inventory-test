@@ -14,6 +14,7 @@ import {
   HEADER_ROW_LIMIT,
   IMPORT_FIELDS,
   IMPORT_LIMITS,
+  groupCreateNotices,
   mapHeaders,
   productTemplateRows,
   sampleValues,
@@ -24,6 +25,7 @@ import {
   type ImportOptions,
 } from "@/lib/import-input";
 import { formatMoney } from "@/lib/product-input";
+import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
@@ -645,9 +647,9 @@ function ReviewStep({
   const errors = evaluation.rows
     .filter((row) => row.status === "error")
     .flatMap((row) => row.errors.map((message) => ({ row, message })));
-  const warnings = evaluation.rows
-    .filter((row) => row.warnings.length > 0)
-    .flatMap((row) => row.warnings.map((message) => ({ row, message })));
+  const { notices: createNotices, rowWarnings } = groupCreateNotices(
+    evaluation.rows,
+  );
   const preview = evaluation.rows
     .filter((row) => row.status === "new" || row.status === "update")
     .slice(0, 10);
@@ -694,40 +696,43 @@ function ReviewStep({
         </div>
       ) : null}
 
-      {warnings.length > 0 ? (
+      {createNotices.length > 0 || rowWarnings.length > 0 ? (
         <div className="mx-3 mb-2.5 rounded border border-warning/40 bg-warning-soft px-2.5 py-2">
           <p className="text-[12px] font-medium text-warning">
             {counts.warningRows} row{counts.warningRows === 1 ? "" : "s"} with a
             warning
           </p>
-          <CappedList
-            entries={warnings.map(({ row, message }, index) => ({
-              key: `${row.rowNumber}-warning-${index}`,
-              rowNumber: row.rowNumber,
-              message,
-            }))}
-            limit={8}
-            noun="warnings"
-            listClassName="mt-1 space-y-0.5 text-[11px] text-warning"
-            toneClassName="text-warning"
-          />
-        </div>
-      ) : null}
-
-      {evaluation.newCategories.length > 0 ||
-      evaluation.newSuppliers.length > 0 ? (
-        <div className="mx-3 mb-2.5 rounded border border-line bg-panel px-2.5 py-2 text-[11px]">
-          {evaluation.newCategories.length > 0 ? (
-            <p>
-              <span className="font-medium">New categories:</span>{" "}
-              {evaluation.newCategories.join(", ")}
-            </p>
+          {createNotices.length > 0 ? (
+            <ul className="mt-1 space-y-0.5 text-[11px] text-warning">
+              {createNotices.map((notice) => (
+                <li
+                  key={`${notice.kind}-${notice.name}`}
+                  className="flex flex-wrap items-baseline gap-x-1"
+                >
+                  {notice.kind === "category" ? "Category" : "Supplier"}{" "}
+                  <Badge variant="pill" tone="neutral">
+                    {notice.name}
+                  </Badge>{" "}
+                  will be created{" "}
+                  <span className="text-warning/80">
+                    {`— ${formatRows(notice.rows)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : null}
-          {evaluation.newSuppliers.length > 0 ? (
-            <p className="mt-0.5">
-              <span className="font-medium">New suppliers:</span>{" "}
-              {evaluation.newSuppliers.join(", ")}
-            </p>
+          {rowWarnings.length > 0 ? (
+            <CappedList
+              entries={rowWarnings.map((warning, index) => ({
+                key: `${warning.rowNumber}-warning-${index}`,
+                rowNumber: warning.rowNumber,
+                message: warning.message,
+              }))}
+              limit={8}
+              noun="warnings"
+              listClassName="mt-1 space-y-0.5 text-[11px] text-warning"
+              toneClassName="text-warning"
+            />
           ) : null}
         </div>
       ) : null}
@@ -934,6 +939,16 @@ function ReviewStep({
       </div>
     </section>
   );
+}
+
+/** The rows behind one creation notice; long lists keep the count visible. */
+function formatRows(rows: number[]): string {
+  const noun = rows.length === 1 ? "row" : "rows";
+  const shown = rows.slice(0, 6).join(", ");
+  const hidden = rows.length - 6;
+  return hidden > 0
+    ? `${noun} ${shown} and ${hidden} more`
+    : `${noun} ${shown}`;
 }
 
 function Figure({
