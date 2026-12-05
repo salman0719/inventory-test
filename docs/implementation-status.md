@@ -617,7 +617,7 @@ cafe --name "Apu"` linked the account and wrote the name (its first run failed o
 
 - **2026-12-05 — Compose decommissioned (Phase G).** `docker-compose.yml`
   deleted, `db:up` removed, the empty-DB notice points at `npx supabase
-  start` + `db:seed:auth`/`db:seed`, and `new-ports` writes the local
+start` + `db:seed:auth`/`db:seed`, and `new-ports` writes the local
   Supabase owner URL default. Containers `inventory-test-db-1` /
   `-mailpit-1` and volume `inventory-test_pgdata` removed; `backup/`
   retains the dumps. Verified after removal: stack healthy, seed
