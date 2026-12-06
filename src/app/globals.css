@@ -681,6 +681,15 @@ tbody[data-skeleton] {
   }
 }
 
+/*
+ * A viewer's copy is for the screen. The toolbar offers no print, and the marked
+ * sheet is withheld from paper so the browser's own command cannot print it; the
+ * notice takes its place there and stays out of the screen layout (R8).
+ */
+.receipt-print-blocked {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4;
@@ -735,6 +744,15 @@ tbody[data-skeleton] {
   .receipt-toolbar,
   .receipt-hint {
     display: none !important;
+  }
+
+  .receipt-sheet[data-printable="false"] {
+    display: none !important;
+  }
+
+  .receipt-print-blocked {
+    display: block;
+    font-size: 12pt;
   }
 
   .receipt-sheet {

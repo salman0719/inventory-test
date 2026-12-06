@@ -137,6 +137,24 @@ describe("receipt sheet letterhead", () => {
   });
 });
 
+describe("receipt sheet print policy", () => {
+  it("marks the sheet printable for the owner and staff", () => {
+    expect(render()).toContain('data-printable="true"');
+  });
+
+  it("withholds the sheet from paper for a viewer", () => {
+    const html = renderToStaticMarkup(
+      createElement(ReceiptSheet, {
+        receipt: receipt(),
+        photos: [photo],
+        printable: false,
+      }),
+    );
+
+    expect(html).toContain('data-printable="false"');
+  });
+});
+
 describe("receipt sheet options", () => {
   it("prints the photo appendix when the option is on", () => {
     expect(render()).toContain("Photo evidence");

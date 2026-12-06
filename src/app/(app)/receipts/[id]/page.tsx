@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { NoBusinessNotice } from "@/components/no-business-notice";
-import { PrintReceiptButton } from "@/components/receipts/print-receipt-button";
 import { ReceiptSheet } from "@/components/receipts/receipt-sheet";
+import { ReceiptToolbar } from "@/components/receipts/receipt-toolbar";
 import { ButtonLink } from "@/components/ui/button";
 import { getActiveBusiness } from "@/lib/businesses";
 import { signPhotoPaths } from "@/lib/order-photos";
-import { canSeePrices } from "@/lib/permissions";
+import { canExportReports, canSeePrices } from "@/lib/permissions";
 import { getReceiptDocument } from "@/lib/receipts";
 import { getSessionUser } from "@/lib/session";
 
@@ -15,6 +15,9 @@ import { getSessionUser } from "@/lib/session";
  * It is a route of its own rather than a mode of the order panel: the panel is a
  * column beside a list, and printing it would print the list with it. The toolbar
  * above the sheet is hidden by the print rules, so what prints is the sheet alone.
+ *
+ * Printing is a receipt leaving the app, so the toolbar follows `canExportReports`:
+ * an owner or staff member prints, a viewer reads the sheet on screen only (R8).
  */
 export default async function ReceiptPage({
   params,
@@ -26,6 +29,7 @@ export default async function ReceiptPage({
 
   const { active } = await getActiveBusiness(user.id);
   if (!active) return <NoBusinessNotice />;
+  const canPrint = canExportReports(active.role);
 
   // A receipt in another business reads as missing: the query scopes to this
   // business and the policies scope to membership, so this is not a separate check.
@@ -61,23 +65,21 @@ export default async function ReceiptPage({
     <section className="flex flex-col gap-4">
       <h1 className="sr-only">Goods received receipt {receipt.number}</h1>
 
-      <div className="receipt-toolbar flex flex-wrap items-center gap-2">
+      <ReceiptToolbar canPrint={canPrint}>
         <ButtonLink
           href={`/purchase-orders?order=${receipt.order.id}`}
           variant="secondary"
         >
           Purchase order
         </ButtonLink>
-        <span className="grow" />
-        <PrintReceiptButton />
-      </div>
+      </ReceiptToolbar>
 
-      <p className="receipt-hint text-[11.5px] text-ink-faint">
-        A4 · printing opens the browser dialog; choose “Save as PDF” as the
-        destination.
-      </p>
-
-      <ReceiptSheet receipt={receipt} photos={photos} logoUrl={logoUrl} />
+      <ReceiptSheet
+        receipt={receipt}
+        photos={photos}
+        logoUrl={logoUrl}
+        printable={canPrint}
+      />
     </section>
   );
 }

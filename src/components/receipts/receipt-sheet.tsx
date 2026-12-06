@@ -31,6 +31,7 @@ export function ReceiptSheet({
   receipt,
   photos,
   logoUrl = null,
+  printable = true,
 }: {
   receipt: ReceiptDocument;
   /** The photos the receipt's lines cite, already signed (R5). */
@@ -40,6 +41,12 @@ export function ReceiptSheet({
    * also the fallback when a stored logo could not be signed (S6).
    */
   logoUrl?: string | null;
+  /**
+   * Whether this reader's copy may become paper. A viewer reads the sheet on screen
+   * but does not print it (R8), and the print rules hide the marked sheet so the
+   * browser's own command cannot do what the toolbar refuses.
+   */
+  printable?: boolean;
 }) {
   const { letterhead, supplier, order, lines } = receipt;
   const currency = receipt.business.currencyCode;
@@ -55,6 +62,7 @@ export function ReceiptSheet({
   return (
     <article
       className="receipt-sheet"
+      data-printable={printable ? "true" : "false"}
       aria-label={`Goods received receipt ${receipt.number}`}
     >
       <header className="receipt-head">

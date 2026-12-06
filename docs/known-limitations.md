@@ -485,3 +485,21 @@ Decision 0020 makes every invite link name one email address. What that does not
 | An address that joins after the link was minted                     | low      | The mint check is a point-in-time read: if the address becomes a member before the link is claimed, the claim refuses it with `23505` before `used_at` and the link stays unclaimed — revoke it | No           | Accepted        |
 | Links minted before `0032` for an existing member                   | low      | They keep the 0019/0020 behaviour, now with the function's own sentence passed through; revoke them                                                                                             | No           | Until expiry    |
 | `0030`–`0032` are local only                                        | medium   | Applied locally (32 tracked). Run `db:migrate:hosted` and `db:app-role` before a hosted demo, because the visitor path is granted by both                                                       | No           | Applied locally |
+
+## PO receipts S6 role walk (2026-12-06)
+
+Staff and viewer were walked in a browser against local Supabase
+(`local/roles-check.mjs`, local only, 41/41). Settings showed the stored branding
+and receipt options read-only, with only the shell's sign-out form; a settings update
+through PostgREST changed 0 rows and a branding upload through Storage was refused
+with `new row violates row-level security policy` for both roles. The receipt
+rendered the quantity columns with no cost, value or totals anywhere in the page, and
+the viewer's copy carried no print control, print media hid the sheet for that role
+and showed the refusal, and the staff copy still printed. The fixture settings row
+and receipt were removed and the demo staff membership was
+put back to `staff` afterwards.
+
+| Limitation or risk                              | Severity | Workaround                                                                                                                                                                                                                             | Blocks demo? | Status              |
+| ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
+| A viewer could print a receipt from the browser | low      | The toolbar follows `canExportReports`, and print media hides the marked sheet, so the browser's own print command yields the refusal sentence rather than the document. A screen photograph remains possible, which the scope accepts | No           | Resolved 2026-12-06 |
+| The demo seed has no viewer account             | low      | The staff membership was switched to `viewer` for the walk and restored. A real viewer session was therefore observed, but the seed cannot demonstrate that role without the switch                                                    | No           | Accepted            |
