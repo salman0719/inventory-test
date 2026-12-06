@@ -517,6 +517,49 @@ session.test.ts` gained a case for the fixture id. Not done: no test drives a re
   token through the proxy into a page (that needs a running server), so the
   end-to-end proof is the browser measurement above.
 
+- **2026-12-06 — PO receipts S6 fix: the preview shows the stored letterhead**
+  (branch `feature/po-receipts-attachments`, uncommitted; S6 itself is `6ba4366`).
+  Two divergences between the settings preview and the paper are gone. The save
+  actions returned only `{ ok }`, so the controlled fields kept what was typed — an
+  ABN without its grouping, an address with surrounding whitespace — while
+  `getReceiptDocument` printed the stored digits; and the sheet printed
+  `ABN 51824753556` where the preview printed the typed shape. Both actions now
+  return the values the database stored (`saved` / `options`) and the cards apply
+  them during render, guarded by the exact result that was already applied (React's
+  adjust-state-on-prop-change pattern, not an effect, which would flash the typed
+  value for one frame and is refused by `react-hooks/set-state-in-effect`). A refused
+  save still keeps what was typed. `src/lib/format-abn.ts` groups the eleven stored
+  digits once and is called by both the sheet and the preview, so the two cannot
+  choose different shapes.
+
+  The three print options are now switch buttons with hidden fields. A controlled
+  checkbox could not be trusted across a save: React resets the form after a server
+  action, and a checkbox whose `checked` prop did not change across that reset kept
+  its mount-time DOM value while the state (and the preview) said otherwise. A
+  switch reads its state every render and the hidden field posts the same `"on"` the
+  action already parsed.
+
+  Verified: `tests/unit/document-settings.test.ts` 6 (two new: the fields and
+  preview show trimmed/lowercase/grouped values after a branding save; the footer and
+  the toggles show the stored options after a receipt-options save) and
+  `tests/unit/receipt-sheet.test.ts` 7 (one new: the paper prints
+  `ABN 51 824 753 556` from the stored digits). A real file was then uploaded and
+  printed against local Supabase and the dev server
+  (`local/logo-print-check.mjs`, local only, 17/17): a generated 480×160 PNG uploaded
+  through the picker, served by a signed URL from the private bucket, replaced the
+  wordmark on the receipt, occupied 113.3×37.8 px in print media (37.8 px = 10 mm),
+  and the A4 PDF (114 KB) embeds it as an image. The paper's letterhead text equalled
+  the preview's character for character. The fixture receipt, its line, the settings
+  row this check created and the uploaded branding object were all removed
+  afterwards, with per-table counts back at `{receipts: 0, lines: 0, settings: 0}`;
+  `local/settings-check.mjs` re-ran 9/9 after the switch change. Gates: `npm run
+check` 0, `npm run test` 414 passed in 58 files, `npm run test:db` 258 in 26,
+  `npm run build` 0, `secrets:check ok`.
+
+  Not done: the check proves Chromium's print pipeline and the PDF bytes, not a
+  physical printer; the logo is a generated geometric mark rather than a customer
+  file, and the print used one fixture receipt with no photo appendix.
+
 - **2026-12-06 — PO receipts S6: branding and receipt settings** (branch
   `feature/po-receipts-attachments`). Settings gains the two document cards R6 asks
   for, split because the logo is the business mark rather than a receipt asset:

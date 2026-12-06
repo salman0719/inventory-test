@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea, labelClass } from "@/components/ui/field";
 import type { DocumentSettings as Settings } from "@/lib/document-settings";
+import { formatAbn } from "@/lib/format-abn";
 import { uploadBusinessLogo } from "./upload-business-logo";
 
 /**
@@ -38,19 +39,6 @@ type Props = {
   canEdit: boolean;
 };
 
-/** "51824753556" as it is printed, for the field's starting value. */
-function groupAbn(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 11);
-  return [
-    digits.slice(0, 2),
-    digits.slice(2, 5),
-    digits.slice(5, 8),
-    digits.slice(8, 11),
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 function Card({
   id,
   title,
@@ -78,6 +66,14 @@ function Card({
   );
 }
 
+/**
+ * A print option as a switch, with its posted value in a hidden field.
+ *
+ * It is not a checkbox on purpose: React resets the form after a server action, and
+ * a controlled checkbox whose `checked` prop did not change across that reset keeps
+ * its mount-time DOM value. The switch reads its state every render and cannot be
+ * reset, so a saved option is what the screen shows.
+ */
 function Toggle({
   name,
   label,
@@ -92,19 +88,37 @@ function Toggle({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex items-start gap-2">
-      <input
-        type="checkbox"
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div id={`${name}-label`} className="text-[12px] leading-snug">
+          {label}
+        </div>
+        <p id={`${name}-hint`} className="text-[11px] text-ink-faint">
+          {hint}
+        </p>
+      </div>
+      <button
+        type="button"
         name={name}
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-4 accent-accent"
-      />
-      <span className="text-[12px] leading-snug">
-        {label}
-        <span className="block text-[11px] text-ink-faint">{hint}</span>
-      </span>
-    </label>
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${name}-label`}
+        aria-describedby={`${name}-hint`}
+        onClick={() => onChange(!checked)}
+        className={`relative mt-0.5 inline-flex h-5 w-9 flex-none items-center rounded-full border transition-colors ${
+          checked ? "border-accent bg-accent" : "border-line bg-panel"
+        }`}
+      >
+        <span
+          className={`inline-block size-3.5 rounded-full transition-transform ${
+            checked
+              ? "translate-x-4 bg-on-accent"
+              : "translate-x-1 bg-ink-faint"
+          }`}
+        />
+      </button>
+      <input type="hidden" name={name} value={checked ? "on" : ""} />
+    </div>
   );
 }
 
@@ -158,7 +172,7 @@ function LetterheadPreview({
             {address ? (
               <span className="whitespace-pre-line">{address}</span>
             ) : null}
-            {abn ? <div>ABN {abn}</div> : null}
+            {abn ? <div>ABN {formatAbn(abn)}</div> : null}
             {email ? <div>{email}</div> : null}
           </address>
         </div>
@@ -217,7 +231,7 @@ export function DocumentSettings({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [address, setAddress] = useState(settings.address ?? "");
-  const [abn, setAbn] = useState(settings.abn ? groupAbn(settings.abn) : "");
+  const [abn, setAbn] = useState(settings.abn ? formatAbn(settings.abn) : "");
   const [email, setEmail] = useState(settings.email ?? "");
   const [footer, setFooter] = useState(settings.footer ?? "");
   const [showAmounts, setShowAmounts] = useState(settings.showAmounts);
@@ -225,6 +239,31 @@ export function DocumentSettings({
   const [showSignatures, setShowSignatures] = useState(settings.showSignatures);
 
   const hasLogo = logoPath !== null;
+
+  // A save returns what the database kept, so the field and the preview stop showing
+  // the typed shape (spaces in the ABN, an address with whitespace) once it is the
+  // stored one. This is React's "adjust state when a prop changes" pattern: set it
+  // during render, guarded by the exact result that was already applied, so typing
+  // after a save is never overwritten. An effect would also run a render later and
+  // flash the typed value first.
+  const [appliedBranding, setAppliedBranding] =
+    useState<DocumentSettingsState["saved"]>(undefined);
+  if (brandingState.saved && brandingState.saved !== appliedBranding) {
+    setAppliedBranding(brandingState.saved);
+    setAddress(brandingState.saved.address ?? "");
+    setAbn(brandingState.saved.abn ? formatAbn(brandingState.saved.abn) : "");
+    setEmail(brandingState.saved.email ?? "");
+  }
+
+  const [appliedOptions, setAppliedOptions] =
+    useState<DocumentSettingsState["options"]>(undefined);
+  if (optionsState.options && optionsState.options !== appliedOptions) {
+    setAppliedOptions(optionsState.options);
+    setFooter(optionsState.options.footer ?? "");
+    setShowAmounts(optionsState.options.showAmounts);
+    setShowEvidence(optionsState.options.showEvidence);
+    setShowSignatures(optionsState.options.showSignatures);
+  }
 
   async function handleLogo(files: FileList | null) {
     const file = files?.[0];

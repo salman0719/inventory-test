@@ -128,6 +128,15 @@ describe("receipt sheet branding", () => {
   });
 });
 
+describe("receipt sheet letterhead", () => {
+  it("prints the stored ABN in the same grouping the preview uses", () => {
+    const html = render();
+
+    expect(html).toContain("ABN 51 824 753 556");
+    expect(html).not.toContain("ABN 51824753556");
+  });
+});
+
 describe("receipt sheet options", () => {
   it("prints the photo appendix when the option is on", () => {
     expect(render()).toContain("Photo evidence");

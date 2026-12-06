@@ -111,7 +111,28 @@ export async function saveBusinessName(
  * touched no rows.
  */
 
-export type DocumentSettingsState = { error?: string; ok?: boolean };
+export type DocumentSettingsState = {
+  error?: string;
+  ok?: boolean;
+  /**
+   * The values the database stored, returned so the form shows what the next receipt
+   * will print instead of what was typed. The schema trims, lowercases and reduces
+   * the ABN to digits; without this the preview kept the typed shape and the paper
+   * showed the stored one.
+   */
+  saved?: {
+    address: string | null;
+    abn: string | null;
+    email: string | null;
+  };
+  /** The stored footer and toggles, after a receipt-options save. */
+  options?: {
+    footer: string | null;
+    showAmounts: boolean;
+    showEvidence: boolean;
+    showSignatures: boolean;
+  };
+};
 
 type OwnerSession = { userId: string; businessId: string };
 
@@ -167,7 +188,7 @@ export async function saveDocumentBrandingAction(
 
   // The letterhead and the options are printed by receipts, not only by this screen.
   revalidatePath("/", "layout");
-  return { ok: true };
+  return { ok: true, saved: parsed.data };
 }
 
 /** The footer note and the three print options on the Receipts card. */
@@ -207,7 +228,7 @@ export async function saveReceiptOptionsAction(
   }
 
   revalidatePath("/", "layout");
-  return { ok: true };
+  return { ok: true, options: parsed.data };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { formatAbn } from "@/lib/format-abn";
 import { formatDay, formatMoment } from "@/lib/format-dates";
 import { formatMoney, formatQuantity } from "@/lib/product-input";
 import type { ReceiptDocument } from "@/lib/receipts";
@@ -78,7 +79,7 @@ export function ReceiptSheet({
             {letterhead.address ? (
               <span className="whitespace-pre-line">{letterhead.address}</span>
             ) : null}
-            {letterhead.abn ? <div>ABN {letterhead.abn}</div> : null}
+            {letterhead.abn ? <div>ABN {formatAbn(letterhead.abn)}</div> : null}
             {letterhead.email ? <div>{letterhead.email}</div> : null}
           </address>
         </div>

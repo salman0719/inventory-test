@@ -117,8 +117,8 @@ describe("owner view", () => {
   it("drops the signature lines from the preview when the option is off", async () => {
     await render(true);
 
-    const toggle = container.querySelector<HTMLInputElement>(
-      'input[name="showSignatures"]',
+    const toggle = container.querySelector<HTMLButtonElement>(
+      'button[name="showSignatures"]',
     );
     if (!toggle) throw new Error("No signature toggle");
 
@@ -127,6 +127,79 @@ describe("owner view", () => {
     act(() => toggle.click());
 
     expect(container.querySelector(".receipt-sig")).toBeNull();
+  });
+
+  it("shows the stored values after a save, not the typed shape", async () => {
+    mocks.saveDocumentBrandingAction.mockResolvedValue({
+      ok: true,
+      saved: {
+        address: "12 Test Street",
+        abn: "51824753556",
+        email: "orders@example.invalid",
+      },
+    });
+
+    await render(true);
+    typeInto('textarea[name="address"]', "  12 Test Street  ");
+    typeInto('input[name="abn"]', "51824753556");
+    typeInto('input[name="email"]', " Orders@Example.Invalid ");
+
+    const form = container.querySelector("form");
+    if (!form) throw new Error("No form rendered");
+    await act(async () => {
+      form.requestSubmit();
+    });
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="status"]')?.textContent).toContain(
+        "Branding saved.",
+      );
+    });
+
+    expect(valueOf('textarea[name="address"]')).toBe("12 Test Street");
+    expect(valueOf('input[name="abn"]')).toBe("51 824 753 556");
+    expect(valueOf('input[name="email"]')).toBe("orders@example.invalid");
+    expect(container.querySelector(".receipt-brand")?.textContent).toContain(
+      "ABN 51 824 753 556",
+    );
+  });
+
+  it("shows the stored footer and toggles after saving the receipt options", async () => {
+    mocks.saveReceiptOptionsAction.mockResolvedValue({
+      ok: true,
+      options: {
+        footer: "Thanks for your delivery.",
+        showAmounts: true,
+        showEvidence: false,
+        showSignatures: true,
+      },
+    });
+
+    await render(true);
+    typeInto('textarea[name="footer"]', "  Thanks for your delivery.  ");
+
+    const form = container.querySelectorAll("form")[1];
+    if (!form) throw new Error("No receipt options form");
+    await act(async () => {
+      form.requestSubmit();
+    });
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="status"]')?.textContent).toContain(
+        "Receipt options saved.",
+      );
+    });
+
+    await act(async () => {});
+
+    expect(valueOf('textarea[name="footer"]')).toBe(
+      "Thanks for your delivery.",
+    );
+    expect(
+      container
+        .querySelector('button[name="showEvidence"]')
+        ?.getAttribute("aria-checked"),
+    ).toBe("false");
   });
 
   it("keeps the typed address when the save is refused", async () => {
