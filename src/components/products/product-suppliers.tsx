@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   addSupplierLink,
   makeDefaultSupplier,
@@ -34,12 +34,29 @@ export function ProductSuppliers({
   suppliers: SupplierOption[];
   canEdit: boolean;
 }) {
-  const linked = new Set(links.map((link) => link.supplierId));
-  const available = suppliers.filter((supplier) => !linked.has(supplier.id));
   const [addState, addAction, adding] = useActionState<
     SupplierLinkFormState,
     FormData
   >(addSupplierLink, {});
+  // Held in state because React resets an uncontrolled form after every action: a
+  // refused link — a supplier already linked, a code another product uses — would
+  // otherwise clear the supplier, its code and the lead time. A saved link redirects,
+  // so there is nothing to clear here.
+  const [supplierId, setSupplierId] = useState("");
+  const [supplierSku, setSupplierSku] = useState("");
+  const [leadTimeDays, setLeadTimeDays] = useState("");
+  const addFormRef = useRef<HTMLFormElement>(null);
+
+  const linked = new Set(links.map((link) => link.supplierId));
+  const available = suppliers.filter((supplier) => !linked.has(supplier.id));
+
+  // React resets the select's DOM value to its first option even though the held
+  // choice never changed, so put it back once the action has returned. The text
+  // fields are restored from their props.
+  useEffect(() => {
+    const select = addFormRef.current?.elements.namedItem("supplierId");
+    if (select instanceof HTMLSelectElement) select.value = supplierId;
+  }, [addState, supplierId]);
 
   return (
     <section className="border-t border-line px-3 py-2">
@@ -93,7 +110,11 @@ export function ProductSuppliers({
       )}
 
       {canEdit ? (
-        <form action={addAction} className="mt-2 flex flex-col gap-1.5">
+        <form
+          ref={addFormRef}
+          action={addAction}
+          className="mt-2 flex flex-col gap-1.5"
+        >
           <input type="hidden" name="productId" value={productId} />
           <span className={labelClass}>Add another supplier</span>
           {available.length === 0 ? (
@@ -103,7 +124,14 @@ export function ProductSuppliers({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-1.5">
-                <Select size="sm" name="supplierId" required>
+                <Select
+                  size="sm"
+                  name="supplierId"
+                  required
+                  value={supplierId}
+                  onChange={(event) => setSupplierId(event.target.value)}
+                >
+                  {" "}
                   <option value="">Choose a supplier</option>
                   {available.map((supplier) => (
                     <option key={supplier.id} value={supplier.id}>
@@ -116,6 +144,8 @@ export function ProductSuppliers({
                   mono
                   name="supplierSku"
                   maxLength={60}
+                  value={supplierSku}
+                  onChange={(event) => setSupplierSku(event.target.value)}
                   placeholder="their code (optional)"
                 />
               </div>
@@ -126,6 +156,8 @@ export function ProductSuppliers({
                     size="sm"
                     name="leadTimeDays"
                     inputMode="numeric"
+                    value={leadTimeDays}
+                    onChange={(event) => setLeadTimeDays(event.target.value)}
                     placeholder="supplier default"
                   />
                 </label>

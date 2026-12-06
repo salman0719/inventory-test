@@ -31,6 +31,10 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
     {},
   );
   const [role, setRole] = useState<InviteRole>("staff");
+  // Held in state because React resets an uncontrolled form after every action: a
+  // refused invite — an address that already belongs to a business — would otherwise
+  // lose the address.
+  const [email, setEmail] = useState("");
   const active = invites.filter((invite) => invite.isActive);
 
   return (
@@ -53,6 +57,8 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
             size="sm"
             required
             autoComplete="off"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="name@example.com"
             aria-label="The email address the invite link is for"
           />

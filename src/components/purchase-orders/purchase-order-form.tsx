@@ -92,6 +92,9 @@ export function PurchaseOrderForm({
     defaults.expectedDeliveryAt,
   );
   const [rows, setRows] = useState<Row[]>(() => toRows(defaults));
+  // Held in state because React resets an uncontrolled form after every action: a
+  // refused save would otherwise drop the notes back to the stored ones.
+  const [notes, setNotes] = useState(defaults.notes);
 
   const supplierLeadTime = suppliers.find(
     (supplier) => supplier.id === supplierId,
@@ -282,7 +285,8 @@ export function PurchaseOrderForm({
           name="notes"
           rows={2}
           maxLength={2000}
-          defaultValue={defaults.notes}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
           placeholder="Delivery instructions, account reference…"
         />
       </Field>

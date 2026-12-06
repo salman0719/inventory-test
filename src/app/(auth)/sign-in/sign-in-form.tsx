@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { signIn, type SignInState } from "./actions";
@@ -9,6 +9,10 @@ const initialState: SignInState = {};
 
 export function SignInForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);
+  // React resets an uncontrolled form after every action, so a refused sign-in
+  // would wipe the address they just typed. The password stays uncontrolled on
+  // purpose: the reset empties a secret rather than keeping it on screen.
+  const [email, setEmail] = useState("");
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
@@ -22,6 +26,8 @@ export function SignInForm({ next }: { next?: string }) {
           required
           autoComplete="username"
           autoFocus
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
         />
       </Field>
 

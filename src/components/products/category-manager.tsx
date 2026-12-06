@@ -55,6 +55,10 @@ function CategoryRow({
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // Held from the row's name each time editing starts, because React resets an
+  // uncontrolled form after every action: a refused rename would otherwise fall back
+  // to the old name and lose what was typed. Cancel throws the draft away.
+  const [name, setName] = useState(category.name);
   const [renameState, renameAction, renamePending] = useActionState<
     CategoryRenameState,
     FormData
@@ -82,7 +86,8 @@ function CategoryRow({
                 name="name"
                 required
                 maxLength={60}
-                defaultValue={category.name}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
                 aria-label={`Rename ${category.name}`}
                 className="min-w-0"
               />
@@ -112,7 +117,10 @@ function CategoryRow({
               <>
                 <Button
                   type="button"
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setName(category.name);
+                    setEditing(true);
+                  }}
                   aria-label={`Rename ${category.name}`}
                 >
                   Rename

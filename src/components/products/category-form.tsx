@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   addCategory,
   type CategoryFormState,
@@ -13,6 +13,10 @@ export function CategoryForm() {
     CategoryFormState,
     FormData
   >(addCategory, {});
+  // Held in state because React resets an uncontrolled form after every action: a
+  // refused name — a category that already exists — would otherwise vanish. A name
+  // that was added stays in the box, as it does on the profile form.
+  const [name, setName] = useState("");
 
   return (
     <form action={formAction} className="flex flex-wrap items-start gap-2">
@@ -23,6 +27,8 @@ export function CategoryForm() {
           required
           maxLength={60}
           placeholder="e.g. Packaging"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           className="max-w-[190px]"
         />
       </label>
