@@ -271,8 +271,9 @@ the transaction that writes the line, and only for a photo on the same order.
 - document_address, abn, document_email: the printed letterhead; the address is
   also the future Reply-To
 - receipt_footer
-- receipt_show_amounts, receipt_include_evidence, receipt_show_signatures
-  (booleans, default true)
+- receipt_show_amounts, receipt_show_signatures (booleans, default true). A
+  toggle for printing the photo appendix is not here yet: it arrives with the
+  appendix itself, so no setting can promise something the document cannot print.
 
 One row per business (decision D6), created by the settings screen on first save; a
 business without one falls back to the wordmark and the defaults. Owner-only writes.

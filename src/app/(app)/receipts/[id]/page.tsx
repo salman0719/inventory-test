@@ -1,0 +1,60 @@
+import { notFound } from "next/navigation";
+import { NoBusinessNotice } from "@/components/no-business-notice";
+import { PrintReceiptButton } from "@/components/receipts/print-receipt-button";
+import { ReceiptSheet } from "@/components/receipts/receipt-sheet";
+import { ButtonLink } from "@/components/ui/button";
+import { getActiveBusiness } from "@/lib/businesses";
+import { canSeePrices } from "@/lib/permissions";
+import { getReceiptDocument } from "@/lib/receipts";
+import { getSessionUser } from "@/lib/session";
+
+/**
+ * One receipt, as the A4 document the supplier is given (slice S2, R2).
+ *
+ * It is a route of its own rather than a mode of the order panel: the panel is a
+ * column beside a list, and printing it would print the list with it. The toolbar
+ * above the sheet is hidden by the print rules, so what prints is the sheet alone.
+ */
+export default async function ReceiptPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const user = await getSessionUser();
+  if (!user) return null;
+
+  const { active } = await getActiveBusiness(user.id);
+  if (!active) return <NoBusinessNotice />;
+
+  // A receipt in another business reads as missing: the query scopes to this
+  // business and the policies scope to membership, so this is not a separate check.
+  const { id } = await params;
+  const receipt = await getReceiptDocument(user.id, active.id, id, {
+    canSeePrices: canSeePrices(active.role),
+  });
+  if (!receipt) notFound();
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h1 className="sr-only">Goods received receipt {receipt.number}</h1>
+
+      <div className="receipt-toolbar flex flex-wrap items-center gap-2">
+        <ButtonLink
+          href={`/purchase-orders?order=${receipt.order.id}`}
+          variant="secondary"
+        >
+          Purchase order
+        </ButtonLink>
+        <span className="grow" />
+        <PrintReceiptButton />
+      </div>
+
+      <p className="receipt-hint text-[11.5px] text-ink-faint">
+        A4 · printing opens the browser dialog; choose “Save as PDF” as the
+        destination.
+      </p>
+
+      <ReceiptSheet receipt={receipt} />
+    </section>
+  );
+}

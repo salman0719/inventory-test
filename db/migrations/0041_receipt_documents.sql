@@ -156,7 +156,6 @@ CREATE TABLE "business_document_settings" (
   "document_email" text,
   "receipt_footer" text,
   "receipt_show_amounts" boolean NOT NULL DEFAULT true,
-  "receipt_include_evidence" boolean NOT NULL DEFAULT true,
   "receipt_show_signatures" boolean NOT NULL DEFAULT true,
   "created_at" timestamp with time zone NOT NULL DEFAULT now(),
   "updated_at" timestamp with time zone NOT NULL DEFAULT now(),

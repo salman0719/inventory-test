@@ -300,6 +300,281 @@ tbody[data-skeleton] {
   margin-top: 4mm;
 }
 
+/*
+ * The receipt sheet (R2, R12). On screen it is an A4 page on the app's background;
+ * printing it is the document a supplier is given. The layout is written here in
+ * explicit rows rather than with the app's screen breakpoints, because the print
+ * viewport is narrower than the first one and would otherwise stack the letterhead.
+ * Sizes are px on both sides so the preview and the paper cannot disagree, and the
+ * screen padding is the print page's margin — 12 mm — so both have the same text
+ * column and a line wraps in the same place.
+ */
+.receipt-sheet {
+  page: receipt;
+  width: 100%;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 12mm;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 0.08);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.5;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.receipt-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+}
+
+.receipt-wordmark {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.receipt-brand {
+  margin-top: 4px;
+  color: var(--ink-muted);
+  font-size: 9px;
+  font-style: normal;
+  line-height: 1.45;
+}
+
+.receipt-meta {
+  flex: none;
+  text-align: right;
+}
+
+.receipt-kicker {
+  color: var(--ink-muted);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.receipt-number {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.receipt-meta-line {
+  margin-top: 1px;
+  color: var(--ink-muted);
+  font-size: 9px;
+}
+
+.receipt-parties {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10mm;
+  margin: 7mm 0 5mm;
+}
+
+.receipt-label {
+  margin-bottom: 2px;
+  color: var(--ink-muted);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.receipt-party strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.receipt-party > div:not(.receipt-label) {
+  color: var(--ink-muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.receipt-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.receipt-facts dt {
+  color: var(--ink-muted);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.receipt-facts dd {
+  margin: 0 0 3px;
+  font-size: 9.5px;
+}
+
+.receipt-table-wrap {
+  overflow-x: auto;
+}
+
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+}
+
+.receipt-table th {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: var(--panel);
+  padding: 4px 5px;
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.receipt-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 5px;
+  vertical-align: top;
+}
+
+.receipt-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt-item-meta {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 8px;
+}
+
+.receipt-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8mm;
+  margin-top: 4mm;
+}
+
+.receipt-disclaimer {
+  margin: 0;
+  max-width: 85mm;
+  color: var(--ink-muted);
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
+.receipt-totals {
+  min-width: 62mm;
+  margin-left: auto;
+  border-collapse: collapse;
+  font-size: 9.5px;
+}
+
+.receipt-totals td {
+  padding: 2px 0;
+}
+
+.receipt-totals td:last-child {
+  padding-left: 12px;
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt-totals .grand td {
+  border-top: 1px solid var(--ink);
+  padding-top: 4px;
+  font-weight: 600;
+}
+
+.receipt-totals .written td {
+  color: var(--warning);
+}
+
+.receipt-section {
+  margin-top: 5mm;
+}
+
+.receipt-section h2 {
+  margin-bottom: 2mm;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.receipt-discrepancy {
+  margin-top: 3mm;
+  border-left: 3px solid var(--warning);
+  padding: 1px 0 1px 8px;
+}
+
+.receipt-discrepancy strong {
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.receipt-discrepancy .amounts {
+  margin-left: 5px;
+  color: var(--warning);
+  font-size: 8.5px;
+}
+
+.receipt-discrepancy p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 9px;
+}
+
+.receipt-sig {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14mm;
+  margin-top: 12mm;
+}
+
+.receipt-sig div {
+  border-top: 1px solid var(--ink);
+  padding-top: 2px;
+  color: var(--ink-muted);
+  font-size: 8px;
+}
+
+.receipt-foot {
+  margin-top: 8mm;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  color: var(--ink-faint);
+  font-size: 8.5px;
+}
+
+/* A phone shows the sheet at its own width; the paper always gets the columns. */
+@media (max-width: 560px) {
+  .receipt-sheet {
+    padding: 14px;
+  }
+
+  .receipt-parties {
+    grid-template-columns: 1fr;
+    gap: 6mm;
+  }
+}
+
 @media print {
   @page {
     size: A4;
@@ -339,6 +614,43 @@ tbody[data-skeleton] {
   }
 
   .label {
+    break-inside: avoid;
+  }
+
+  /*
+   * The receipt's own page: 12 mm margins (R12), and the sheet loses the paper it
+   * was pretending to be on screen, because the paper is now the page.
+   */
+  @page receipt {
+    size: A4;
+    margin: 12mm;
+  }
+
+  .receipt-toolbar,
+  .receipt-hint {
+    display: none !important;
+  }
+
+  .receipt-sheet {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .receipt-table-wrap {
+    overflow: visible;
+  }
+
+  .receipt-parties,
+  .receipt-summary,
+  .receipt-sig,
+  .receipt-discrepancy,
+  .receipt-table tr,
+  .receipt-totals tr {
     break-inside: avoid;
   }
 }

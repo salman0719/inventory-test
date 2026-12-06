@@ -809,7 +809,6 @@ describe("document settings", () => {
         document_email: string;
         receipt_footer: string;
         receipt_show_amounts: boolean;
-        receipt_include_evidence: boolean;
         receipt_show_signatures: boolean;
       }>(
         `insert into business_document_settings
@@ -818,8 +817,7 @@ describe("document settings", () => {
          values ($1, $2, '12 Test Street', '51824753556', 'hello@example.invalid',
                  'Thanks for your delivery.')
          returning logo_path, abn, document_email, receipt_footer,
-                   receipt_show_amounts, receipt_include_evidence,
-                   receipt_show_signatures`,
+                   receipt_show_amounts, receipt_show_signatures`,
         [ids.business, `${ids.business}/branding/logo.png`],
       );
       return created.rows[0];
@@ -831,7 +829,6 @@ describe("document settings", () => {
       document_email: "hello@example.invalid",
       receipt_footer: "Thanks for your delivery.",
       receipt_show_amounts: true,
-      receipt_include_evidence: true,
       receipt_show_signatures: true,
     });
   });

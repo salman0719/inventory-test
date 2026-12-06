@@ -499,6 +499,92 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-06 — signed-in pages looped back to `/sign-in`** (found printing S2 in a
+  browser; `src/lib/verified-session.ts`). The proxy verified the session and
+  forwarded it in `x-verified-user-id`, but the render path parsed that id with
+  `z.uuid()`, which rejects the demo fixture ids (`aaaaaaaa-…`) because they carry
+  no RFC 4122 version bits. Every request from a demo account therefore rendered as
+  signed out: `/` redirected to `/sign-in`, the proxy redirected `/sign-in` back to
+  `/`, and the browser stopped with `ERR_TOO_MANY_REDIRECTS`. Measured with a real
+  session cookie and `redirect: "manual"`: `/`, `/purchase-orders` and
+  `/receipts/[id]` answered 307 to `/sign-in` on every attempt before the change and
+  200 after it. The id check is now a UUID shape check — the same relaxation
+  `db/seed-auth.ts` already documents for these fixture ids — and it still has to be
+  present and shaped like a UUID, so a request without the proxy's header still
+  fails closed. A hosted account with a versioned id was never affected, which is
+  why shipped flows and the existing unit tests passed. `tests/unit/verified-
+session.test.ts` gained a case for the fixture id. Not done: no test drives a real
+  token through the proxy into a page (that needs a running server), so the
+  end-to-end proof is the browser measurement above.
+
+- **2026-12-06 — PO receipts S2: the receipt document and its print stylesheet**
+  (branch `feature/po-receipts-attachments`, uncommitted; `cd7c118` carries S1).
+  `/receipts/[id]` renders one receipt as the A4 sheet (R2): wordmark or letterhead,
+  supplier, purchase order and dates, delivered-by and received-by, the line table
+  with ordered / received / accepted / damaged / rejected, unit cost and accepted
+  value for an owner, the written-off total, a section per line that came in damaged
+  or rejected with its reason, and signature lines. `src/lib/receipts.ts` reads it
+  from the receipt, its order, the supplier and `business_document_settings`, with
+  the defaults coalesced so a business without a settings row still prints. Money is
+  omitted in the query for anyone but an owner (R7) and can then be hidden for the
+  owner's own copy by `receipt_show_amounts`; the staff sheet is a complete document
+  with quantity columns and no money columns. The receiver's name comes from the
+  existing `private.business_members_list` lateral, so nothing reads `auth.users`
+  directly and an account that has left the team prints no name rather than a blank.
+  Print rules are explicit (R12) rather than inherited: a named `@page receipt` gives
+  A4 with 12 mm margins, the sheet drops its screen border, shadow and padding, the
+  toolbar and hint are hidden, the table stops scrolling and the letterhead, parties,
+  totals, signatures and discrepancies are kept off a page break. Printing is
+  `window.print()` in a small client button: no server renderer and no stored PDF.
+  `formatDay`/`formatMoment` moved to `src/lib/format-dates.ts` so the panel and the
+  document read one date one way.
+
+  Verified: a rolled-back data check (`local/check-receipt-document.ts`, local only)
+  against the real schema received a delivery with 7.5 accepted / 2.5 damaged at
+  $4.50, and read back `RCPT-0001`, delivered-by, "Amina Haddad" as receiver, $33.75
+  accepted against $11.25 written off, the reason, the letterhead defaults, an
+  unknown id returning null, and the same receipt with no money at all when read as
+  staff — then rolled the whole thing back, so demo data is untouched. `npm run
+check` 0, `npm run test` 367 passed in 52 files, `npm run test:db` 232 in 22,
+  `npm run build` 0 with `/receipts/[id]` in the route list, `secrets:check ok`.
+
+  The paper was then compared with the preview for real (`local/print-check.mjs`,
+  `local/print-measure.mjs`, local only). `local/print-fixture.ts` built three
+  receipts — 6, 14 and 40 lines, one of them a part delivery with damage and a
+  rejection — and the route was rendered by Playwright at A4 width and printed to
+  PDF through Chromium, then read back twice: from the PDF's own text matrices and
+  from the rendered page's pixels. Both readings agree. The page is 209.9 × 297 mm
+  with 12 mm margins on all four sides; the 6- and 14-line receipts print on one
+  page and the 40-line one on three, with the table's head repeated on every page
+  and no row split across a break — a receipt that runs to more than one page
+  carries no page number, because the print pipeline cannot place one without a
+  margin box Chrome does not implement. The toolbar, hint, rail and top bar are absent
+  from the paper, the tinted table head prints, and the summary block stays on the
+  same page as the last rows. The screen sheet and the paper share one text column —
+  703 px — because the screen padding is now the print margin of 12 mm rather than
+  22 px, so a line wraps in the same place in both, and a 40-line receipt is the
+  only case that differs at all, by pagination the preview has no equivalent for.
+  Everything the fixture wrote was removed afterwards and every affected demo table
+  compared before and after: no drift, and the receipt counter back to no row.
+
+  That check changed three things. The unused `receipt_include_evidence` setting was
+  dropped: nothing prints a photo appendix yet, so the toggle promised a document
+  the sheet cannot produce. 0041 is unreleased and was edited in place (re-apply,
+  then `db:migrate` applied 1 and 0); the type, the query and the schema test lost
+  the field with it. The line table gained an `sr-only` caption. And the copy with no
+  money columns no longer says so: "Amounts are not shown on this copy" was printed
+  on the sheet a staff member hands a supplier, announcing an omission on a document
+  that is meant to read as complete for its reader; the summary simply has no totals
+  block instead. Rows also refuse to split across a page break.
+
+  Not done: no physical print and no native print-dialog preview — the PDF came from
+  Chromium's own print pipeline, which is the engine the dialog uses, but the
+  checkbox a person sees ("Background graphics" is off by default there) was not
+  exercised. The logo waits for the branding upload (S6), the photo appendix for the
+  gallery and signed URLs (S4), and nothing links to this route until the receipts
+  list lands (S3). A receipt note is not printed because nothing writes
+  `purchase_receipts.notes` yet. Nothing committed.
+
 - **2026-12-06 — PO receipts S1: the schema a printed receipt needs** (branch
   `feature/po-receipts-attachments`, uncommitted; the agreed scope is
   `local/prototypes/po-receipts/scope.html`, decisions D1–D10). Migration `0041`

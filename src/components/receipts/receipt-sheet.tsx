@@ -1,0 +1,231 @@
+import { formatDay, formatMoment } from "@/lib/format-dates";
+import { formatMoney, formatQuantity } from "@/lib/product-input";
+import type { ReceiptDocument } from "@/lib/receipts";
+
+/**
+ * The A4 sheet (R2, R12).
+ *
+ * It is a document, not a screen: no chips, no row actions, no links. Every value
+ * comes from the receipt, the order it belongs to and the business's letterhead, so
+ * the same markup is what the browser prints — screen and paper cannot disagree.
+ *
+ * Amounts are decided in two steps that do not mix: the query omits them for anyone
+ * but an owner (R7, decision 0018), and this business setting hides them on the
+ * owner's own copy. Neither can reveal a cost the role withheld, and the copy with
+ * no money columns says nothing about it: it is the whole document for that reader,
+ * not a document with a hole in it, so the summary simply has no totals block.
+ */
+export function ReceiptSheet({ receipt }: { receipt: ReceiptDocument }) {
+  const { letterhead, supplier, order, lines } = receipt;
+  const currency = receipt.business.currencyCode;
+  const moneyByRole = receipt.totals !== null;
+  const showMoney = moneyByRole && letterhead.showAmounts;
+  const writtenOff =
+    Number(receipt.totals?.damaged ?? 0) +
+    Number(receipt.totals?.rejected ?? 0);
+  const discrepancies = lines.filter(
+    (line) => Number(line.damaged) + Number(line.rejected) > 0,
+  );
+
+  return (
+    <article
+      className="receipt-sheet"
+      aria-label={`Goods received receipt ${receipt.number}`}
+    >
+      <header className="receipt-head">
+        <div>
+          <div className="receipt-wordmark">{receipt.business.name}</div>
+          <address className="receipt-brand">
+            {letterhead.address ? (
+              <span className="whitespace-pre-line">{letterhead.address}</span>
+            ) : null}
+            {letterhead.abn ? <div>ABN {letterhead.abn}</div> : null}
+            {letterhead.email ? <div>{letterhead.email}</div> : null}
+          </address>
+        </div>
+        <div className="receipt-meta">
+          <div className="receipt-kicker">Goods received receipt</div>
+          <div className="receipt-number">{receipt.number}</div>
+          <div className="receipt-meta-line">
+            Issued {formatMoment(receipt.receivedAt)}
+          </div>
+        </div>
+      </header>
+
+      <div className="receipt-parties">
+        <div className="receipt-party">
+          <div className="receipt-label">Supplier</div>
+          <strong>{supplier.name}</strong>
+          {supplier.contactName ? <div>{supplier.contactName}</div> : null}
+          {supplier.address ? (
+            <div className="whitespace-pre-line">{supplier.address}</div>
+          ) : null}
+          {[supplier.email, supplier.phone].filter(Boolean).length > 0 ? (
+            <div>
+              {[supplier.email, supplier.phone].filter(Boolean).join(" · ")}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="receipt-party">
+          <div className="receipt-label">Delivery</div>
+          <dl className="receipt-facts">
+            <div>
+              <dt>Purchase order</dt>
+              <dd className="font-mono">{order.number}</dd>
+            </div>
+            <div>
+              <dt>Ordered</dt>
+              <dd>{formatMoment(order.orderedAt)}</dd>
+            </div>
+            <div>
+              <dt>Expected</dt>
+              <dd>{formatDay(order.expectedDeliveryAt)}</dd>
+            </div>
+            <div>
+              <dt>Received</dt>
+              <dd>{formatMoment(receipt.receivedAt)}</dd>
+            </div>
+            {receipt.deliveredBy ? (
+              <div>
+                <dt>Delivered by</dt>
+                <dd>{receipt.deliveredBy}</dd>
+              </div>
+            ) : null}
+            {receipt.receivedBy ? (
+              <div>
+                <dt>Received by</dt>
+                <dd>{receipt.receivedBy}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+      </div>
+
+      <div className="receipt-table-wrap">
+        <table className="receipt-table">
+          <caption className="sr-only">Lines received on delivery</caption>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th className="num">Ordered</th>
+              <th className="num">Received</th>
+              <th className="num">Accepted</th>
+              <th className="num">Damaged</th>
+              <th className="num">Rejected</th>
+              {showMoney ? (
+                <>
+                  <th className="num">Unit cost</th>
+                  <th className="num">Value</th>
+                </>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.id}>
+                <td>
+                  {line.productName}
+                  <span className="receipt-item-meta">
+                    {line.unitOfMeasure}
+                  </span>
+                </td>
+                <td className="num">{formatQuantity(line.quantityOrdered)}</td>
+                <td className="num">{formatQuantity(line.received)}</td>
+                <td className="num">{formatQuantity(line.accepted)}</td>
+                <td className="num">{formatQuantity(line.damaged)}</td>
+                <td className="num">{formatQuantity(line.rejected)}</td>
+                {showMoney ? (
+                  <>
+                    <td className="num">
+                      {formatMoney(line.unitCost, currency)}
+                    </td>
+                    <td className="num">
+                      {formatMoney(line.acceptedValue, currency)}
+                    </td>
+                  </>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="receipt-summary">
+        <p className="receipt-disclaimer">
+          This is a receiving record, not a tax invoice. Accepted quantities are
+          the only ones added to stock; damaged and rejected quantities are
+          recorded for a credit or replacement.
+        </p>
+        {showMoney && receipt.totals ? (
+          <table className="receipt-totals">
+            <tbody>
+              <tr>
+                <td>Goods added to stock</td>
+                <td>{formatMoney(receipt.totals.accepted, currency)}</td>
+              </tr>
+              {Number(receipt.totals.damaged) > 0 ? (
+                <tr className="written">
+                  <td>Damaged</td>
+                  <td>{formatMoney(receipt.totals.damaged, currency)}</td>
+                </tr>
+              ) : null}
+              {Number(receipt.totals.rejected) > 0 ? (
+                <tr className="written">
+                  <td>Rejected</td>
+                  <td>{formatMoney(receipt.totals.rejected, currency)}</td>
+                </tr>
+              ) : null}
+              <tr className="grand">
+                <td>{writtenOff > 0 ? "Written off" : "Total"}</td>
+                <td>
+                  {formatMoney(
+                    writtenOff > 0 ? writtenOff : receipt.totals.accepted,
+                    currency,
+                  )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        ) : null}
+      </div>
+
+      {discrepancies.length > 0 ? (
+        <section className="receipt-section">
+          <h2>Damaged and rejected</h2>
+          {discrepancies.map((line) => {
+            const parts: string[] = [];
+            if (Number(line.damaged) > 0) {
+              parts.push(
+                `${formatQuantity(line.damaged)} ${line.unitOfMeasure} damaged`,
+              );
+            }
+            if (Number(line.rejected) > 0) {
+              parts.push(
+                `${formatQuantity(line.rejected)} ${line.unitOfMeasure} rejected`,
+              );
+            }
+            return (
+              <div key={line.id} className="receipt-discrepancy">
+                <strong>{line.productName}</strong>
+                <span className="amounts">{parts.join(" · ")}</span>
+                <p>{line.reason ?? "No reason recorded."}</p>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {letterhead.showSignatures ? (
+        <div className="receipt-sig">
+          <div>Received by (signature)</div>
+          <div>Supplier representative</div>
+        </div>
+      ) : null}
+
+      {letterhead.footer ? (
+        <footer className="receipt-foot">{letterhead.footer}</footer>
+      ) : null}
+    </article>
+  );
+}

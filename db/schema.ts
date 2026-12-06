@@ -732,9 +732,6 @@ export const businessDocumentSettings = pgTable(
     documentEmail: text("document_email"),
     receiptFooter: text("receipt_footer"),
     receiptShowAmounts: boolean("receipt_show_amounts").notNull().default(true),
-    receiptIncludeEvidence: boolean("receipt_include_evidence")
-      .notNull()
-      .default(true),
     receiptShowSignatures: boolean("receipt_show_signatures")
       .notNull()
       .default(true),
