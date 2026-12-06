@@ -74,6 +74,8 @@ export type PurchaseReceiptLine = {
 
 export type PurchaseReceipt = {
   id: string;
+  /** The number on the printed receipt, so the panel can point at the paper. */
+  number: string;
   receivedAt: string;
   lineCount: number;
   /** What arrived, across the lines. */
@@ -423,6 +425,7 @@ export async function getPurchaseOrder(
 
     const receipts = await client.query<{
       id: string;
+      receipt_number: string;
       received_at: Date;
       line_count: number;
       quantity: string;
@@ -430,7 +433,8 @@ export async function getPurchaseOrder(
       damaged: string;
       rejected: string;
     }>(
-      `select r.id, r.received_at, count(rl.id)::int as line_count,
+      `select r.id, r.receipt_number, r.received_at,
+              count(rl.id)::int as line_count,
               coalesce(sum(rl.quantity_received), 0)::text as quantity,
               coalesce(sum(rl.quantity_accepted), 0)::text as accepted,
               coalesce(sum(rl.quantity_damaged), 0)::text as damaged,
@@ -508,6 +512,7 @@ export async function getPurchaseOrder(
       })),
       receipts: receipts.rows.map((row) => ({
         id: row.id,
+        number: row.receipt_number,
         receivedAt: row.received_at.toISOString(),
         lineCount: row.line_count,
         quantity: row.quantity,

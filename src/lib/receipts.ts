@@ -1,9 +1,9 @@
 import type { PoolClient } from "pg";
-import { runInTenant } from "./db";
+import { runInTenant, withTenant } from "./db";
 import type { OrderStatus } from "./purchase-order-input";
 
 /**
- * The receipt document's data access (slice S2).
+ * The receipt document's data access (S2) and the receipts list's (S3).
  *
  * Money is omitted in the query rather than hidden in the view (R7, decision 0018):
  * a staff receipt is a document with quantity columns and no money columns, not one
@@ -254,5 +254,187 @@ export async function getReceiptDocument(
           }
         : null,
     };
+  });
+}
+
+/** One row of the receipts list (R3): enough to find a receipt and to see why. */
+export type ReceiptListItem = {
+  id: string;
+  number: string;
+  receivedAt: string;
+  /** The receiver's display name; null when that account is no longer a member. */
+  receivedBy: string | null;
+  order: { id: string; number: string };
+  supplier: { id: string; name: string };
+  lineCount: number;
+  damaged: string;
+  rejected: string;
+  /** Distinct photos cited by this receipt's lines; the appendix reads them in S4. */
+  photoCount: number;
+  /** What the accepted quantities were worth. Null when money is hidden. */
+  acceptedValue: string | null;
+};
+
+export type ReceiptFilters = {
+  search?: string;
+  supplierId?: string;
+  /** Inclusive `YYYY-MM-DD`, or "" for that end of the range being open. */
+  from?: string;
+  to?: string;
+  canSeePrices?: boolean;
+};
+
+type ListRow = {
+  id: string;
+  receipt_number: string;
+  received_at: Date;
+  received_by_name: string | null;
+  order_id: string;
+  order_number: string;
+  supplier_id: string;
+  supplier_name: string;
+  line_count: number;
+  damaged: string;
+  rejected: string;
+  photo_count: number;
+  accepted_value?: string | null;
+};
+
+function likePattern(search: string): string {
+  return `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+}
+
+/**
+ * The receipts list, newest first.
+ *
+ * The damage and photo counts are per receipt rather than per line, so they come
+ * from two laterals over the receipt's own lines: summing the lines in the join
+ * would multiply each receipt by its line count and count a shared photo twice.
+ */
+export async function listReceipts(
+  userId: string,
+  businessId: string,
+  options: ReceiptFilters = {},
+  client?: PoolClient,
+): Promise<ReceiptListItem[]> {
+  const search = options.search?.trim().slice(0, 80) ?? "";
+  const supplierId = options.supplierId?.trim() ?? "";
+  const from = options.from?.trim() ?? "";
+  const to = options.to?.trim() ?? "";
+  const canSeePrices = options.canSeePrices === true;
+
+  return runInTenant(userId, client, async (client) => {
+    const result = await client.query<ListRow>(
+      `select r.id, r.receipt_number, r.received_at,
+              recv.display_name as received_by_name,
+              po.id as order_id, po.order_number,
+              s.id as supplier_id, s.name as supplier_name,
+              lines.line_count, lines.damaged, lines.rejected,
+              photos.photo_count,
+              ${
+                canSeePrices ? "lines.accepted_value" : "null::text"
+              } as accepted_value
+         from purchase_receipts r
+         join purchase_orders po
+           on po.business_id = r.business_id and po.id = r.purchase_order_id
+         join suppliers s
+           on s.business_id = po.business_id and s.id = po.supplier_id
+         left join lateral (
+           select m.display_name
+             from private.business_members_list(r.business_id) m
+            where m.user_id = r.received_by
+         ) recv on true
+         cross join lateral (
+           select count(rl.id)::int as line_count,
+                  coalesce(sum(rl.quantity_damaged), 0)::text as damaged,
+                  coalesce(sum(rl.quantity_rejected), 0)::text as rejected,
+                  coalesce(sum(rl.quantity_accepted * rl.unit_cost), 0)
+                    ::numeric(12, 2)::text as accepted_value
+             from purchase_receipt_lines rl
+            where rl.business_id = r.business_id and rl.receipt_id = r.id
+         ) lines
+         cross join lateral (
+           select count(distinct e.attachment_id)::int as photo_count
+             from purchase_receipt_line_evidence e
+             join purchase_receipt_lines rl
+               on rl.business_id = e.business_id and rl.id = e.receipt_line_id
+            where rl.business_id = r.business_id and rl.receipt_id = r.id
+         ) photos
+        where r.business_id = $1
+          and ($2::text is null
+               or r.receipt_number ilike $2
+               or po.order_number ilike $2
+               or s.name ilike $2)
+          and ($3::uuid is null or s.id = $3)
+          and ($4::date is null or r.received_at >= $4::date)
+          and ($5::date is null or r.received_at < $5::date + 1)
+        order by r.received_at desc, r.receipt_number desc
+        limit 100`,
+      [
+        businessId,
+        search === "" ? null : likePattern(search),
+        supplierId === "" ? null : supplierId,
+        from === "" ? null : from,
+        to === "" ? null : to,
+      ],
+    );
+
+    return result.rows.map((row) => ({
+      id: row.id,
+      number: row.receipt_number,
+      receivedAt: row.received_at.toISOString(),
+      receivedBy: row.received_by_name,
+      order: { id: row.order_id, number: row.order_number },
+      supplier: { id: row.supplier_id, name: row.supplier_name },
+      lineCount: row.line_count,
+      damaged: row.damaged,
+      rejected: row.rejected,
+      photoCount: row.photo_count,
+      acceptedValue: row.accepted_value ?? null,
+    }));
+  });
+}
+
+/**
+ * The suppliers the filter offers: those with a receipt, because a supplier who
+ * has never delivered can only ever return an empty list.
+ */
+export async function listReceiptSuppliers(
+  userId: string,
+  businessId: string,
+  client?: PoolClient,
+): Promise<{ id: string; name: string }[]> {
+  return runInTenant(userId, client, async (client) => {
+    const result = await client.query<{ id: string; name: string }>(
+      `select s.id, s.name
+         from purchase_receipts r
+         join purchase_orders po
+           on po.business_id = r.business_id and po.id = r.purchase_order_id
+         join suppliers s
+           on s.business_id = po.business_id and s.id = po.supplier_id
+        where r.business_id = $1
+        group by s.id, s.name
+        order by lower(s.name)`,
+      [businessId],
+    );
+    return result.rows;
+  });
+}
+
+/** Everything the receipts page reads, on one connection. */
+export async function getReceiptsPage(
+  userId: string,
+  businessId: string,
+  options: ReceiptFilters,
+): Promise<{
+  receipts: ReceiptListItem[];
+  suppliers: { id: string; name: string }[];
+}> {
+  return withTenant(userId, async (client) => {
+    const [receipts, suppliers] = await Promise.all([
+      listReceipts(userId, businessId, options, client),
+      listReceiptSuppliers(userId, businessId, client),
+    ]);
+    return { receipts, suppliers };
   });
 }

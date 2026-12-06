@@ -517,6 +517,53 @@ session.test.ts` gained a case for the fixture id. Not done: no test drives a re
   token through the proxy into a page (that needs a running server), so the
   end-to-end proof is the browser measurement above.
 
+- **2026-12-06 — PO receipts S3: the receipts list** (branch
+  `feature/po-receipts-attachments`, uncommitted). `/receipts` lists every receipt
+  newest first (R3): number, purchase order, supplier, received date and receiver,
+  line count, the damaged and rejected quantities, the cited photo count and, for an
+  owner only, the accepted value. Search covers the receipt number, the order number
+  and the supplier at once; a supplier filter and a received-date range sit beside it
+  (D7), with no bulk actions and no export. The damage, value and photo counts come
+  from two laterals over the receipt's own lines rather than from the join, so a
+  two-line receipt counts two lines and a photo cited by one line counts once. Money
+  is omitted in the query for staff and viewers (R7) exactly as on the document, so
+  the list and the sheet agree about what the reader may see. `src/lib/receipt-input.ts`
+  turns the URL into the three optional filters — a real calendar date, a
+  uuid-shaped supplier, and a backwards range turned around rather than emptied — and
+  has its own unit test, because a hand-edited link is an input too.
+
+  The rail does not gain a tenth destination: `/receipts` sits in Purchase orders'
+  `also` list, because a receipt is the paper an order produces. Entry links do:
+  the purchase orders header gains a Receipts button for every role, and each
+  delivery in the order panel's Deliveries group now leads with its number, linked
+  to the document (`PurchaseReceipt.number`, read from `receipt_number` in the same
+  query). The list caps at the 100 most recent receipts and says so.
+
+  Verified against real data: `tests/db/receipts-list.test.ts` (9 cases) reads three
+  committed receipts through `listReceipts`/`getReceiptsPage` as the application role
+  — exact counts and `16.50` accepted value for a two-line receipt, one photo from
+  one evidence row, search by receipt number, order number and supplier plus a prefix,
+  a supplier filter, a date range whose last day is counted whole, newest first, no
+  money at all for staff and viewer reads, another business's receipt absent, and the
+  filter offering only suppliers who have one. `npm run check` 0, `npm run test` 370
+  passed in 53 files, `npm run test:db` 241 in 23, `npm run build` 0 with `/receipts`
+  in the route list, `secrets:check ok`.
+
+  Rendered signed-in against the dev server (`local/receipts-list-check.mjs`, local
+  only): `/receipts` answered 200 with the Receipts heading, the search field and the
+  empty state, because the demo business has no receipts left after the S2 print
+  fixture was cleaned up; `/purchase-orders` showed the new Receipts link in its
+  header. So the route, its query and the entry link are proven to render — but not
+  a populated table, a supplier filter or a date range in a browser: those are
+  covered by the database test above and were not clicked through. The one console
+  error on every page is a 404 for `/favicon.ico`, which the app has never had.
+
+  Not done: the date range compares against the database's timezone while the row
+  prints the browser's, so a receipt received within a few hours of midnight can fall
+  on the next day in the list while still being inside the range — there is no
+  business timezone setting to settle that yet. The phone cards and the filter sheet
+  are the shared components the other lists use, unchanged. Nothing committed.
+
 - **2026-12-06 — PO receipts S2: the receipt document and its print stylesheet**
   (branch `feature/po-receipts-attachments`, uncommitted; `cd7c118` carries S1).
   `/receipts/[id]` renders one receipt as the A4 sheet (R2): wordmark or letterhead,

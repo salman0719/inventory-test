@@ -106,27 +106,34 @@ export default async function PurchaseOrdersPage({
             </>
           }
           actions={
-            canManage ? (
-              <>
-                <ButtonLink href="/reorder" variant="secondary">
-                  Reorder
-                </ButtonLink>
-                {creating ? null : (
-                  <ButtonLink
-                    panel
-                    href={hrefFor({
-                      new: "true",
-                      order: undefined,
-                      edit: undefined,
-                      saved: undefined,
-                    })}
-                    variant="primary"
-                  >
-                    New order
+            <>
+              {/* Every role can read the receipts, so the destination is not
+                  behind the manager check the two order actions use. */}
+              <ButtonLink href="/receipts" variant="secondary">
+                Receipts
+              </ButtonLink>
+              {canManage ? (
+                <>
+                  <ButtonLink href="/reorder" variant="secondary">
+                    Reorder
                   </ButtonLink>
-                )}
-              </>
-            ) : undefined
+                  {creating ? null : (
+                    <ButtonLink
+                      panel
+                      href={hrefFor({
+                        new: "true",
+                        order: undefined,
+                        edit: undefined,
+                        saved: undefined,
+                      })}
+                      variant="primary"
+                    >
+                      New order
+                    </ButtonLink>
+                  )}
+                </>
+              ) : null}
+            </>
           }
         />
 

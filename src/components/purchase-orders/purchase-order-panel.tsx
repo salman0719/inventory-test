@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
+import { PendingLink } from "@/components/pending-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { formatDay, formatMoment } from "@/lib/format-dates";
@@ -268,6 +269,12 @@ export function PurchaseOrderPanel({
                 className="border-t border-line pt-1.5 first:border-t-0 first:pt-0"
               >
                 <div className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
+                  <PendingLink
+                    href={`/receipts/${receipt.id}`}
+                    className="font-mono font-medium hover:text-accent"
+                  >
+                    {receipt.number}
+                  </PendingLink>
                   <span className="text-ink-muted">
                     {formatMoment(receipt.receivedAt)}
                   </span>

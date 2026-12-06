@@ -16,6 +16,17 @@ export function formatMoment(iso: string | null): string {
   }).format(date);
 }
 
+/** A timestamp as "2 Nov": the row has room for the day, not the minute. */
+export function formatShortDay(iso: string | null): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-AU", {
+    day: "numeric",
+    month: "short",
+  }).format(date);
+}
+
 /** A date column (`YYYY-MM-DD`) as "2 Dec 2026", without a time. */
 export function formatDay(value: string | null): string {
   if (!value) return "—";
