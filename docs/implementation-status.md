@@ -499,6 +499,51 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-06 — PO receipts S1: the schema a printed receipt needs** (branch
+  `feature/po-receipts-attachments`, uncommitted; the agreed scope is
+  `local/prototypes/po-receipts/scope.html`, decisions D1–D10). Migration `0041`
+  (42 tracked) adds `purchase_receipts.receipt_number` — `RCPT-0001`, unique per
+  business, backfilled in received order and the counter seeded from the result — and
+  `delivered_by`; adds `business_receipt_counters`, `purchase_order_attachments`,
+  `purchase_receipt_line_evidence` and `business_document_settings`, each with RLS,
+  grants and checks that pin a storage or logo path to its own tenant; and recreates
+  `private.receive_purchase_order` to accept `p_delivered_by` and `p_evidence`,
+  allocate the number from the counter only after every validation has passed, and
+  link evidence rows in the same transaction. The three-argument call still resolves
+  because the new arguments are defaulted, and the return gains `receipt_number` for
+  the replay case. The demo reset now clears evidence, photos, the counter and
+  document settings, so a reset business starts again at `RCPT-0001`. A cited photo
+  cannot be deleted: the evidence foreign key is RESTRICT, which is R10 in the
+  database rather than in a screen. Verified: `db:migrate` applied 1 migration, 42
+  tracked, a second run applied 0; `npm run test:db` 232 passed in 22 files,
+  including the 16 new cases in `tests/db/receipt-documents.test.ts` — first receipt
+  consecutive numbers read from the business counter, two committed concurrent
+  deliveries numbered in sequence with the second queued on the counter row, a
+  replay returning the same
+  id and number with the counter unchanged, a refused over-receipt spending no
+  number, a photo from another order and a photo from another business both refused
+  with "attachment not on this order" and no receipt written, a cited photo refused
+  with `23503` while an unreferenced one deletes, the storage path/type/size/
+  dimension checks, settings writable by an owner and refused for staff, and the
+  reset clearing all five tables then renumbering from one. `npm run check` 0,
+  `npm run test` 366 passed in 52 files, `npm run build` 0, `secrets:check ok`. The
+  existing receiving, ledger and tenant-isolation tests pass unchanged (their
+  three-argument calls run through the new defaults). Not done: no route, query or
+  screen reads any of this yet (S2–S6), nothing applied to hosted, nothing
+  committed.
+
+  Re-reviewed before commit. The two attachment path checks collapsed into one that
+  pins the tenant, the order and the file name; the counter lost an `updated_at`
+  nothing read; the receive body lost a second over-receipt check the locked first
+  read had already made unreachable, and now writes evidence in a single
+  `INSERT … SELECT DISTINCT` instead of aggregating into an array first. The
+  numbering tests read their base from the counter instead of asserting `RCPT-0001`,
+  so the file is order-independent. Re-verified: `db:migrate` applied 1 then 0,
+  `db:seed` twice in a row (239 products, 238 movements, 4 orders both times, no
+  receipt rows touched), `test:db` 232 in 22 files, the receipts file twice back to
+  back so the second run starts from a non-zero counter, `check` 0, `test` 366 in 52
+  files.
+
 - **2026-12-04 — Local Supabase replaces compose Postgres; the auth shim and sync path are deleted** (branch `feat/local-supabase-migration`, unmerged).
   `supabase@3.5.0` is pinned and `supabase start` provides Postgres 17, GoTrue,
   Storage, PostgREST and Inbucket on 54321–54324. All 14 accounts were recreated
