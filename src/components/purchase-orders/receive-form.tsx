@@ -17,6 +17,21 @@ export type ReceivableLine = {
   outstanding: number;
 };
 
+/** What this form holds for one line; the three parts are the split of what came. */
+type LineValues = {
+  accepted: string;
+  damaged: string;
+  rejected: string;
+  reason: string;
+};
+
+const EMPTY_LINE: LineValues = {
+  accepted: "",
+  damaged: "0",
+  rejected: "0",
+  reason: "",
+};
+
 /**
  * One delivery, line by line. What arrived is split into accepted, damaged and
  * rejected; only the accepted part becomes stock, so the two discrepancy boxes are
@@ -26,10 +41,14 @@ export type ReceivableLine = {
  * posting stock twice.
  *
  * A damaged or rejected quantity needs a sentence, and this form refuses that
- * before it posts: React resets an uncontrolled form after a failed action, so a
- * refusal from the server would also wipe the quantities the operator just typed.
+ * before it posts, so the operator is sent to the line rather than to a banner.
  * The schema holds the same rule at the boundary, so a line it refuses still comes
  * back marked; typing in a mark this form set clears it.
+ *
+ * Every control is held in state, because React resets an uncontrolled form after
+ * every action: a refusal such as "Enter a quantity for at least one line." would
+ * otherwise put each line back to what the order owes and lose the split that was
+ * just typed. The banner says what to fix; the numbers stay where they were left.
  */
 export function ReceiveForm({
   orderId,
@@ -44,10 +63,25 @@ export function ReceiveForm({
     OrderActionState,
     FormData
   >(recordReceipt, {});
+  const [values, setValues] = useState<Record<string, LineValues>>(() =>
+    Object.fromEntries(
+      lines.map((line) => [
+        line.id,
+        { ...EMPTY_LINE, accepted: String(line.outstanding) },
+      ]),
+    ),
+  );
   // Only the marks this form set live in state, so typing in one can clear it. A
   // line the action refused is read straight from the returned state and stays
   // marked until the next submit replaces it.
   const [reasonErrors, setReasonErrors] = useState<Record<string, string>>({});
+
+  function setField(lineId: string, field: keyof LineValues, value: string) {
+    setValues((current) => ({
+      ...current,
+      [lineId]: { ...(current[lineId] ?? EMPTY_LINE), [field]: value },
+    }));
+  }
 
   function clearReason(lineId: string) {
     setReasonErrors((current) => {
@@ -59,19 +93,10 @@ export function ReceiveForm({
   }
 
   function checkReasons(event: FormEvent<HTMLFormElement>) {
-    const formData = new FormData(event.currentTarget);
-    const lineIds = formData.getAll("lineId").map(String);
-    const damaged = formData.getAll("damaged").map(String);
-    const rejected = formData.getAll("rejected").map(String);
-    const reasons = formData.getAll("reason").map(String);
-
-    // The inputs post in line order, so a line's values share its index.
     const missing = missingReasonLines(
-      lineIds.map((lineId, index) => ({
-        lineId,
-        damaged: damaged[index] ?? "",
-        rejected: rejected[index] ?? "",
-        reason: reasons[index] ?? "",
+      lines.map((line) => ({
+        lineId: line.id,
+        ...(values[line.id] ?? EMPTY_LINE),
       })),
     );
 
@@ -103,6 +128,7 @@ export function ReceiveForm({
         {lines.map((line) => {
           const reasonError =
             reasonErrors[line.id] ?? state.lineErrors?.[line.id];
+          const current = values[line.id] ?? EMPTY_LINE;
           return (
             <div
               key={line.id}
@@ -126,10 +152,21 @@ export function ReceiveForm({
                   id={`a-${line.id}`}
                   name="accepted"
                   label="Accepted"
-                  defaultValue={String(line.outstanding)}
+                  value={current.accepted}
+                  onChange={(value) => setField(line.id, "accepted", value)}
                 />
-                <SplitField name="damaged" label="Damaged" defaultValue="0" />
-                <SplitField name="rejected" label="Rejected" defaultValue="0" />
+                <SplitField
+                  name="damaged"
+                  label="Damaged"
+                  value={current.damaged}
+                  onChange={(value) => setField(line.id, "damaged", value)}
+                />
+                <SplitField
+                  name="rejected"
+                  label="Rejected"
+                  value={current.rejected}
+                  onChange={(value) => setField(line.id, "rejected", value)}
+                />
               </div>
 
               <div className="flex flex-col gap-0.5">
@@ -143,8 +180,12 @@ export function ReceiveForm({
                   aria-describedby={
                     reasonError ? `reason-error-${line.id}` : undefined
                   }
+                  value={current.reason}
                   invalid={Boolean(reasonError)}
-                  onChange={() => clearReason(line.id)}
+                  onChange={(event) => {
+                    setField(line.id, "reason", event.target.value);
+                    clearReason(line.id);
+                  }}
                 />
                 {reasonError ? (
                   <ErrorText id={`reason-error-${line.id}`}>
@@ -183,12 +224,14 @@ function SplitField({
   id,
   name,
   label,
-  defaultValue,
+  value,
+  onChange,
 }: {
   id?: string;
   name: string;
   label: string;
-  defaultValue: string;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-0.5">
@@ -199,7 +242,8 @@ function SplitField({
         mono
         name={name}
         inputMode="decimal"
-        defaultValue={defaultValue}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
         className="text-right"
       />
     </label>
