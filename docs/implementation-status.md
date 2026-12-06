@@ -517,6 +517,59 @@ session.test.ts` gained a case for the fixture id. Not done: no test drives a re
   token through the proxy into a page (that needs a running server), so the
   end-to-end proof is the browser measurement above.
 
+- **2026-12-06 — PO receipts S6: branding and receipt settings** (branch
+  `feature/po-receipts-attachments`). Settings gains the two document cards R6 asks
+  for, split because the logo is the business mark rather than a receipt asset:
+  **Branding** holds the logo and the letterhead (address, ABN, contact email), and
+  **Receipts** holds the footer note and the three print options
+  (`receipt_show_amounts`, `receipt_include_evidence`, `receipt_show_signatures`).
+  Migration `0043` (44 tracked) adds `receipt_include_evidence` — the toggle 0041
+  deliberately left out until a sheet could print an appendix — and owner-only
+  storage policies for `{business_id}/branding/logo-{uuid}.{png|webp}` in the
+  existing private bucket. The logo upload follows S4's flow (downscale in the
+  browser to a 640 px edge and under 300 KB, signed upload URL, read the object back
+  before the row points at it), keeps PNG/WebP and transparency, and removes the
+  object it replaced only after the row moves; removing the logo clears the path and
+  the receipt falls back to the wordmark in a fixed-height block, so the sheet does
+  not shift.
+
+  A live letterhead preview sits beside the cards and reuses the sheet's own markup,
+  so typing an address, changing the footer or turning an option off is visible
+  before saving. Each card saves through its own action and writes only the columns
+  it owns; both text actions and all three logo actions require the owner and return
+  a sentence for anyone else. `getReceiptDocument` carries `showEvidence`, the receipt
+  route signs the logo path together with the appendix photos (and signs no evidence
+  the options hide), and the sheet prints the logo in place of the wordmark.
+
+  Verified: `npm run db:migrate` applied 1 migration, 44 tracked; the new
+  `tests/db/document-settings.test.ts` 5/5 — defaults with no row, letterhead and
+  options round-tripping without erasing each other, a logo path replaced and cleared
+  with the previous path returned, a foreign-business logo refused with `23514`, and
+  staff writes refused while the owner's values stay readable and the appendix
+  default is true. `tests/unit/branding-input.test.ts` 13, `branding-limits.test.ts`
+  4, `document-settings.test.ts` 4 (jsdom: typing fills the preview, a toggle removes
+  the preview's signature lines, a refused save keeps the typed address, a
+  non-owner has no form) and `receipt-sheet.test.ts` 6 (wordmark fallback, signed
+  logo replacing it, a stored-but-unsigned logo falling back, appendix and signature
+  lines on and off). The branding storage policy was exercised against local Supabase
+  (`local/branding-storage-check.mjs`, local only, 9/9): an owner upload into the
+  branding folder, a signed URL serving it as `200 image/png`, a JPEG path and a
+  fixed `logo.png` both refused by the policy, and the object removed and gone. The
+  screen was rendered signed in against the dev server
+  (`local/settings-check.mjs`, local only, 9/9): 200, both cards and the preview, the
+  wordmark slot, the preview following typed text, the appendix note and signature
+  lines following their toggles, no console or request errors. Gates: `npm run check`
+  0 (lint, tsc, prettier), `npm run test` 411 passed in 58 files, `npm run test:db`
+  258 in 26, `npm run build` 0 with `/settings` in the route list,
+  `secrets:check ok`.
+
+  Not done: the logo canvas downscale and the upload buttons were not exercised with
+  a real file through the UI — the contracts on either side of the canvas and the
+  storage policy are tested, not the canvas loop — and no receipt has been printed
+  with an uploaded logo, so the 10 mm mark on paper is unobserved. The screen was
+  walked as the owner only; the staff and viewer read-only cards are covered by the
+  unit test, not a browser. Nothing applied to hosted.
+
 - **2026-12-06 — PO receipts S5: per-line photo evidence during receiving**
   (branch `feature/po-receipts-attachments`). Each line of the receiving form now
   carries a photo strip (R5): the order's existing photos are chips to toggle, and

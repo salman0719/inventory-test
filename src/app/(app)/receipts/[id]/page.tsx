@@ -35,11 +35,19 @@ export default async function ReceiptPage({
   });
   if (!receipt) notFound();
 
-  // The appendix prints the photos this receipt cites, so they are signed here —
-  // per request, never stored — and the sheet stays a pure render of what it is given.
+  // The logo and the appendix's photos are signed here — per request, never
+  // stored — and the sheet stays a pure render of what it is given. When the business
+  // has turned the appendix off, its photos are not signed at all: nothing would
+  // print them.
+  const evidencePaths = receipt.letterhead.showEvidence
+    ? receipt.evidence.map((photo) => photo.storagePath)
+    : [];
+  const logoPath = receipt.letterhead.logoPath;
   const signed = await signPhotoPaths(
-    receipt.evidence.map((photo) => photo.storagePath),
+    logoPath ? [logoPath, ...evidencePaths] : evidencePaths,
   );
+  const logoUrl = logoPath ? (signed.get(logoPath) ?? null) : null;
+
   const photos = receipt.evidence.map((photo) => ({
     id: photo.id,
     lineId: photo.lineId,
@@ -69,7 +77,7 @@ export default async function ReceiptPage({
         destination.
       </p>
 
-      <ReceiptSheet receipt={receipt} photos={photos} />
+      <ReceiptSheet receipt={receipt} photos={photos} logoUrl={logoUrl} />
     </section>
   );
 }

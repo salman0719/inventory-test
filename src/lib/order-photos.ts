@@ -274,6 +274,8 @@ export async function removeOrderPhoto(
 export async function verifyUploadedPhoto(
   storagePath: string,
   expectedBytes: number,
+  /** What the caller calls the object, so a logo does not read as a photo. */
+  label = "photo",
 ): Promise<string | null> {
   try {
     const supabase = await createSupabaseServerClient();
@@ -284,18 +286,18 @@ export async function verifyUploadedPhoto(
       .from(ORDER_PHOTO_BUCKET)
       .list(folder, { limit: 100, search: name });
 
-    if (error) return "The photo did not finish uploading. Try again.";
+    if (error) return `The ${label} did not finish uploading. Try again.`;
 
     const object = data?.find((entry) => entry.name === name);
-    if (!object) return "The photo did not finish uploading. Try again.";
+    if (!object) return `The ${label} did not finish uploading. Try again.`;
 
     const size = (object.metadata as { size?: unknown } | null)?.size;
     if (typeof size === "number" && size !== expectedBytes) {
-      return "The uploaded photo did not match what was prepared. Try again.";
+      return `The uploaded ${label} did not match what was prepared. Try again.`;
     }
     return null;
   } catch {
-    return "The photo could not be checked. Try again.";
+    return `The ${label} could not be checked. Try again.`;
   }
 }
 

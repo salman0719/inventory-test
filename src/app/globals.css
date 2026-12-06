@@ -334,6 +334,24 @@ tbody[data-skeleton] {
   padding-bottom: 10px;
 }
 
+/*
+ * The business mark or the wordmark, in a block of fixed height: removing the logo
+ * cannot move the receipt number or the line table down the page, and a logo that
+ * fails to sign falls back to the wordmark with the same geometry (S6).
+ */
+.receipt-brand-block {
+  display: flex;
+  align-items: flex-end;
+  min-height: 10mm;
+}
+
+.receipt-logo {
+  display: block;
+  max-width: 55mm;
+  max-height: 10mm;
+  object-fit: contain;
+}
+
 .receipt-wordmark {
   font-size: 22px;
   font-weight: 700;
@@ -561,6 +579,39 @@ tbody[data-skeleton] {
   padding-top: 4px;
   color: var(--ink-faint);
   font-size: 8.5px;
+}
+
+/* The settings screen's live preview: the sheet's own head in a card, not a second
+   design that could disagree with the paper. */
+.receipt-letterhead-preview {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  padding: 6mm;
+}
+
+.receipt-letterhead-preview .receipt-sig {
+  margin-top: 6mm;
+}
+
+.receipt-preview-body {
+  margin-top: 4mm;
+  color: var(--ink-muted);
+  font-size: 9.5px;
+}
+
+.receipt-preview-body strong {
+  display: block;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.receipt-preview-note {
+  margin: 3mm 0 0;
+  color: var(--ink-muted);
+  font-size: 9px;
+  line-height: 1.5;
 }
 
 /* The photo appendix starts its own page (R2/R5), two photos to a row. */

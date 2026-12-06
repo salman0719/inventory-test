@@ -302,6 +302,13 @@
       "when": 1798089600000,
       "tag": "0042_purchase_order_photo_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798176000000,
+      "tag": "0043_document_settings_branding",
+      "breakpoints": true
     }
   ]
 }

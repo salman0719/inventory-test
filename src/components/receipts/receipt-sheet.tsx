@@ -29,10 +29,16 @@ export type ReceiptAppendixPhoto = {
 export function ReceiptSheet({
   receipt,
   photos,
+  logoUrl = null,
 }: {
   receipt: ReceiptDocument;
   /** The photos the receipt's lines cite, already signed (R5). */
   photos: ReceiptAppendixPhoto[];
+  /**
+   * The business logo, signed for this request. Null prints the wordmark, which is
+   * also the fallback when a stored logo could not be signed (S6).
+   */
+  logoUrl?: string | null;
 }) {
   const { letterhead, supplier, order, lines } = receipt;
   const currency = receipt.business.currencyCode;
@@ -52,7 +58,22 @@ export function ReceiptSheet({
     >
       <header className="receipt-head">
         <div>
-          <div className="receipt-wordmark">{receipt.business.name}</div>
+          <div className="receipt-brand-block">
+            {logoUrl ? (
+              <>
+                {/* The private bucket's signed URL, printed as itself: no optimiser
+                    sits between the bucket and the paper (R4). */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="receipt-logo"
+                  src={logoUrl}
+                  alt={receipt.business.name}
+                />
+              </>
+            ) : (
+              <div className="receipt-wordmark">{receipt.business.name}</div>
+            )}
+          </div>
           <address className="receipt-brand">
             {letterhead.address ? (
               <span className="whitespace-pre-line">{letterhead.address}</span>
@@ -234,7 +255,7 @@ export function ReceiptSheet({
         </section>
       ) : null}
 
-      {photos.length > 0 ? (
+      {letterhead.showEvidence && photos.length > 0 ? (
         <section className="receipt-section receipt-appendix">
           <h2>Photo evidence</h2>
           <div className="receipt-photos">

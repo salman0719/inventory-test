@@ -70,6 +70,8 @@ export type ReceiptDocument = {
     email: string | null;
     footer: string | null;
     showAmounts: boolean;
+    /** Whether the photo appendix is printed (S6); the data keeps every citation. */
+    showEvidence: boolean;
     showSignatures: boolean;
   };
   lines: ReceiptDocumentLine[];
@@ -103,6 +105,7 @@ type HeaderRow = {
   document_email: string | null;
   receipt_footer: string | null;
   show_amounts: boolean;
+  show_evidence: boolean;
   show_signatures: boolean;
   accepted_value?: string | null;
   damaged_value?: string | null;
@@ -152,6 +155,7 @@ export async function getReceiptDocument(
               d.logo_path, d.document_address, d.abn, d.document_email,
               d.receipt_footer,
               coalesce(d.receipt_show_amounts, true) as show_amounts,
+              coalesce(d.receipt_include_evidence, true) as show_evidence,
               coalesce(d.receipt_show_signatures, true) as show_signatures,
               t.accepted_value, t.damaged_value, t.rejected_value
          from purchase_receipts r
@@ -264,6 +268,7 @@ export async function getReceiptDocument(
         email: row.document_email,
         footer: row.receipt_footer,
         showAmounts: row.show_amounts,
+        showEvidence: row.show_evidence,
         showSignatures: row.show_signatures,
       },
       lines: lines.rows.map((line) => ({

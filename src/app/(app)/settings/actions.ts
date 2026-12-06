@@ -1,11 +1,31 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { resolveAppOrigin } from "@/lib/app-origin";
+import {
+  documentBrandingSchema,
+  logoPathMatchesMime,
+  logoRecordSchema,
+  logoRequestSchema,
+  receiptOptionsSchema,
+  type LogoUploadResult,
+  type LogoUploadTarget,
+} from "@/lib/branding-input";
+import {
+  BRANDING_BUCKET,
+  isLogoPath,
+  logoStoragePath,
+} from "@/lib/branding-limits";
 import { businessNameSchema } from "@/lib/business-input";
 import { getActiveBusiness, updateBusinessName } from "@/lib/businesses";
+import {
+  saveDocumentBranding,
+  saveLogoPath,
+  saveReceiptOptions,
+} from "@/lib/document-settings";
 import {
   inviteCreateSchema,
   invitePath,
@@ -18,8 +38,15 @@ import {
   removeMember,
   type MemberWriteResult,
 } from "@/lib/members";
+import {
+  removeUploadedPhoto,
+  signPhotoPaths,
+  signedUploadUrl,
+  verifyUploadedPhoto,
+} from "@/lib/order-photos";
 import { canManageTeam } from "@/lib/permissions";
 import { getSessionUser } from "@/lib/session";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * Rename the active business — the only profile field that can be changed.
@@ -74,6 +101,241 @@ export async function saveBusinessName(
   // this one, so the whole layout is revalidated rather than this route alone.
   revalidatePath("/", "layout");
 
+  return { ok: true };
+}
+
+/*
+ * Branding and receipt settings (S6, R6). The business is the session's active one,
+ * never a form field, and every write is checked against the owner rule here as well
+ * as by the table's policy: a staff member gets a sentence, not a save that quietly
+ * touched no rows.
+ */
+
+export type DocumentSettingsState = { error?: string; ok?: boolean };
+
+type OwnerSession = { userId: string; businessId: string };
+
+async function readOwnerSession(
+  refusal: string,
+): Promise<{ ok: true; session: OwnerSession } | { ok: false; error: string }> {
+  const user = await getSessionUser();
+  if (!user) {
+    return {
+      ok: false,
+      error: "Sign in to change branding and receipt settings.",
+    };
+  }
+
+  const { active } = await getActiveBusiness(user.id);
+  if (!active) return { ok: false, error: "No business is selected." };
+  if (active.role !== "owner") return { ok: false, error: refusal };
+
+  return { ok: true, session: { userId: user.id, businessId: active.id } };
+}
+
+/** The letterhead every receipt prints: address, ABN and contact email. */
+export async function saveDocumentBrandingAction(
+  _previous: DocumentSettingsState,
+  formData: FormData,
+): Promise<DocumentSettingsState> {
+  const auth = await readOwnerSession("Only the owner can change branding.");
+  if (!auth.ok) return { error: auth.error };
+
+  const parsed = documentBrandingSchema.safeParse({
+    address: formValue(formData, "address"),
+    abn: formValue(formData, "abn"),
+    email: formValue(formData, "email"),
+  });
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        "Check the letterhead and try again.",
+    };
+  }
+
+  const saved = await saveDocumentBranding(
+    auth.session.userId,
+    auth.session.businessId,
+    parsed.data,
+  );
+  if (!saved) {
+    return {
+      error: "The letterhead could not be saved. Reload and try again.",
+    };
+  }
+
+  // The letterhead and the options are printed by receipts, not only by this screen.
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** The footer note and the three print options on the Receipts card. */
+export async function saveReceiptOptionsAction(
+  _previous: DocumentSettingsState,
+  formData: FormData,
+): Promise<DocumentSettingsState> {
+  const auth = await readOwnerSession(
+    "Only the owner can change receipt settings.",
+  );
+  if (!auth.ok) return { error: auth.error };
+
+  const parsed = receiptOptionsSchema.safeParse({
+    footer: formValue(formData, "footer"),
+    // A checkbox is posted only while it is checked, and as "on".
+    showAmounts: formValue(formData, "showAmounts") === "on",
+    showEvidence: formValue(formData, "showEvidence") === "on",
+    showSignatures: formValue(formData, "showSignatures") === "on",
+  });
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        "Check the receipt options and try again.",
+    };
+  }
+
+  const saved = await saveReceiptOptions(
+    auth.session.userId,
+    auth.session.businessId,
+    parsed.data,
+  );
+  if (!saved) {
+    return {
+      error: "The receipt options could not be saved. Reload and try again.",
+    };
+  }
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * Asking for somewhere to put a downscaled logo.
+ *
+ * The path is built from the session's business rather than from the request, so a
+ * caller cannot aim an upload at another tenant's branding folder.
+ */
+export async function requestLogoUpload(
+  input: unknown,
+): Promise<LogoUploadTarget> {
+  const auth = await readOwnerSession("Only the owner can change the logo.");
+  if (!auth.ok) return auth;
+
+  const parsed = logoRequestSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "That logo could not be added.",
+    };
+  }
+
+  const storagePath = logoStoragePath(
+    auth.session.businessId,
+    randomUUID(),
+    parsed.data.mimeType,
+  );
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.storage
+      .from(BRANDING_BUCKET)
+      .createSignedUploadUrl(storagePath);
+
+    if (error || !data?.token) {
+      return {
+        ok: false,
+        error: "The logo could not be prepared for upload. Try again.",
+      };
+    }
+
+    return {
+      ok: true,
+      storagePath,
+      uploadUrl: signedUploadUrl(storagePath, data.token),
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "The logo could not be prepared for upload. Try again.",
+    };
+  }
+}
+
+/**
+ * Report the logo that was just uploaded.
+ *
+ * The object is read back before the row points at it, so a failed upload cannot
+ * leave a business with a logo path that serves nothing. The row is written first and
+ * the object it replaced is removed second, so a failed removal leaves an unreferenced
+ * private object rather than a broken letterhead.
+ */
+export async function confirmLogoUpload(
+  input: unknown,
+): Promise<LogoUploadResult> {
+  const auth = await readOwnerSession("Only the owner can change the logo.");
+  if (!auth.ok) return auth;
+
+  const parsed = logoRecordSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "That logo could not be saved.",
+    };
+  }
+
+  const { userId, businessId } = auth.session;
+  const { storagePath, mimeType, sizeBytes } = parsed.data;
+
+  if (
+    !isLogoPath(storagePath, businessId) ||
+    !logoPathMatchesMime(storagePath, mimeType)
+  ) {
+    return { ok: false, error: "That logo does not belong to this business." };
+  }
+
+  const problem = await verifyUploadedPhoto(storagePath, sizeBytes, "logo");
+  if (problem) {
+    await removeUploadedPhoto(storagePath);
+    return { ok: false, error: problem };
+  }
+
+  const saved = await saveLogoPath(userId, businessId, storagePath);
+  if (!saved.ok) {
+    await removeUploadedPhoto(storagePath);
+    return { ok: false, error: saved.error };
+  }
+
+  if (saved.previous && saved.previous !== storagePath) {
+    await removeUploadedPhoto(saved.previous);
+  }
+
+  revalidatePath("/", "layout");
+  const signed = await signPhotoPaths([storagePath]);
+  return {
+    ok: true,
+    logoPath: storagePath,
+    url: signed.get(storagePath) ?? null,
+  };
+}
+
+/** Remove the logo; the next receipt falls back to the wordmark. */
+export async function removeBusinessLogo(): Promise<
+  { ok: true } | { ok: false; error: string }
+> {
+  const auth = await readOwnerSession("Only the owner can change the logo.");
+  if (!auth.ok) return auth;
+
+  const cleared = await saveLogoPath(
+    auth.session.userId,
+    auth.session.businessId,
+    null,
+  );
+  if (!cleared.ok) return cleared;
+
+  if (cleared.previous) await removeUploadedPhoto(cleared.previous);
+
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
