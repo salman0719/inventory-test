@@ -14,9 +14,14 @@ export function CategoryForm() {
     FormData
   >(addCategory, {});
   // Held in state because React resets an uncontrolled form after every action: a
-  // refused name — a category that already exists — would otherwise vanish. A name
-  // that was added stays in the box, as it does on the profile form.
-  const [name, setName] = useState("");
+  // refused name — a category that already exists — would otherwise vanish. The draft
+  // records which result it was typed under, so the box reads empty again as soon as
+  // the name is added: a second click cannot repeat it, with no setState in an effect.
+  const [draft, setDraft] = useState<{ text: string; result: unknown }>({
+    text: "",
+    result: null,
+  });
+  const name = state.ok && draft.result !== state ? "" : draft.text;
 
   return (
     <form action={formAction} className="flex flex-wrap items-start gap-2">
@@ -28,7 +33,9 @@ export function CategoryForm() {
           maxLength={60}
           placeholder="e.g. Packaging"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) =>
+            setDraft({ text: event.target.value, result: state })
+          }
           className="max-w-[190px]"
         />
       </label>

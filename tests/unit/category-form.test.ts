@@ -83,4 +83,23 @@ describe("category form", () => {
 
     expect(readValue('[name="name"]')).toBe("Packaging");
   });
+
+  it("empties the box once the category is added", async () => {
+    mocks.addCategory.mockResolvedValue({ ok: true });
+
+    await act(async () => {
+      root.render(createElement(CategoryForm));
+    });
+
+    typeInto('[name="name"]', "Packaging");
+
+    await submit();
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="status"]')?.textContent).toContain(
+        "Category added",
+      );
+    });
+
+    expect(readValue('[name="name"]')).toBe("");
+  });
 });

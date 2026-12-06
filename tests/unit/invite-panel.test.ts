@@ -66,7 +66,7 @@ async function submit() {
   });
 }
 
-describe("invite panel after a refused invite", () => {
+describe("invite panel", () => {
   it("keeps the address that was typed", async () => {
     mocks.createTeamInvite.mockResolvedValue({
       error:
@@ -87,5 +87,29 @@ describe("invite panel after a refused invite", () => {
     });
 
     expect(readValue('[name="email"]')).toBe("rae@example.com");
+  });
+
+  it("empties the address once a link is made", async () => {
+    mocks.createTeamInvite.mockResolvedValue({
+      ok: true,
+      url: "http://localhost:25000/invite/abc",
+      expiresAt: "2026-12-13T00:00:00.000Z",
+      email: "rae@example.com",
+    });
+
+    await act(async () => {
+      root.render(createElement(InvitePanel, { invites: [] }));
+    });
+
+    typeInto('[name="email"]', "rae@example.com");
+
+    await submit();
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(
+        "http://localhost:25000/invite/abc",
+      );
+    });
+
+    expect(readValue('[name="email"]')).toBe("");
   });
 });

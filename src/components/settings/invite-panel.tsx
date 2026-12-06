@@ -33,8 +33,13 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
   const [role, setRole] = useState<InviteRole>("staff");
   // Held in state because React resets an uncontrolled form after every action: a
   // refused invite — an address that already belongs to a business — would otherwise
-  // lose the address.
-  const [email, setEmail] = useState("");
+  // lose the address. The draft records which result it was typed under, so the field
+  // reads empty again as soon as a link is made, with no setState in an effect.
+  const [draft, setDraft] = useState<{ text: string; result: unknown }>({
+    text: "",
+    result: null,
+  });
+  const email = state.ok && draft.result !== state ? "" : draft.text;
   const active = invites.filter((invite) => invite.isActive);
 
   return (
@@ -58,7 +63,9 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
             required
             autoComplete="off"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) =>
+              setDraft({ text: event.target.value, result: state })
+            }
             placeholder="name@example.com"
             aria-label="The email address the invite link is for"
           />
