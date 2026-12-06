@@ -7,10 +7,12 @@ import { ButtonLink } from "@/components/ui/button";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
 import { formatDay, formatMoment } from "@/lib/format-dates";
 import { formatMoney, formatQuantity } from "@/lib/product-input";
+import type { OrderPhoto } from "@/lib/order-photos";
 import { canReceive, outstandingQuantity } from "@/lib/purchase-order-input";
 import type { PurchaseOrderDetail } from "@/lib/purchase-orders";
 import { CloseShortForm } from "./close-short-form";
 import { OrderActions } from "./order-actions";
+import { OrderPhotoGallery } from "./order-photo-gallery";
 import { OrderStatusLabel } from "./order-status-label";
 import { ReceiveForm, type ReceivableLine } from "./receive-form";
 
@@ -32,6 +34,7 @@ const SAVED_MESSAGES: Record<string, string> = {
  */
 export function PurchaseOrderPanel({
   detail,
+  photos,
   currency,
   saved,
   closeHref,
@@ -42,6 +45,8 @@ export function PurchaseOrderPanel({
   canReceiveStock = true,
 }: {
   detail: PurchaseOrderDetail;
+  /** The order's photos, already signed for this request. */
+  photos: OrderPhoto[];
   currency: string;
   saved: string;
   closeHref: string;
@@ -236,6 +241,12 @@ export function PurchaseOrderPanel({
           </Table>
         </div>
       </div>
+
+      <OrderPhotoGallery
+        orderId={order.id}
+        photos={photos}
+        canEdit={canReceiveStock}
+      />
 
       {canReceiveStock && receivable.length > 0 ? (
         <div className="border-t border-line px-3 py-3">

@@ -517,8 +517,61 @@ session.test.ts` gained a case for the fixture id. Not done: no test drives a re
   token through the proxy into a page (that needs a running server), so the
   end-to-end proof is the browser measurement above.
 
+- **2026-12-06 — PO receipts S4: the purchase order photo gallery** (branch
+  `feature/po-receipts-attachments`). Migration `0042_purchase_order_photo_storage.sql`
+  creates the private `attachments` bucket — 300 KiB, JPEG/PNG/WebP — and its three
+  `storage.objects` policies: members read, owner and staff insert, owner and staff
+  delete, with the delete policy itself refusing a path a receipt cites (R10). The
+  migration is hand-written rather than generated, because the bucket and its
+  policies are Supabase storage rather than Drizzle tables; only its journal entry
+  was added, so the schema the Drizzle snapshots describe is unchanged.
+
+  The order panel gains a Photos section (R4, R11). A picked file is decoded with
+  `createImageBitmap` (EXIF orientation applied), drawn on a white matte and
+  re-encoded as JPEG, stepping quality 0.8 → 0.4 and then the longest edge
+  1600 → 1040 px until the blob is at or under 300 KiB; the bytes are new, so EXIF
+  and GPS are gone. The browser then asks the server for a path and a short-lived
+  signed upload URL, PUTs the blob and reports back. `confirmPhotoUpload` re-checks
+  the MIME type, both dimensions and the byte count, verifies the stored object and
+  its size through the Storage API before any row exists, and signs the preview so
+  it appears without a reload. The bucket's own limits refuse an oversized or
+  wrong-typed object even when the browser skips its downscale. Previews are plain
+  `<img>` elements with explicit width and height over short-lived signed URLs, so
+  no photo passes through Vercel's image optimiser.
+
+  Removal deletes the row first, which is what makes the evidence foreign key the
+  authority: a cited photo comes back as “Used by RCPT-0007” and keeps its place,
+  and the object is removed only after its row is gone. A staff member can remove
+  only the photos they added, through the table's delete policy. The order list now
+  reads `photoCount` from one lateral count per order and shows it as a Photos
+  column, and as a card figure on phones (R4).
+
+  Verified: `tests/unit/photo-input.test.ts` (10 cases — the sizing maths including
+  a hairline image, the path shape and its refusals, the MIME/extension agreement,
+  and the three request schemas) and `tests/db/order-photos.test.ts` (9 cases
+  against real Postgres — listing in created order with `citedBy: ["RCPT-0007"]`,
+  the count of 2, the refusal naming the receipt, the raw `delete` refused with
+  `23503`, a staff member refused on a colleague's photo, another business seeing
+  nothing, a foreign-business path refused with `23514`, and an uncited photo
+  removed with its path returned). `npm run db:migrate` applied 1 migration, 43
+  tracked.
+
+  The bucket and its policies were exercised against local Supabase
+  (`local/photo-storage-check.mjs`, local only, 9/9): the demo owner signs in,
+  uploads an object into a real order's folder, a signed read URL serves it back as
+  `200 image/jpeg`, a 400 KB object is refused by the bucket, and an uncited object
+  can be removed and is gone afterwards.
+
+  Not done: the downscale is browser code and was not exercised in a browser, so
+  the 1600 px / 300 KiB result and the gallery's buttons are not yet observed — the
+  contract on either side of the canvas is tested, not the canvas loop itself, and
+  the panel's Photos section was not clicked through. Captions are stored but not
+  editable, photos are not reordered, and the six-photo cap is enforced by the
+  route's count rather than by a test that fills an order. Committed on this
+  branch.
+
 - **2026-12-06 — PO receipts S3: the receipts list** (branch
-  `feature/po-receipts-attachments`, uncommitted). `/receipts` lists every receipt
+  `feature/po-receipts-attachments`, committed as `5fa69da`). `/receipts` lists every receipt
   newest first (R3): number, purchase order, supplier, received date and receiver,
   line count, the damaged and rejected quantities, the cited photo count and, for an
   owner only, the accepted value. Search covers the receipt number, the order number

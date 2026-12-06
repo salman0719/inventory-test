@@ -9,6 +9,7 @@ import {
   orderPanelRequestSchema,
   type OrderPanelPayload,
 } from "@/lib/order-panel";
+import { signOrderPhotoUrls } from "@/lib/order-photos";
 import { quantityField } from "@/lib/purchase-order-input";
 import { getOrderPanel } from "@/lib/purchase-orders";
 import { getSessionUser } from "@/lib/session";
@@ -57,6 +58,7 @@ export async function GET(request: Request) {
     mode: resolvedMode,
     detail,
     options,
+    photos: storedPhotos,
   } = await getOrderPanel(user.id, active.id, {
     mode,
     orderId,
@@ -88,9 +90,14 @@ export async function GET(request: Request) {
             lines: [],
           };
 
+  // Signed per panel open: a URL is never stored, so a stale link cannot outlive
+  // the session that asked for it.
+  const photos = await signOrderPhotoUrls(storedPhotos);
+
   const payload: OrderPanelPayload = {
     mode: resolvedMode,
     detail,
+    photos,
     options,
     defaults,
     currency: active.currencyCode,

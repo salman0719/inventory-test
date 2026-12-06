@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OrderFormDefaults } from "@/components/purchase-orders/purchase-order-form";
+import type { OrderPhoto } from "./order-photos";
 import type { OrderFormOptions, PurchaseOrderDetail } from "./purchase-orders";
 
 /**
@@ -21,6 +22,8 @@ export type OrderPanelPayload = {
   mode: "create" | "edit" | "detail";
   /** `null` when the order is not in this business, or was never found. */
   detail: PurchaseOrderDetail | null;
+  /** The order's photos with short-lived signed preview URLs (R4). */
+  photos: OrderPhoto[];
   options: OrderFormOptions | null;
   defaults: OrderFormDefaults | null;
   currency: string;

@@ -92,6 +92,9 @@ export function PurchaseOrderTable({
                     ? "all"
                     : `${order.receivedLines} of ${order.lineCount}`,
               },
+              ...(order.photoCount > 0
+                ? [{ label: "Photos", value: order.photoCount }]
+                : []),
             ]}
           />
         ))}
@@ -102,9 +105,9 @@ export function PurchaseOrderTable({
       <div className="hidden overflow-x-auto rounded border border-line bg-surface min-[900px]:block">
         <Table className="min-w-[760px]">
           <caption className="sr-only">
-            Purchase orders, with supplier, status, received lines, damaged or
-            rejected quantities and what they cost, order value and expected
-            delivery
+            Purchase orders, with supplier, status, received lines, photos of
+            what arrived, damaged or rejected quantities and what they cost,
+            order value and expected delivery
           </caption>
           <TableHead>
             <tr>
@@ -112,6 +115,7 @@ export function PurchaseOrderTable({
               <Th>Supplier</Th>
               <Th>Status</Th>
               <Th>Lines</Th>
+              <Th align="right">Photos</Th>
               <Th align="right">Short</Th>
               {canViewValues ? <Th align="right">Value</Th> : null}
               <Th>Expected</Th>
@@ -142,6 +146,14 @@ export function PurchaseOrderTable({
                   </Td>
                   <Td className="font-mono text-[12px] text-ink-muted">
                     {progress}
+                  </Td>
+                  <Td
+                    numeric
+                    className={
+                      order.photoCount > 0 ? "text-ink-muted" : "text-ink-faint"
+                    }
+                  >
+                    {order.photoCount > 0 ? order.photoCount : "—"}
                   </Td>
                   <Td
                     numeric
@@ -182,7 +194,7 @@ export function PurchaseOrderTable({
           >
             {Array.from({ length: 8 }, (_, row) => (
               <TableRow key={row}>
-                {Array.from({ length: canViewValues ? 7 : 6 }, (_, column) => (
+                {Array.from({ length: canViewValues ? 8 : 7 }, (_, column) => (
                   <Td key={column}>
                     <span
                       className={`block h-3 rounded bg-line ${
