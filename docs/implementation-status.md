@@ -517,6 +517,48 @@ session.test.ts` gained a case for the fixture id. Not done: no test drives a re
   token through the proxy into a page (that needs a running server), so the
   end-to-end proof is the browser measurement above.
 
+- **2026-12-06 — PO receipts S5: per-line photo evidence during receiving**
+  (branch `feature/po-receipts-attachments`). Each line of the receiving form now
+  carries a photo strip (R5): the order's existing photos are chips to toggle, and
+  “+ Photo” downscales and uploads another to the same order through S4's route and
+  selects it for that line at once. The choice posts as repeated `photos-{lineId}`
+  fields, so a photo travels with the line's quantities and nowhere else; the
+  schema takes at most six ids per line and refuses anything that is not an id
+  shape, while the receiving function remains the authority on whether a photo is
+  actually on this order. `receiveDelivery` builds the evidence map and passes it
+  to `private.receive_purchase_order` as `p_evidence`; nothing else writes the
+  join table.
+
+  The receipt sheet gains the photo appendix (R2, R5): one page of its own, two
+  photos to a row, each captioned with the product it proves and the damaged or
+  rejected quantity, or “Accepted in full” when the line arrived clean. It prints
+  the photos this receipt's lines cite, not the order's gallery, so one delivery
+  photo cited by two deliveries appears in both documents while the object stays
+  one. `getReceiptDocument` reads the citations and the page signs the URLs per
+  request; a storage that cannot answer prints “Photo unavailable” rather than an
+  empty figure. The shared upload flow moved to
+  `src/components/purchase-orders/upload-order-photo.ts`, so the gallery and the
+  receiving form cannot drift apart.
+
+  Verified: `tests/unit/purchase-order-input.test.ts` (23 cases, three new: photos
+  default to none, a non-id is refused, seven ids are refused) and
+  `tests/unit/receive-form.test.ts` (2 cases, one new: pressing a photo chip adds a
+  `photos-line-1` field and pressing it again removes it).
+  `tests/db/receipt-evidence.test.ts` (3 cases against real Postgres): receiving
+  through `receiveDelivery` links both chosen photos to the receipt's own line and
+  the document reads them back in the order they were added; a photo from another
+  order is refused with “attachment not on this order” and records no second
+  receipt; a staff member cites an existing photo on another order and the
+  document carries the evidence with no money columns.
+
+  Not done: the picking, the upload and the printed appendix were not walked in a
+  browser, so the chip row, the new-photo flow inside it and the appendix layout on
+  paper are unobserved; the query, the join and the refusal are what the database
+  test proves. Photos are chosen per line only — there is no “apply to all lines”
+  shortcut, no caption editor, and no settings toggle for printing the appendix
+  (it prints whenever a cited photo exists; the toggle belongs to S6's Receipts
+  card). Committed on this branch.
+
 - **2026-12-06 — PO receipts S4: the purchase order photo gallery** (branch
   `feature/po-receipts-attachments`). Migration `0042_purchase_order_photo_storage.sql`
   creates the private `attachments` bucket — 300 KiB, JPEG/PNG/WebP — and its three

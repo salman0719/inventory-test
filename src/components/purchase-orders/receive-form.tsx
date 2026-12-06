@@ -5,10 +5,13 @@ import {
   recordReceipt,
   type OrderActionState,
 } from "@/app/(app)/purchase-orders/actions";
+import type { OrderPhoto } from "@/lib/order-photos";
+import { MAX_ORDER_PHOTOS } from "@/lib/photo-limits";
 import { formatQuantity } from "@/lib/product-input";
 import { missingReasonLines } from "@/lib/purchase-order-input";
 import { Button } from "@/components/ui/button";
 import { ErrorText, Input, labelClass } from "@/components/ui/field";
+import { uploadOrderPhoto } from "./upload-order-photo";
 
 export type ReceivableLine = {
   id: string;
@@ -40,6 +43,12 @@ const EMPTY_LINE: LineValues = {
  * server for this render, so a double submit replays the first receipt instead of
  * posting stock twice.
  *
+ * Each line may also carry photos (R5): the order's existing photos are chips to
+ * choose from, and "+ Photo" adds another to the same order — downscaled, uploaded
+ * and then selected for that line — so a photo taken at the door can prove the
+ * damage immediately. The choice is a set of hidden `photos-{lineId}` fields, so it
+ * travels with the line's quantities and nowhere else.
+ *
  * A damaged or rejected quantity needs a sentence, and this form refuses that
  * before it posts, so the operator is sent to the line rather than to a banner.
  * The schema holds the same rule at the boundary, so a line it refuses still comes
@@ -54,10 +63,13 @@ export function ReceiveForm({
   orderId,
   idempotencyKey,
   lines,
+  photos: orderPhotos,
 }: {
   orderId: string;
   idempotencyKey: string;
   lines: ReceivableLine[];
+  /** The order's photos, already signed, offered as evidence for each line. */
+  photos: OrderPhoto[];
 }) {
   const [state, formAction, pending] = useActionState<
     OrderActionState,
@@ -75,6 +87,10 @@ export function ReceiveForm({
   // line the action refused is read straight from the returned state and stays
   // marked until the next submit replaces it.
   const [reasonErrors, setReasonErrors] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<OrderPhoto[]>(orderPhotos);
+  const [evidence, setEvidence] = useState<Record<string, string[]>>({});
+  const [uploadingFor, setUploadingFor] = useState("");
+  const [photoError, setPhotoError] = useState("");
 
   function setField(lineId: string, field: keyof LineValues, value: string) {
     setValues((current) => ({
@@ -90,6 +106,42 @@ export function ReceiveForm({
       delete next[lineId];
       return next;
     });
+  }
+
+  function togglePhoto(lineId: string, photoId: string) {
+    const chosen = evidence[lineId] ?? [];
+    if (!chosen.includes(photoId) && chosen.length >= MAX_ORDER_PHOTOS) {
+      setPhotoError(`A line takes ${MAX_ORDER_PHOTOS} photos at most.`);
+      return;
+    }
+    setPhotoError("");
+    setEvidence({
+      ...evidence,
+      [lineId]: chosen.includes(photoId)
+        ? chosen.filter((id) => id !== photoId)
+        : [...chosen, photoId],
+    });
+  }
+
+  async function addPhoto(lineId: string, file: File | undefined) {
+    if (!file) return;
+
+    setUploadingFor(lineId);
+    setPhotoError("");
+
+    const saved = await uploadOrderPhoto(orderId, file);
+
+    setUploadingFor("");
+    if (!saved.ok) {
+      setPhotoError(saved.error);
+      return;
+    }
+
+    const chosen = evidence[lineId] ?? [];
+    setPhotos((current) => [...current, saved.photo]);
+    if (chosen.length < MAX_ORDER_PHOTOS) {
+      setEvidence({ ...evidence, [lineId]: [...chosen, saved.photo.id] });
+    }
   }
 
   function checkReasons(event: FormEvent<HTMLFormElement>) {
@@ -129,6 +181,7 @@ export function ReceiveForm({
           const reasonError =
             reasonErrors[line.id] ?? state.lineErrors?.[line.id];
           const current = values[line.id] ?? EMPTY_LINE;
+          const chosen = evidence[line.id] ?? [];
           return (
             <div
               key={line.id}
@@ -193,10 +246,103 @@ export function ReceiveForm({
                   </ErrorText>
                 ) : null}
               </div>
+
+              <div className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className={labelClass}>Photos</span>
+                  <span className="text-[10px] text-ink-faint">
+                    {chosen.length > 0 ? `${chosen.length} chosen` : "Optional"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {photos.map((photo) => {
+                    const selected = chosen.includes(photo.id);
+                    return (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={
+                          photo.caption ??
+                          `Photo for ${line.productName}${
+                            selected ? ", chosen" : ""
+                          }`
+                        }
+                        title={
+                          photo.citedBy.length > 0
+                            ? `Used by ${photo.citedBy.join(", ")}`
+                            : (photo.caption ?? "Photo on this order")
+                        }
+                        onClick={() => togglePhoto(line.id, photo.id)}
+                        className={`overflow-hidden rounded border ${
+                          selected
+                            ? "border-accent ring-1 ring-accent"
+                            : "border-line opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        {photo.url ? (
+                          <>
+                            {/* Signed storage URL: evidence never goes through an
+                                image optimiser (R4). */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={photo.url}
+                              width={photo.width}
+                              height={photo.height}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              className="h-8 w-8 object-cover"
+                            />
+                          </>
+                        ) : (
+                          <span className="flex h-8 w-8 items-center justify-center px-1 text-center text-[8.5px] leading-tight text-ink-faint">
+                            Photo
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  <label
+                    className={`inline-flex cursor-pointer items-center rounded border border-line px-1.5 py-1 text-[10.5px] hover:border-accent hover:text-accent ${
+                      uploadingFor !== ""
+                        ? "pointer-events-none opacity-50"
+                        : ""
+                    }`}
+                  >
+                    {uploadingFor === line.id ? "Adding…" : "+ Photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                      disabled={uploadingFor !== ""}
+                      className="sr-only"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.currentTarget.value = "";
+                        void addPhoto(line.id, file);
+                      }}
+                    />
+                  </label>
+                </div>
+                {chosen.map((photoId) => (
+                  <input
+                    key={photoId}
+                    type="hidden"
+                    name={`photos-${line.id}`}
+                    value={photoId}
+                  />
+                ))}
+              </div>
             </div>
           );
         })}
       </div>
+
+      {photoError !== "" ? (
+        <p role="alert" className="text-[11px] text-danger">
+          {photoError}
+        </p>
+      ) : null}
 
       {state.error ? (
         <p

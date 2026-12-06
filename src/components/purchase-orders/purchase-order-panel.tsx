@@ -257,6 +257,7 @@ export function PurchaseOrderPanel({
             orderId={order.id}
             idempotencyKey={idempotencyKey}
             lines={receivable}
+            photos={photos}
           />
         </div>
       ) : null}

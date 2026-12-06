@@ -212,6 +212,23 @@ export const receiptLineSchema = z
         (value) => z.uuid().safeParse(value).success,
         "Choose an order line to receive.",
       ),
+    /**
+     * Photos of what arrived on this line (R5). They are the order's photos by id;
+     * the receiving function refuses an id that is not on this order, so the shape
+     * is checked here and the ownership there.
+     */
+    photos: z
+      .array(
+        z
+          .string()
+          .trim()
+          .refine(
+            (value) => z.uuid().safeParse(value).success,
+            "Choose a photo from this order.",
+          ),
+      )
+      .max(6, "A line takes at most six photos.")
+      .default([]),
     accepted: splitQuantity("what was accepted"),
     damaged: splitQuantity("what was damaged"),
     rejected: splitQuantity("what was rejected"),

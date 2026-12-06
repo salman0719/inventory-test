@@ -31,6 +31,16 @@ export type ReceiptDocumentLine = {
   acceptedValue: string | null;
 };
 
+/** One photo cited by a receipt line, as the appendix prints it (R5). */
+export type ReceiptEvidence = {
+  id: string;
+  lineId: string;
+  storagePath: string;
+  width: number;
+  height: number;
+  caption: string | null;
+};
+
 export type ReceiptDocument = {
   id: string;
   number: string;
@@ -63,6 +73,8 @@ export type ReceiptDocument = {
     showSignatures: boolean;
   };
   lines: ReceiptDocumentLine[];
+  /** The photos the lines cite, newest last, for the appendix (R5). */
+  evidence: ReceiptEvidence[];
   /** Null when the reader may not see money. */
   totals: { accepted: string; damaged: string; rejected: string } | null;
 };
@@ -176,6 +188,28 @@ export async function getReceiptDocument(
     const row = header.rows[0];
     if (!row) return null;
 
+    // The evidence is read from the join table, not from the order's gallery: a
+    // photo is printed here only because a line on this receipt cites it.
+    const evidence = await client.query<{
+      id: string;
+      line_id: string;
+      storage_path: string;
+      width: number;
+      height: number;
+      caption: string | null;
+    }>(
+      `select e.attachment_id as id, e.receipt_line_id as line_id,
+              a.storage_path, a.width, a.height, a.caption
+         from purchase_receipt_line_evidence e
+         join purchase_receipt_lines rl
+           on rl.business_id = e.business_id and rl.id = e.receipt_line_id
+         join purchase_order_attachments a
+           on a.business_id = e.business_id and a.id = e.attachment_id
+        where e.business_id = $1 and rl.receipt_id = $2
+        order by a.created_at, a.id`,
+      [businessId, receiptId],
+    );
+
     const lines = await client.query<LineRow>(
       `select rl.id, p.name as product_name, p.sku, p.unit_of_measure,
               pl.quantity_ordered::text as quantity_ordered,
@@ -245,6 +279,14 @@ export async function getReceiptDocument(
         reason: line.discrepancy_reason,
         unitCost: line.unit_cost ?? null,
         acceptedValue: line.accepted_value ?? null,
+      })),
+      evidence: evidence.rows.map((photo) => ({
+        id: photo.id,
+        lineId: photo.line_id,
+        storagePath: photo.storage_path,
+        width: photo.width,
+        height: photo.height,
+        caption: photo.caption,
       })),
       totals: canSeePrices
         ? {

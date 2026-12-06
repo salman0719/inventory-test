@@ -563,6 +563,61 @@ tbody[data-skeleton] {
   font-size: 8.5px;
 }
 
+/* The photo appendix starts its own page (R2/R5), two photos to a row. */
+.receipt-appendix {
+  break-before: page;
+}
+
+.receipt-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5mm 6mm;
+}
+
+.receipt-photo {
+  margin: 0;
+  break-inside: avoid;
+}
+
+.receipt-photo img,
+.receipt-photo-missing {
+  display: block;
+  width: 100%;
+  max-height: 70mm;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  object-fit: contain;
+}
+
+.receipt-photo-missing {
+  padding: 6mm 3mm;
+  color: var(--ink-faint);
+  font-size: 8.5px;
+  text-align: center;
+}
+
+.receipt-photo figcaption {
+  margin-top: 1mm;
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+
+.receipt-photo figcaption strong {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.receipt-photo figcaption .amounts {
+  display: block;
+  color: var(--warning);
+}
+
+.receipt-photo figcaption .caption {
+  display: block;
+  color: var(--ink-muted);
+}
+
 /* A phone shows the sheet at its own width; the paper always gets the columns. */
 @media (max-width: 560px) {
   .receipt-sheet {
@@ -649,6 +704,7 @@ tbody[data-skeleton] {
   .receipt-summary,
   .receipt-sig,
   .receipt-discrepancy,
+  .receipt-photo,
   .receipt-table tr,
   .receipt-totals tr {
     break-inside: avoid;

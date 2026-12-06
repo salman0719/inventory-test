@@ -15,7 +15,25 @@ import type { ReceiptDocument } from "@/lib/receipts";
  * no money columns says nothing about it: it is the whole document for that reader,
  * not a document with a hole in it, so the summary simply has no totals block.
  */
-export function ReceiptSheet({ receipt }: { receipt: ReceiptDocument }) {
+/** One signed photo in the appendix; the line it proves is looked up by id. */
+export type ReceiptAppendixPhoto = {
+  id: string;
+  lineId: string;
+  width: number;
+  height: number;
+  caption: string | null;
+  /** Null when storage could not sign a URL for this request. */
+  url: string | null;
+};
+
+export function ReceiptSheet({
+  receipt,
+  photos,
+}: {
+  receipt: ReceiptDocument;
+  /** The photos the receipt's lines cite, already signed (R5). */
+  photos: ReceiptAppendixPhoto[];
+}) {
   const { letterhead, supplier, order, lines } = receipt;
   const currency = receipt.business.currencyCode;
   const moneyByRole = receipt.totals !== null;
@@ -213,6 +231,65 @@ export function ReceiptSheet({ receipt }: { receipt: ReceiptDocument }) {
               </div>
             );
           })}
+        </section>
+      ) : null}
+
+      {photos.length > 0 ? (
+        <section className="receipt-section receipt-appendix">
+          <h2>Photo evidence</h2>
+          <div className="receipt-photos">
+            {photos.map((photo) => {
+              const line = lines.find((item) => item.id === photo.lineId);
+              const amounts: string[] = [];
+              if (line && Number(line.damaged) > 0) {
+                amounts.push(
+                  `${formatQuantity(line.damaged)} ${line.unitOfMeasure} damaged`,
+                );
+              }
+              if (line && Number(line.rejected) > 0) {
+                amounts.push(
+                  `${formatQuantity(line.rejected)} ${line.unitOfMeasure} rejected`,
+                );
+              }
+              return (
+                <figure key={photo.id} className="receipt-photo">
+                  {photo.url ? (
+                    <>
+                      {/* The signed storage URL, printed as itself: no optimiser
+                          sits between the bucket and the paper (R4). */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.url}
+                        width={photo.width}
+                        height={photo.height}
+                        alt={
+                          photo.caption ??
+                          `Photo of ${line?.productName ?? "a delivered line"}`
+                        }
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </>
+                  ) : (
+                    <div className="receipt-photo-missing">
+                      Photo unavailable — open the receipt online to view it.
+                    </div>
+                  )}
+                  <figcaption>
+                    <strong>{line?.productName ?? "Unknown item"}</strong>
+                    <span className="amounts">
+                      {amounts.length > 0
+                        ? amounts.join(" · ")
+                        : "Accepted in full"}
+                    </span>
+                    {photo.caption ? (
+                      <span className="caption">{photo.caption}</span>
+                    ) : null}
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
         </section>
       ) : null}
 

@@ -176,6 +176,82 @@ describe("receiptSchema", () => {
     expect(noted.success).toBe(true);
   });
 
+  it("carries the photos chosen for a line, and defaults to none", () => {
+    const bare = receiptSchema.parse({
+      orderId: ORDER,
+      idempotencyKey: KEY,
+      lines: [
+        {
+          lineId: PRODUCT_A,
+          accepted: "1",
+          damaged: "0",
+          rejected: "0",
+          reason: "",
+        },
+      ],
+    });
+    expect(bare.lines[0]?.photos).toEqual([]);
+
+    const withPhotos = receiptSchema.safeParse({
+      orderId: ORDER,
+      idempotencyKey: KEY,
+      lines: [
+        {
+          lineId: PRODUCT_A,
+          accepted: "1",
+          damaged: "0",
+          rejected: "0",
+          reason: "",
+          photos: [PRODUCT_B, SUPPLIER],
+        },
+      ],
+    });
+    expect(withPhotos.success).toBe(true);
+    expect(withPhotos.data?.lines[0]?.photos).toEqual([PRODUCT_B, SUPPLIER]);
+  });
+
+  it("refuses a photo id that cannot be an attachment", () => {
+    const notAnId = receiptSchema.safeParse({
+      orderId: ORDER,
+      idempotencyKey: KEY,
+      lines: [
+        {
+          lineId: PRODUCT_A,
+          accepted: "1",
+          damaged: "0",
+          rejected: "0",
+          reason: "",
+          photos: ["photo.jpg"],
+        },
+      ],
+    });
+    expect(notAnId.success).toBe(false);
+    expect(notAnId.error?.issues[0]?.message).toBe(
+      "Choose a photo from this order.",
+    );
+  });
+
+  it("caps one line at six photos", () => {
+    const seven = receiptSchema.safeParse({
+      orderId: ORDER,
+      idempotencyKey: KEY,
+      lines: [
+        {
+          lineId: PRODUCT_A,
+          accepted: "1",
+          damaged: "0",
+          rejected: "0",
+          reason: "",
+          photos: Array.from(
+            { length: 7 },
+            (_, index) => `0000000${index}-1111-4111-8111-111111111111`,
+          ),
+        },
+      ],
+    });
+    expect(seven.success).toBe(false);
+  });
+
   it("requires at least one line and a key", () => {
     const empty = receiptSchema.safeParse({
       orderId: ORDER,

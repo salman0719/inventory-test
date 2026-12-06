@@ -310,33 +310,48 @@ export async function removeUploadedPhoto(storagePath: string): Promise<void> {
 }
 
 /**
- * Sign the previews for one panel open. Signing is per request, never stored, and
- * a storage that cannot answer leaves the gallery with captions and no image
- * rather than failing the whole panel.
+ * Sign a batch of object paths, as a map from path to URL.
+ *
+ * Signing is per request and never stored. A storage that cannot answer returns an
+ * empty map, so the caller renders its captions without an image rather than
+ * failing the whole screen.
  */
-export async function signOrderPhotoUrls(
-  photos: StoredOrderPhoto[],
-): Promise<OrderPhoto[]> {
-  if (photos.length === 0) return [];
+export async function signPhotoPaths(
+  storagePaths: string[],
+): Promise<Map<string, string>> {
+  if (storagePaths.length === 0) return new Map();
 
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.storage
       .from(ORDER_PHOTO_BUCKET)
-      .createSignedUrls(
-        photos.map((photo) => photo.storagePath),
-        PHOTO_URL_SECONDS,
-      );
+      .createSignedUrls(storagePaths, PHOTO_URL_SECONDS);
 
-    if (error || !data) return photos.map((photo) => withUrl(photo, null));
+    if (error || !data) return new Map();
 
-    const signed = new Map(data.map((item) => [item.path, item.signedUrl]));
-    return photos.map((photo) =>
-      withUrl(photo, signed.get(photo.storagePath) ?? null),
-    );
+    const signed = new Map<string, string>();
+    for (const item of data) {
+      // A failed item in the batch comes back with a null URL rather than an error.
+      if (item.path && typeof item.signedUrl === "string") {
+        signed.set(item.path, item.signedUrl);
+      }
+    }
+    return signed;
   } catch {
-    return photos.map((photo) => withUrl(photo, null));
+    return new Map();
   }
+}
+
+/** The same batch, attached to the order photos a panel or a sheet renders. */
+export async function signOrderPhotoUrls(
+  photos: StoredOrderPhoto[],
+): Promise<OrderPhoto[]> {
+  if (photos.length === 0) return [];
+
+  const signed = await signPhotoPaths(photos.map((photo) => photo.storagePath));
+  return photos.map((photo) =>
+    withUrl(photo, signed.get(photo.storagePath) ?? null),
+  );
 }
 
 /** The URL a signed upload is PUT to, built from the token the route returned. */

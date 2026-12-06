@@ -900,6 +900,13 @@ export async function receiveDelivery(
     })),
   );
 
+  // The evidence map is keyed by order line, because that is what the receiving
+  // form knows; the function links it to the receipt line it writes (R5).
+  const evidence: Record<string, string[]> = {};
+  for (const line of input.lines) {
+    if (line.photos.length > 0) evidence[line.lineId] = line.photos;
+  }
+
   try {
     return await withTenant(userId, async (client) => {
       const owned = await client.query<{ order_number: string }>(
@@ -915,8 +922,14 @@ export async function receiveDelivery(
 
       const result = await client.query<{ receipt_id: string; status: string }>(
         `select receipt_id, status
-           from private.receive_purchase_order($1, $2::jsonb, $3::uuid)`,
-        [input.orderId, payload, input.idempotencyKey],
+           from private.receive_purchase_order($1, $2::jsonb, $3::uuid, $4::text, $5::jsonb)`,
+        [
+          input.orderId,
+          payload,
+          input.idempotencyKey,
+          null,
+          JSON.stringify(evidence),
+        ],
       );
       const row = result.rows[0];
       if (!row) {

@@ -4,6 +4,7 @@ import { PrintReceiptButton } from "@/components/receipts/print-receipt-button";
 import { ReceiptSheet } from "@/components/receipts/receipt-sheet";
 import { ButtonLink } from "@/components/ui/button";
 import { getActiveBusiness } from "@/lib/businesses";
+import { signPhotoPaths } from "@/lib/order-photos";
 import { canSeePrices } from "@/lib/permissions";
 import { getReceiptDocument } from "@/lib/receipts";
 import { getSessionUser } from "@/lib/session";
@@ -34,6 +35,20 @@ export default async function ReceiptPage({
   });
   if (!receipt) notFound();
 
+  // The appendix prints the photos this receipt cites, so they are signed here —
+  // per request, never stored — and the sheet stays a pure render of what it is given.
+  const signed = await signPhotoPaths(
+    receipt.evidence.map((photo) => photo.storagePath),
+  );
+  const photos = receipt.evidence.map((photo) => ({
+    id: photo.id,
+    lineId: photo.lineId,
+    width: photo.width,
+    height: photo.height,
+    caption: photo.caption,
+    url: signed.get(photo.storagePath) ?? null,
+  }));
+
   return (
     <section className="flex flex-col gap-4">
       <h1 className="sr-only">Goods received receipt {receipt.number}</h1>
@@ -54,7 +69,7 @@ export default async function ReceiptPage({
         destination.
       </p>
 
-      <ReceiptSheet receipt={receipt} />
+      <ReceiptSheet receipt={receipt} photos={photos} />
     </section>
   );
 }

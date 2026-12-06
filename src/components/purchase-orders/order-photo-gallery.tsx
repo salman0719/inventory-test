@@ -2,14 +2,10 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  confirmPhotoUpload,
-  removePhoto,
-  requestPhotoUpload,
-} from "@/app/(app)/purchase-orders/photo-actions";
+import { removePhoto } from "@/app/(app)/purchase-orders/photo-actions";
 import type { OrderPhoto } from "@/lib/order-photos";
-import { downscalePhoto } from "@/lib/photo-downscale";
 import { MAX_ORDER_PHOTOS } from "@/lib/photo-limits";
+import { uploadOrderPhoto } from "./upload-order-photo";
 
 /**
  * The photos of what arrived (R4, R10, R11).
@@ -36,61 +32,6 @@ export function OrderPhotoGallery({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState("");
 
-  async function uploadOne(
-    file: File,
-  ): Promise<{ ok: true; photo: OrderPhoto } | { ok: false; error: string }> {
-    try {
-      const prepared = await downscalePhoto(file);
-
-      const target = await requestPhotoUpload({
-        orderId,
-        mimeType: "image/jpeg",
-        sizeBytes: prepared.blob.size,
-        width: prepared.width,
-        height: prepared.height,
-      });
-      if (!target.ok) return target;
-
-      const response = await fetch(target.uploadUrl, {
-        method: "PUT",
-        headers: { "content-type": "image/jpeg" },
-        body: prepared.blob,
-      });
-      if (!response.ok) {
-        return {
-          ok: false,
-          error:
-            "The upload did not finish. Check the connection and try again.",
-        };
-      }
-
-      const saved = await confirmPhotoUpload({
-        orderId,
-        storagePath: target.storagePath,
-        mimeType: "image/jpeg",
-        sizeBytes: prepared.blob.size,
-        width: prepared.width,
-        height: prepared.height,
-      });
-      if (!saved.ok) return saved;
-      if (!saved.photo) {
-        return {
-          ok: false,
-          error: "That photo could not be saved. Try again.",
-        };
-      }
-      return { ok: true, photo: saved.photo };
-    } catch (failure) {
-      return {
-        ok: false,
-        error:
-          failure instanceof Error
-            ? failure.message
-            : "That photo could not be added.",
-      };
-    }
-  }
-
   async function addFiles(files: FileList | null) {
     const chosen = Array.from(files ?? []);
     if (chosen.length === 0) return;
@@ -106,7 +47,7 @@ export function OrderPhotoGallery({
         );
         break;
       }
-      const saved = await uploadOne(file);
+      const saved = await uploadOrderPhoto(orderId, file);
       if (!saved.ok) {
         setError(saved.error);
         break;

@@ -189,6 +189,9 @@ export async function recordReceipt(
       damaged: damaged[index] ?? "",
       rejected: rejected[index] ?? "",
       reason: reasons[index] ?? "",
+      // The picker posts one repeated field per line, so a photo chosen for a line
+      // arrives beside that line's quantities and nowhere else.
+      photos: formValues(formData, `photos-${lineId}`).slice(0, 6),
     }))
     .filter((line) => !isEmptyDeliveryLine(line));
 

@@ -85,6 +85,7 @@ describe("receive form after a refused delivery", () => {
               outstanding: 10,
             },
           ],
+          photos: [],
         }),
       );
     });
@@ -104,5 +105,56 @@ describe("receive form after a refused delivery", () => {
     expect(readValue('[name="damaged"]')).toBe("2");
     expect(readValue('[name="rejected"]')).toBe("0");
     expect(readValue('[name="reason"]')).toBe("Split bags, two went soft.");
+  });
+
+  it("posts a chosen photo with the line it proves", async () => {
+    await act(async () => {
+      root.render(
+        createElement(ReceiveForm, {
+          orderId: "6f6621dc-de35-4fe4-9d75-9925405a25e2",
+          idempotencyKey: "9b1f7c62-2c56-4f2b-8f0e-6b7a1d5c3e21",
+          lines: [
+            {
+              id: "line-1",
+              productName: "Tomatoes",
+              unitOfMeasure: "kg",
+              outstanding: 10,
+            },
+          ],
+          photos: [
+            {
+              id: "photo-1",
+              caption: "Crate 2 on arrival",
+              width: 1600,
+              height: 1200,
+              createdAt: "2026-11-02T10:00:00.000Z",
+              createdBy: null,
+              citedBy: [],
+              url: null,
+            },
+          ],
+        }),
+      );
+    });
+
+    const chip = container.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="false"]',
+    );
+    if (!chip) throw new Error("No photo chip rendered");
+
+    await act(async () => {
+      chip.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(
+      container.querySelector<HTMLInputElement>('[name="photos-line-1"]')
+        ?.value,
+    ).toBe("photo-1");
+
+    // A second press takes the photo back off the line.
+    await act(async () => {
+      chip.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(container.querySelector('[name="photos-line-1"]')).toBeNull();
   });
 });
