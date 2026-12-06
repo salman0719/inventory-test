@@ -38,6 +38,12 @@ export type PurchaseOrderSummary = {
   rejected: string;
   /** Null when the reader may not see prices; the query omits the value. */
   totalValue: string | null;
+  /**
+   * What the damaged and rejected quantities were worth, at the ordered unit
+   * cost. Null whenever prices are hidden from the reader.
+   */
+  damagedValue: string | null;
+  rejectedValue: string | null;
 };
 
 export type PurchaseOrderLine = {
@@ -116,6 +122,32 @@ const UUID_PATTERN =
 
 /** The order value is selected only for an owner. */
 function selectSummary(canSeePrices: boolean): string {
+  // Both halves of a write-off — what arrived unusable and what it was worth —
+  // come from the same receipt lines, so one read per order returns all four
+  // numbers. The cost is the ordered line's: a receipt line keeps the unit cost
+  // it was ordered at, and nothing else on the receipt carries one.
+  const writtenOff = `
+      select coalesce(sum(rl.quantity_damaged), 0)::text as damaged,
+             coalesce(sum(rl.quantity_rejected), 0)::text as rejected,
+             ${
+               canSeePrices
+                 ? "coalesce(sum(rl.quantity_damaged * pl.unit_cost), 0)::numeric(12, 2)::text"
+                 : "null::text"
+             } as damaged_value,
+             ${
+               canSeePrices
+                 ? "coalesce(sum(rl.quantity_rejected * pl.unit_cost), 0)::numeric(12, 2)::text"
+                 : "null::text"
+             } as rejected_value
+        from purchase_receipts r
+        join purchase_receipt_lines rl
+          on rl.business_id = r.business_id and rl.receipt_id = r.id
+        join purchase_order_lines pl
+          on pl.business_id = rl.business_id
+         and pl.id = rl.purchase_order_line_id
+       where r.business_id = po.business_id
+         and r.purchase_order_id = po.id
+    `;
   return `
   select po.id, po.order_number, po.status, po.supplier_id,
          s.name as supplier_name, po.expected_delivery_at::text as expected_delivery_at,
@@ -127,24 +159,21 @@ function selectSummary(canSeePrices: boolean): string {
          )::int as received_lines,
          ${canSeePrices ? "coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text" : "null::text"}
            as total_value,
-         (select coalesce(sum(rl.quantity_damaged), 0)::text
-            from purchase_receipts r
-            join purchase_receipt_lines rl
-              on rl.business_id = r.business_id and rl.receipt_id = r.id
-           where r.business_id = po.business_id
-             and r.purchase_order_id = po.id) as damaged,
-         (select coalesce(sum(rl.quantity_rejected), 0)::text
-            from purchase_receipts r
-            join purchase_receipt_lines rl
-              on rl.business_id = r.business_id and rl.receipt_id = r.id
-           where r.business_id = po.business_id
-             and r.purchase_order_id = po.id) as rejected
+         w.damaged, w.rejected, w.damaged_value, w.rejected_value
     from purchase_orders po
     join suppliers s on s.business_id = po.business_id and s.id = po.supplier_id
     left join purchase_order_lines l
       on l.business_id = po.business_id and l.purchase_order_id = po.id
+    left join lateral (${writtenOff}) w on true
 `;
 }
+
+/**
+ * The write-off numbers are read once per order, so they join the group by
+ * wherever the summary is grouped.
+ */
+const GROUP_BY_ORDER =
+  "group by po.id, s.name, w.damaged, w.rejected, w.damaged_value, w.rejected_value";
 
 type SummaryRow = {
   id: string;
@@ -163,6 +192,8 @@ type SummaryRow = {
   damaged: string;
   rejected: string;
   total_value?: string | null;
+  damaged_value?: string | null;
+  rejected_value?: string | null;
 };
 
 function toSummary(row: SummaryRow): PurchaseOrderSummary {
@@ -183,6 +214,8 @@ function toSummary(row: SummaryRow): PurchaseOrderSummary {
     damaged: row.damaged,
     rejected: row.rejected,
     totalValue: row.total_value ?? null,
+    damagedValue: row.damaged_value ?? null,
+    rejectedValue: row.rejected_value ?? null,
   };
 }
 
@@ -223,7 +256,7 @@ export async function listPurchaseOrders(
     `;
     const result = await client.query<SummaryRow>(
       `${selectSummary(canSeePrices)} ${filters}
-        group by po.id, s.name
+        ${GROUP_BY_ORDER}
         order by po.created_at desc, po.order_number desc
         limit 100`,
       [businessId, search === "" ? null : likePattern(search), status || null],
@@ -359,7 +392,7 @@ export async function getPurchaseOrder(
     const orderResult = await client.query<SummaryRow>(
       `${selectSummary(canSeePrices)}
         where po.business_id = $1 and po.id = $2
-        group by po.id, s.name`,
+        ${GROUP_BY_ORDER}`,
       [businessId, orderId],
     );
     const order = orderResult.rows[0];

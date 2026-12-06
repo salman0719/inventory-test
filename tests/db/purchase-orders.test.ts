@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool, type PoolClient } from "pg";
 import { databaseUrl } from "../../db/env";
+import {
+  getPurchaseOrder,
+  listPurchaseOrders,
+} from "../../src/lib/purchase-orders";
 
 /**
  * Transactional receiving, against real Postgres as `authenticated`.
@@ -939,6 +943,59 @@ describe("receiving with discrepancies", () => {
     expect(result.error.code).toBe("22023");
     expect(result.error.message).toContain("what was wrong");
     expect(result.state.receipts).toBe(0);
+  });
+
+  it("values the damaged and rejected stock, and hides the value", async () => {
+    // The value is read through the screens' own queries, so this asserts what the
+    // panel and the list receive rather than the receipt rows underneath.
+    const result = await asUser(ids.owner, async (client) => {
+      const { orderId, lineIds } = await createOrder(client);
+      await receive(client, orderId, [
+        {
+          lineId: lineIds[0],
+          quantity: "4",
+          accepted: "2",
+          damaged: "1",
+          rejected: "1",
+          reason: "Two tubs crushed in transit",
+        },
+      ]);
+      const ownerList = await listPurchaseOrders(
+        ids.owner,
+        ids.business,
+        { canSeePrices: true },
+        client,
+      );
+      // The same query with money hidden is the staff path.
+      const hiddenList = await listPurchaseOrders(
+        ids.owner,
+        ids.business,
+        { canSeePrices: false },
+        client,
+      );
+      const detail = await getPurchaseOrder(
+        ids.owner,
+        ids.business,
+        orderId,
+        { canSeePrices: true },
+        client,
+      );
+      return {
+        listed: ownerList.find((row) => row.id === orderId),
+        hidden: hiddenList.find((row) => row.id === orderId),
+        panel: detail?.order,
+      };
+    });
+
+    // One damaged and one rejected unit at the line's 4.20 ordered cost.
+    expect(result.listed?.damagedValue).toBe("4.20");
+    expect(result.listed?.rejectedValue).toBe("4.20");
+    expect(result.panel?.damagedValue).toBe("4.20");
+    expect(result.panel?.rejectedValue).toBe("4.20");
+    // Money stays owner-only, as it is everywhere else; the split still reads.
+    expect(result.hidden?.damaged).toBe("1.000");
+    expect(result.hidden?.damagedValue).toBeNull();
+    expect(result.hidden?.rejectedValue).toBeNull();
   });
 });
 

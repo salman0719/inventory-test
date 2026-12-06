@@ -139,6 +139,23 @@ export function PurchaseOrderPanel({
           {order.orderedAt ? formatMoment(order.orderedAt) : "Not yet sent"}
         </Value>
         <Value label="Expected">{formatDay(order.expectedDeliveryAt)}</Value>
+        {canViewValues && Number(order.damaged) + Number(order.rejected) > 0 ? (
+          <div className="col-span-2 min-w-0">
+            <dt className="text-label uppercase text-ink-muted">Written off</dt>
+            <dd className="text-[12px]">
+              <span className="text-warning">
+                {formatMoney(order.damagedValue ?? "0", currency)} damaged
+              </span>
+              <span className="text-ink-faint">{" · "}</span>
+              <span className="text-danger">
+                {formatMoney(order.rejectedValue ?? "0", currency)} rejected
+              </span>
+              <span className="mt-0.5 block text-[10.5px] text-ink-faint">
+                At the ordered unit cost. Nothing was added to stock.
+              </span>
+            </dd>
+          </div>
+        ) : null}
         {order.notes ? (
           <div className="col-span-2 min-w-0">
             <dt className="text-label uppercase text-ink-muted">Notes</dt>

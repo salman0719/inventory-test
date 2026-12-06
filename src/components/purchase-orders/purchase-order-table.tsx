@@ -14,6 +14,11 @@ function shortQuantity(order: PurchaseOrderSummary): number {
   return Number(order.damaged) + Number(order.rejected);
 }
 
+/** What the damaged and rejected quantities were worth on this order. */
+function writtenOffValue(order: PurchaseOrderSummary): number {
+  return Number(order.damagedValue ?? 0) + Number(order.rejectedValue ?? 0);
+}
+
 /** "24 Nov", so the list stays a single line. The panel shows the full date. */
 function formatDay(value: string | null): string {
   if (!value) return "—";
@@ -72,6 +77,14 @@ export function PurchaseOrderTable({
                     },
                   ]
                 : []),
+              ...(canViewValues && shortQuantity(order) > 0
+                ? [
+                    {
+                      label: "Written off",
+                      value: formatMoney(writtenOffValue(order), currency),
+                    },
+                  ]
+                : []),
               {
                 label: "Received",
                 value:
@@ -90,7 +103,8 @@ export function PurchaseOrderTable({
         <Table className="min-w-[760px]">
           <caption className="sr-only">
             Purchase orders, with supplier, status, received lines, damaged or
-            rejected quantities, value and expected delivery
+            rejected quantities and what they cost, order value and expected
+            delivery
           </caption>
           <TableHead>
             <tr>
@@ -133,7 +147,19 @@ export function PurchaseOrderTable({
                     numeric
                     className={short > 0 ? "text-warning" : "text-ink-faint"}
                   >
-                    {short > 0 ? formatQuantity(short) : "—"}
+                    {short > 0 ? (
+                      <>
+                        {formatQuantity(short)}
+                        {canViewValues ? (
+                          <span className="block text-[10.5px] text-ink-faint">
+                            {formatMoney(writtenOffValue(order), currency)}{" "}
+                            written off
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
                   </Td>
                   {canViewValues ? (
                     <Td numeric>
