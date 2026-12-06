@@ -556,9 +556,19 @@ session.test.ts` gained a case for the fixture id. Not done: no test drives a re
 check` 0, `npm run test` 414 passed in 58 files, `npm run test:db` 258 in 26,
   `npm run build` 0, `secrets:check ok`.
 
-  Not done: the check proves Chromium's print pipeline and the PDF bytes, not a
+  The options themselves were then walked end to end
+  (`local/options-print-check.mjs`, local only, 25/25): all three switches turned
+  off, a footer saved with surrounding whitespace, a full reload of `/settings`
+  showing them off and the footer trimmed from the stored row, the preview saying
+  amounts are hidden and the appendix is not printed, and a printed receipt with no
+  money columns, no totals block, no signature lines, no appendix and the footer —
+  in screen and print media, with a 93 KB PDF written. The fixture receipt, its line
+  and the settings row were removed afterwards and the counts were back at
+  `{receipts: 0, lines: 0, settings: 0}`.
+
+  Not done: the checks prove Chromium's print pipeline and the PDF bytes, not a
   physical printer; the logo is a generated geometric mark rather than a customer
-  file, and the print used one fixture receipt with no photo appendix.
+  file, and the printed receipts carried no photo appendix.
 
 - **2026-12-06 — PO receipts S6: branding and receipt settings** (branch
   `feature/po-receipts-attachments`). Settings gains the two document cards R6 asks
