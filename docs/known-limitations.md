@@ -505,3 +505,18 @@ The fixture settings row and receipt were removed afterwards.
 | ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
 | A viewer could print a receipt from the browser | low      | The toolbar follows `canExportReports`, and print media hides the marked sheet, so the browser's own print command yields the refusal sentence rather than the document. A screen photograph remains possible, which the scope accepts | No           | Resolved 2026-12-06 |
 | The demo seed had no viewer account             | low      | `viewer@demo-cafe.invalid` (`dddddddd-…`) is now in `DEMO_USERS` with a seeded viewer membership, created by `db:seed:auth` and `db:seed`; role walks sign in as it instead of changing the staff role                                 | No           | Resolved 2026-12-06 |
+
+## Order photo links — 2026-12-07
+
+A signed photo URL lasts `PHOTO_URL_SECONDS` (five minutes), and the gallery linked
+straight at it. An order panel left open longer than that answered a click with
+storage's `{"statusCode":"400","error":"InvalidJWT","message":"\"exp\" claim
+timestamp check failed"}` in the new tab. The link and the thumbnails now name the
+photo and `/api/purchase-orders/photos/<id>` re-signs and streams the object, so the
+address in the tab is as valid as the session is.
+
+| Limitation or risk                                                                            | Severity | Workaround                                                                                                                                                                                | Blocks demo? | Status              |
+| --------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
+| A photo link in an order panel outlived its signed URL and answered `InvalidJWT`              | low      | Fixed 2026-12-07: the gallery and the receiving form load photos through `/api/purchase-orders/photos/<id>`, which checks the session and the business, then signs and streams the object | No           | Resolved 2026-12-07 |
+| A receipt sheet or the settings letterhead left open past five minutes keeps its expired URLs | low      | Those pages sign once while rendering; reload the page (or print) rather than reusing a tab left open for longer than `PHOTO_URL_SECONDS`                                                 | No           | By design           |
+| Every photo now costs one app request that signs and streams it                               | low      | Six photos at most, 300 KiB each; the bytes still come from storage and the route adds a signature and one hop                                                                            | No           | By design           |

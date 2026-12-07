@@ -141,6 +141,30 @@ export async function orderAcceptsPhotos(
   });
 }
 
+/**
+ * One photo's object path, when the photo belongs to this business.
+ *
+ * A gallery link has to outlive the short-lived URL it was rendered with, so the
+ * link names the photo row and the route signs the object when it is clicked.
+ * `null` covers both a photo in another business and an id that no longer exists:
+ * the tenant policy is what hides the first, and the caller answers them alike.
+ */
+export async function findOrderPhotoPath(
+  userId: string,
+  businessId: string,
+  photoId: string,
+): Promise<string | null> {
+  return withTenant(userId, async (client) => {
+    const result = await client.query<{ storage_path: string }>(
+      `select storage_path
+         from purchase_order_attachments
+        where business_id = $1 and id = $2`,
+      [businessId, photoId],
+    );
+    return result.rows[0]?.storage_path ?? null;
+  });
+}
+
 function writeError(error: unknown): string {
   const code = (error as { code?: string } | null)?.code;
   if (code === "23505") return "That photo is already on this order.";

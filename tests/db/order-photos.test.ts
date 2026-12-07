@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { databaseUrl } from "../../db/env";
-import { listOrderPhotos, removeOrderPhoto } from "../../src/lib/order-photos";
+import {
+  findOrderPhotoPath,
+  listOrderPhotos,
+  removeOrderPhoto,
+} from "../../src/lib/order-photos";
 import { getPurchaseOrder } from "../../src/lib/purchase-orders";
 
 /**
@@ -172,6 +176,21 @@ describe("the order photos", () => {
   it("counts each photo once for the order list", async () => {
     const detail = await getPurchaseOrder(ids.owner, ids.business, ids.order);
     expect(detail?.order.photoCount).toBe(2);
+  });
+
+  it("finds a photo's path for the business that owns it", async () => {
+    expect(
+      await findOrderPhotoPath(ids.owner, ids.business, ids.citedPhoto),
+    ).toBe(citedPath);
+    expect(
+      await findOrderPhotoPath(ids.staff, ids.business, ids.citedPhoto),
+    ).toBe(citedPath);
+  });
+
+  it("has no path for a photo in another business", async () => {
+    expect(
+      await findOrderPhotoPath(ids.otherOwner, ids.business, ids.citedPhoto),
+    ).toBeNull();
   });
 
   it("refuses a cited photo and names the receipt", async () => {

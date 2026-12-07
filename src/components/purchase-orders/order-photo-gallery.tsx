@@ -109,17 +109,18 @@ export function OrderPhotoGallery({
               <li key={photo.id} className="min-w-0">
                 {photo.url ? (
                   <a
-                    href={photo.url}
+                    href={`/api/purchase-orders/photos/${photo.id}`}
                     target="_blank"
                     rel="noreferrer"
                     className="block overflow-hidden rounded border border-line"
                   >
-                    {/* The private bucket's signed URL, rendered plainly: these
-                        photos never go through an image optimiser (R4), so the
-                        Next image component is deliberately not used here. */}
+                    {/* The route signs the object per request, so the link and the
+                        thumbnail still work after the panel's own signed URL has
+                        expired. These photos never go through an image optimiser
+                        (R4), so the Next image component is deliberately not used. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={photo.url}
+                      src={`/api/purchase-orders/photos/${photo.id}`}
                       width={photo.width}
                       height={photo.height}
                       alt={photo.caption ?? "Photo of what arrived"}

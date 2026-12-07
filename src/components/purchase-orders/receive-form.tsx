@@ -282,11 +282,12 @@ export function ReceiveForm({
                       >
                         {photo.url ? (
                           <>
-                            {/* Signed storage URL: evidence never goes through an
+                            {/* Signed by the photo route per request: the panel's
+                                own URL expires, evidence never goes through an
                                 image optimiser (R4). */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={photo.url}
+                              src={`/api/purchase-orders/photos/${photo.id}`}
                               width={photo.width}
                               height={photo.height}
                               alt=""
