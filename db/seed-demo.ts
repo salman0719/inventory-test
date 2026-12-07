@@ -53,6 +53,11 @@ export const DEMO_USERS: readonly DemoUser[] = [
     email: "staff@demo-cafe.invalid",
     fullName: "Tomas Ferreira",
   },
+  {
+    id: "dddddddd-dddd-dddd-dddd-dddddddddddd",
+    email: "viewer@demo-cafe.invalid",
+    fullName: "Sofia Rossi",
+  },
 ];
 
 export type DemoBusinessType = "cafe" | "retail";

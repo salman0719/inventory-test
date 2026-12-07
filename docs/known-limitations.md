@@ -489,17 +489,19 @@ Decision 0020 makes every invite link name one email address. What that does not
 ## PO receipts S6 role walk (2026-12-06)
 
 Staff and viewer were walked in a browser against local Supabase
-(`local/roles-check.mjs`, local only, 41/41). Settings showed the stored branding
-and receipt options read-only, with only the shell's sign-out form; a settings update
-through PostgREST changed 0 rows and a branding upload through Storage was refused
-with `new row violates row-level security policy` for both roles. The receipt
-rendered the quantity columns with no cost, value or totals anywhere in the page, and
-the viewer's copy carried no print control, print media hid the sheet for that role
-and showed the refusal, and the staff copy still printed. The fixture settings row
-and receipt were removed and the demo staff membership was
-put back to `staff` afterwards.
+(`local/roles-check.mjs`, local only, 50/50), signing in as the seeded
+`staff@demo-cafe.invalid` and `viewer@demo-cafe.invalid`. Settings showed the stored
+branding and receipt options read-only, with only the shell's sign-out form; a
+settings update through PostgREST changed 0 rows and a branding upload through
+Storage was refused with `new row violates row-level security policy` for both
+roles. The receipt rendered the quantity columns with no cost, value or totals
+anywhere in the page, and the viewer's copy carried no print control, print media
+hid the sheet for that role and showed the refusal, and the staff copy still
+printed. The receipts list and the order panel — the only other screens near a
+receipt — render no sheet and no print control; the panel links to the receipt page.
+The fixture settings row and receipt were removed afterwards.
 
 | Limitation or risk                              | Severity | Workaround                                                                                                                                                                                                                             | Blocks demo? | Status              |
 | ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
 | A viewer could print a receipt from the browser | low      | The toolbar follows `canExportReports`, and print media hides the marked sheet, so the browser's own print command yields the refusal sentence rather than the document. A screen photograph remains possible, which the scope accepts | No           | Resolved 2026-12-06 |
-| The demo seed has no viewer account             | low      | The staff membership was switched to `viewer` for the walk and restored. A real viewer session was therefore observed, but the seed cannot demonstrate that role without the switch                                                    | No           | Accepted            |
+| The demo seed had no viewer account             | low      | `viewer@demo-cafe.invalid` (`dddddddd-…`) is now in `DEMO_USERS` with a seeded viewer membership, created by `db:seed:auth` and `db:seed`; role walks sign in as it instead of changing the staff role                                 | No           | Resolved 2026-12-06 |
