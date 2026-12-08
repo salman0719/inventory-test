@@ -65,6 +65,7 @@ function receipt(overrides: Partial<ReceiptDocument> = {}): ReceiptDocument {
       },
     ],
     evidence: [],
+    deliveryPhotos: [],
     totals: null,
     ...overrides,
   };
@@ -88,6 +89,7 @@ function render(
     createElement(ReceiptSheet, {
       receipt: receipt(overrides),
       photos,
+      deliveryPhotos: [],
       logoUrl,
     }),
   );
@@ -147,6 +149,7 @@ describe("receipt sheet print policy", () => {
       createElement(ReceiptSheet, {
         receipt: receipt(),
         photos: [photo],
+        deliveryPhotos: [],
         printable: false,
       }),
     );
@@ -158,6 +161,42 @@ describe("receipt sheet print policy", () => {
 describe("receipt sheet options", () => {
   it("prints the photo appendix when the option is on", () => {
     expect(render()).toContain("Photo evidence");
+  });
+
+  it("prints a line's photos once, under the line that names them", () => {
+    const html = render();
+
+    // The bug this replaced: the work order's photos were order-scope and cited by
+    // every delivered line, so one photo printed once per line. A photo now names
+    // one line, so it appears once.
+    expect(html.split("https://example.test/photo.jpg").length - 1).toBe(1);
+    expect(html).toContain("receipt-evidence-line");
+    expect(html).toContain('class="amounts">1 kg damaged');
+  });
+
+  it("prints the delivery's photos in their own block, after the lines", () => {
+    const html = renderToStaticMarkup(
+      createElement(ReceiptSheet, {
+        receipt: receipt(),
+        photos: [photo],
+        deliveryPhotos: [
+          {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            width: 1200,
+            height: 1600,
+            caption: "Pallet by the back door",
+            url: "https://example.test/delivery.jpg",
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain("Delivery");
+    expect(html).toContain("https://example.test/delivery.jpg");
+    expect(html).toContain("Pallet by the back door");
+    expect(html.indexOf("https://example.test/photo.jpg")).toBeLessThan(
+      html.indexOf("https://example.test/delivery.jpg"),
+    );
   });
 
   it("leaves the appendix off when the option is off, even with cited photos", () => {

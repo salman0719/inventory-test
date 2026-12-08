@@ -309,6 +309,13 @@
       "when": 1798176000000,
       "tag": "0043_document_settings_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798262400000,
+      "tag": "0044_line_and_delivery_photos",
+      "breakpoints": true
     }
   ]
 }

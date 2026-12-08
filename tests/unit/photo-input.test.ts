@@ -7,7 +7,8 @@ import {
 } from "@/lib/photo-input";
 import {
   fitWithinEdge,
-  MAX_ORDER_PHOTOS,
+  MAX_DELIVERY_PHOTOS,
+  MAX_LINE_PHOTOS,
   orderPhotoFileId,
   ORDER_PHOTO_BUCKET,
   PHOTO_MAX_BYTES,
@@ -102,8 +103,9 @@ describe("the photo limits", () => {
     expect(photoPathMatchesMime(jpg, "image/png")).toBe(false);
   });
 
-  it("caps an order at six photos", () => {
-    expect(MAX_ORDER_PHOTOS).toBe(6);
+  it("caps a line at two photos and a delivery at three", () => {
+    expect(MAX_LINE_PHOTOS).toBe(2);
+    expect(MAX_DELIVERY_PHOTOS).toBe(3);
     expect(PHOTO_MAX_BYTES).toBe(307_200);
     expect(ORDER_PHOTO_BUCKET).toBe("attachments");
   });

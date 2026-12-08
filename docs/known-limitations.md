@@ -519,4 +519,17 @@ address in the tab is as valid as the session is.
 | --------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
 | A photo link in an order panel outlived its signed URL and answered `InvalidJWT`              | low      | Fixed 2026-12-07: the gallery and the receiving form load photos through `/api/purchase-orders/photos/<id>`, which checks the session and the business, then signs and streams the object | No           | Resolved 2026-12-07 |
 | A receipt sheet or the settings letterhead left open past five minutes keeps its expired URLs | low      | Those pages sign once while rendering; reload the page (or print) rather than reusing a tab left open for longer than `PHOTO_URL_SECONDS`                                                 | No           | By design           |
-| Every photo now costs one app request that signs and streams it                               | low      | Six photos at most, 300 KiB each; the bytes still come from storage and the route adds a signature and one hop                                                                            | No           | By design           |
+| Every photo now costs one app request that signs and streams it                               | low      | At most two per line and three per delivery, 300 KiB each; the bytes still come from storage and the route adds a signature and one hop                                                   | No           | By design           |
+
+## Photo scope — 2026-12-08
+
+A photo belonged to the order, and every delivered line cited every photo, so a
+receipt printed the same picture once per line (twice on RCPT-0009, three times on
+RCPT-0010). A photo now belongs to the line it was taken for or to the delivery as a
+whole, and the sheet prints it under that scope once.
+
+| Limitation or risk                                                                     | Severity | Workaround                                                                                                                                                                        | Blocks demo? | Status              |
+| -------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
+| The two-per-line and three-per-delivery caps are route and function rules, not checks  | low      | The upload routes count pending photos before signing and the receiving function refuses a third per delivery or a fourth per line; a hand-written insert could still exceed them | No           | By design           |
+| A photo added and then abandoned stays pending until the next delivery uses it         | low      | Pending photos are what the receive form lists, so reopening the order shows them again and they can be removed; nothing is stranded or printed unasked                           | No           | By design           |
+| Receipts recorded before the migration print their photos under Delivery, not per line | low      | The migration folded each receipt's old order-wide citations into its delivery photos and removed the duplicated rows; the receipts remain correct documents                      | No           | Resolved 2026-12-08 |

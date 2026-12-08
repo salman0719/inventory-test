@@ -6,27 +6,33 @@ import { supabaseUrl } from "./supabase/env";
 import { createSupabaseServerClient } from "./supabase/server";
 
 /**
- * The order photo gallery's data access (S4, R4/R10/R11).
+ * The order photo data access (S4, R4/R5/R10/R11).
  *
  * A photo is a row on the order plus an object in the private bucket; the row is
  * what the application lists, and the object is what it shows through a short-lived
- * signed URL. Removal deletes the row first — the evidence foreign key refuses it
- * while a receipt cites the photo — and the object follows the row, so no object
- * can outlive a deleted row in a way the gallery would show.
+ * signed URL. A photo has exactly one scope: the order line it was taken for, or —
+ * with no line — the delivery as a whole. That is what the receiving form groups by
+ * and what the receipt prints under.
  *
- * The order's own photos are read inside the caller's transaction where there is
- * one, so the panel pays for a single connection.
+ * Only *pending* photos are listed here: those no receipt cites yet. A cited photo
+ * belongs to the receipt that holds it, so the receiving form starts empty and
+ * uploads the next delivery's evidence; a photo that was added but never received
+ * stays pending and comes back with the form, so nothing is stranded.
+ *
+ * Removal deletes the row first — the evidence foreign keys refuse it while a
+ * receipt cites the photo — and the object follows the row, so no object can
+ * outlive a deleted row in a way a screen would show.
  */
 
 export type OrderPhoto = {
   id: string;
+  /** The line this photo was taken for; null means the delivery as a whole. */
+  lineId: string | null;
   caption: string | null;
   width: number;
   height: number;
   createdAt: string;
   createdBy: string | null;
-  /** Receipt numbers that cite this photo; any entry refuses removal (R10). */
-  citedBy: string[];
   /** A short-lived signed read URL, or null when storage could not sign it. */
   url: string | null;
 };
@@ -38,41 +44,42 @@ export type StoredOrderPhoto = Omit<OrderPhoto, "url"> & {
 
 type PhotoRow = {
   id: string;
+  purchase_order_line_id: string | null;
   storage_path: string;
   caption: string | null;
   width: number;
   height: number;
   created_at: Date;
   created_by: string | null;
-  cited_by: string[];
 };
 
 function toStoredPhoto(row: PhotoRow): StoredOrderPhoto {
   return {
     id: row.id,
+    lineId: row.purchase_order_line_id,
     storagePath: row.storage_path,
     caption: row.caption,
     width: row.width,
     height: row.height,
     createdAt: row.created_at.toISOString(),
     createdBy: row.created_by,
-    citedBy: [...row.cited_by].sort(),
   };
 }
 
 function withUrl(photo: StoredOrderPhoto, url: string | null): OrderPhoto {
   return {
     id: photo.id,
+    lineId: photo.lineId,
     caption: photo.caption,
     width: photo.width,
     height: photo.height,
     createdAt: photo.createdAt,
     createdBy: photo.createdBy,
-    citedBy: photo.citedBy,
     url,
   };
 }
 
+/** The photos no receipt cites: the ones the next delivery can still use. */
 export async function listOrderPhotos(
   userId: string,
   businessId: string,
@@ -81,22 +88,19 @@ export async function listOrderPhotos(
 ): Promise<StoredOrderPhoto[]> {
   return runInTenant(userId, client, async (client) => {
     const result = await client.query<PhotoRow>(
-      `select a.id, a.storage_path, a.caption, a.width, a.height,
-              a.created_at, a.created_by,
-              coalesce(
-                array_agg(distinct r.receipt_number)
-                  filter (where r.receipt_number is not null),
-                '{}'
-              ) as cited_by
+      `select a.id, a.purchase_order_line_id, a.storage_path, a.caption,
+              a.width, a.height, a.created_at, a.created_by
          from purchase_order_attachments a
-         left join purchase_receipt_line_evidence e
-           on e.business_id = a.business_id and e.attachment_id = a.id
-         left join purchase_receipt_lines rl
-           on rl.business_id = e.business_id and rl.id = e.receipt_line_id
-         left join purchase_receipts r
-           on r.business_id = rl.business_id and r.id = rl.receipt_id
-        where a.business_id = $1 and a.purchase_order_id = $2
-        group by a.id
+        where a.business_id = $1
+          and a.purchase_order_id = $2
+          and not exists (
+            select 1 from purchase_receipt_line_evidence e
+             where e.business_id = a.business_id and e.attachment_id = a.id
+          )
+          and not exists (
+            select 1 from purchase_receipt_photos p
+             where p.business_id = a.business_id and p.attachment_id = a.id
+          )
         order by a.created_at, a.id`,
       [businessId, orderId],
     );
@@ -104,17 +108,32 @@ export async function listOrderPhotos(
   });
 }
 
-export async function countOrderPhotos(
+/**
+ * How many pending photos the delivery (or one line of it) already carries. A cited
+ * photo is not counted: it belongs to the receipt that holds it, not to this one.
+ */
+export async function countPendingPhotos(
   userId: string,
   businessId: string,
   orderId: string,
+  lineId: string | null,
 ): Promise<number> {
   return withTenant(userId, async (client) => {
     const result = await client.query<{ n: number }>(
       `select count(*)::int as n
-         from purchase_order_attachments
-        where business_id = $1 and purchase_order_id = $2`,
-      [businessId, orderId],
+         from purchase_order_attachments a
+        where a.business_id = $1
+          and a.purchase_order_id = $2
+          and a.purchase_order_line_id is not distinct from $3::uuid
+          and not exists (
+            select 1 from purchase_receipt_line_evidence e
+             where e.business_id = a.business_id and e.attachment_id = a.id
+          )
+          and not exists (
+            select 1 from purchase_receipt_photos p
+             where p.business_id = a.business_id and p.attachment_id = a.id
+          )`,
+      [businessId, orderId, lineId],
     );
     return result.rows[0]?.n ?? 0;
   });
@@ -141,10 +160,28 @@ export async function orderAcceptsPhotos(
   });
 }
 
+/** Whether the line a photo is being taken for is on this order. */
+export async function orderLineAcceptsPhotos(
+  userId: string,
+  businessId: string,
+  orderId: string,
+  lineId: string,
+): Promise<boolean> {
+  return withTenant(userId, async (client) => {
+    const result = await client.query(
+      `select 1
+         from purchase_order_lines l
+        where l.business_id = $1 and l.purchase_order_id = $2 and l.id = $3`,
+      [businessId, orderId, lineId],
+    );
+    return result.rowCount === 1;
+  });
+}
+
 /**
  * One photo's object path, when the photo belongs to this business.
  *
- * A gallery link has to outlive the short-lived URL it was rendered with, so the
+ * A link to a photo has to outlive the short-lived URL it was rendered with, so the
  * link names the photo row and the route signs the object when it is clicked.
  * `null` covers both a photo in another business and an id that no longer exists:
  * the tenant policy is what hides the first, and the caller answers them alike.
@@ -188,14 +225,15 @@ export async function addOrderPhoto(
     const photo = await withTenant(userId, async (client) => {
       const result = await client.query<PhotoRow>(
         `insert into purchase_order_attachments
-           (business_id, purchase_order_id, storage_path, mime_type,
-            size_bytes, width, height, created_by)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)
-         returning id, storage_path, caption, width, height, created_at,
-                   created_by`,
+           (business_id, purchase_order_id, purchase_order_line_id, storage_path,
+            mime_type, size_bytes, width, height, created_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         returning id, purchase_order_line_id, storage_path, caption, width,
+                   height, created_at, created_by`,
         [
           businessId,
           orderId,
+          input.lineId ?? null,
           input.storagePath,
           input.mimeType,
           input.sizeBytes,
@@ -205,7 +243,7 @@ export async function addOrderPhoto(
         ],
       );
       const row = result.rows[0];
-      return row ? toStoredPhoto({ ...row, cited_by: [] }) : null;
+      return row ? toStoredPhoto(row) : null;
     });
 
     if (!photo) return { ok: false, error: "That photo could not be saved." };
@@ -218,10 +256,11 @@ export async function addOrderPhoto(
 /**
  * Remove one photo from an order.
  *
- * The citation check gives the gallery the receipt number to print, and the
- * evidence foreign key is the backstop if a receipt is written between the check
+ * The citation check gives the receiving form the receipt number to print, and the
+ * evidence foreign keys are the backstop if a receipt is written between the check
  * and the delete: the row stays, so its object is never taken out from under a
- * receipt (R10).
+ * receipt (R10). Both citations are checked — a line photo is cited by a receipt
+ * line, a delivery photo by the receipt itself.
  */
 export async function removeOrderPhoto(
   userId: string,
@@ -233,13 +272,20 @@ export async function removeOrderPhoto(
     return await withTenant(userId, async (client) => {
       const cited = await client.query<{ receipt_number: string }>(
         `select distinct r.receipt_number
-           from purchase_order_attachments a
-           join purchase_receipt_line_evidence e
-             on e.business_id = a.business_id and e.attachment_id = a.id
-           join purchase_receipt_lines rl
-             on rl.business_id = e.business_id and rl.id = e.receipt_line_id
+           from (
+             select rl.business_id, e.attachment_id, rl.receipt_id
+               from purchase_receipt_line_evidence e
+               join purchase_receipt_lines rl
+                 on rl.business_id = e.business_id
+                and rl.id = e.receipt_line_id
+             union
+             select p.business_id, p.attachment_id, p.receipt_id
+               from purchase_receipt_photos p
+           ) c
            join purchase_receipts r
-             on r.business_id = rl.business_id and r.id = rl.receipt_id
+             on r.business_id = c.business_id and r.id = c.receipt_id
+           join purchase_order_attachments a
+             on a.business_id = c.business_id and a.id = c.attachment_id
           where a.business_id = $1
             and a.purchase_order_id = $2
             and a.id = $3
@@ -331,7 +377,7 @@ export async function removeUploadedPhoto(storagePath: string): Promise<void> {
     const supabase = await createSupabaseServerClient();
     await supabase.storage.from(ORDER_PHOTO_BUCKET).remove([storagePath]);
   } catch {
-    // The row is the record; an orphaned object cannot appear in the gallery.
+    // The row is the record; an orphaned object cannot appear in a screen.
   }
 }
 
@@ -368,7 +414,7 @@ export async function signPhotoPaths(
   }
 }
 
-/** The same batch, attached to the order photos a panel or a sheet renders. */
+/** The same batch, attached to the order photos a screen or a sheet renders. */
 export async function signOrderPhotoUrls(
   photos: StoredOrderPhoto[],
 ): Promise<OrderPhoto[]> {

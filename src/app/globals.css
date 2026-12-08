@@ -263,6 +263,19 @@ tbody[data-skeleton] {
 }
 
 /*
+ * A photo's remove badge is not a form control, so the shape above is the wrong
+ * shape for it: the 30px floor and the 8px corner turn a 20px circle into a
+ * lozenge on a mouse, and the 44px tap floor does the same on a phone. The marker
+ * is stated here for the same reason as the shape — one place owns a control's
+ * geometry — and it cancels only the floor and the corner; the size stays on the
+ * control itself.
+ */
+.photo-remove {
+  min-height: 0;
+  border-radius: 9999px;
+}
+
+/*
  * Printable QR labels. Three columns by seven rows of 63.5 × 38.1 mm labels fit
  * A4 with 9 mm margins; eight rows would be 304.8 mm tall and clip. The sheet is
  * fixed-width on screen so the printed geometry is visible before printing.
@@ -617,6 +630,25 @@ tbody[data-skeleton] {
 /* The photo appendix starts its own page (R2/R5), two photos to a row. */
 .receipt-appendix {
   break-before: page;
+}
+
+/* One block per line (or the delivery), so each photo is printed once under the
+ * item it was taken for. */
+.receipt-evidence-line {
+  margin-bottom: 4mm;
+  break-inside: avoid;
+}
+
+.receipt-evidence-line h3 {
+  margin: 0 0 1.5mm;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.receipt-evidence-line h3 .amounts {
+  margin-left: 2mm;
+  color: var(--warning);
+  font-weight: 400;
 }
 
 .receipt-photos {

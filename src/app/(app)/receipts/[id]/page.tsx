@@ -44,7 +44,10 @@ export default async function ReceiptPage({
   // has turned the appendix off, its photos are not signed at all: nothing would
   // print them.
   const evidencePaths = receipt.letterhead.showEvidence
-    ? receipt.evidence.map((photo) => photo.storagePath)
+    ? [
+        ...receipt.evidence.map((photo) => photo.storagePath),
+        ...receipt.deliveryPhotos.map((photo) => photo.storagePath),
+      ]
     : [];
   const logoPath = receipt.letterhead.logoPath;
   const signed = await signPhotoPaths(
@@ -55,6 +58,13 @@ export default async function ReceiptPage({
   const photos = receipt.evidence.map((photo) => ({
     id: photo.id,
     lineId: photo.lineId,
+    width: photo.width,
+    height: photo.height,
+    caption: photo.caption,
+    url: signed.get(photo.storagePath) ?? null,
+  }));
+  const deliveryPhotos = receipt.deliveryPhotos.map((photo) => ({
+    id: photo.id,
     width: photo.width,
     height: photo.height,
     caption: photo.caption,
@@ -77,6 +87,7 @@ export default async function ReceiptPage({
       <ReceiptSheet
         receipt={receipt}
         photos={photos}
+        deliveryPhotos={deliveryPhotos}
         logoUrl={logoUrl}
         printable={canPrint}
       />

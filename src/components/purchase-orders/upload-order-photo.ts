@@ -10,20 +10,23 @@ import { downscalePhoto } from "@/lib/photo-downscale";
 /**
  * One photo, from the picker to a row on the order (R11).
  *
- * Both the gallery and the receiving form use this: downscale in the browser, PUT
- * to a short-lived signed upload URL, then confirm so the row exists only for an
- * object that does. The caller decides where the returned photo goes — the gallery
- * shows it, the receiving form also selects it as evidence for a line.
+ * The picker says whose photo it is: an order line's, or the delivery's. Both go
+ * downscale in the browser, PUT to a short-lived signed upload URL, then confirm so
+ * the row exists only for an object that does. The returned photo carries its scope
+ * back, so the strip that added it can show it without re-reading the order.
  */
 export async function uploadOrderPhoto(
   orderId: string,
   file: File,
+  /** The line this photo was taken for; absent means the delivery as a whole. */
+  lineId?: string,
 ): Promise<{ ok: true; photo: OrderPhoto } | { ok: false; error: string }> {
   try {
     const prepared = await downscalePhoto(file);
 
     const target = await requestPhotoUpload({
       orderId,
+      lineId,
       mimeType: "image/jpeg",
       sizeBytes: prepared.blob.size,
       width: prepared.width,
@@ -45,6 +48,7 @@ export async function uploadOrderPhoto(
 
     const saved = await confirmPhotoUpload({
       orderId,
+      lineId,
       storagePath: target.storagePath,
       mimeType: "image/jpeg",
       sizeBytes: prepared.blob.size,

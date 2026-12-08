@@ -129,18 +129,21 @@ async function addAttachment(
     sizeBytes?: number;
     width?: number;
     height?: number;
+    /** The line the photo was taken for; absent means the delivery as a whole. */
+    lineId?: string;
   } = {},
 ): Promise<string> {
   const businessId = options.businessId ?? ids.business;
   const inserted = await client.query<{ id: string }>(
     `insert into purchase_order_attachments
-       (business_id, purchase_order_id, storage_path, mime_type, size_bytes,
-        width, height, created_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)
+       (business_id, purchase_order_id, purchase_order_line_id, storage_path,
+        mime_type, size_bytes, width, height, created_by)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      returning id`,
     [
       businessId,
       orderId,
+      options.lineId ?? null,
       options.storagePath ?? attachmentPath(businessId, orderId),
       options.mimeType ?? "image/jpeg",
       options.sizeBytes ?? 136_815,
@@ -169,6 +172,8 @@ function receive(
     key?: string;
     deliveredBy?: string | null;
     evidence?: Record<string, string[]>;
+    /** The delivery's own photos, with no line. */
+    deliveryPhotos?: string[];
   } = {},
 ) {
   return client.query<{
@@ -177,7 +182,9 @@ function receive(
     receipt_number: string;
   }>(
     `select receipt_id, status, receipt_number
-       from private.receive_purchase_order($1, $2::jsonb, $3::uuid, $4, $5::jsonb)`,
+       from private.receive_purchase_order(
+         $1, $2::jsonb, $3::uuid, $4, $5::jsonb, $6::jsonb
+       )`,
     [
       orderId,
       JSON.stringify(
@@ -200,6 +207,7 @@ function receive(
       options.key ?? randomUUID(),
       options.deliveredBy ?? null,
       JSON.stringify(options.evidence ?? {}),
+      JSON.stringify(options.deliveryPhotos ?? []),
     ],
   );
 }
@@ -601,7 +609,9 @@ describe("evidence and delivered by", () => {
   it("links an order photo to the line it proves, once", async () => {
     const result = await asUser(ids.owner, async (client) => {
       const { orderId, lineIds } = await createOrder(client);
-      const attachmentId = await addAttachment(client, orderId);
+      const attachmentId = await addAttachment(client, orderId, {
+        lineId: lineIds[0],
+      });
 
       const receipt = await receive(
         client,
@@ -662,13 +672,72 @@ describe("evidence and delivered by", () => {
     expect(result.storedPath).toBe(result.attachmentPath);
   });
 
+  it("records the delivery's own photos once, on the receipt itself", async () => {
+    const result = await asUser(ids.owner, async (client) => {
+      const { orderId, lineIds } = await createOrder(client);
+      const first = await addAttachment(client, orderId);
+      const second = await addAttachment(client, orderId);
+
+      const receipt = await receive(
+        client,
+        orderId,
+        [{ lineId: lineIds[0], quantity: "1" }],
+        { deliveryPhotos: [first, second] },
+      );
+
+      const photos = await client.query(
+        `select attachment_id from purchase_receipt_photos
+          where receipt_id = $1`,
+        [receipt.rows[0]?.receipt_id],
+      );
+      const evidence = await client.query(
+        `select 1 from purchase_receipt_line_evidence e
+           join purchase_receipt_lines l
+             on l.business_id = e.business_id and l.id = e.receipt_line_id
+          where l.receipt_id = $1`,
+        [receipt.rows[0]?.receipt_id],
+      );
+
+      return { photos: photos.rowCount, evidence: evidence.rowCount };
+    });
+
+    // The delivery's photos hang off the receipt, not off the line, so the sheet
+    // prints them after the lines rather than once per line.
+    expect(result).toEqual({ photos: 2, evidence: 0 });
+  });
+
+  it("refuses a fourth delivery photo and leaves no receipt", async () => {
+    const result = await asUser(ids.owner, async (client) => {
+      const { orderId, lineIds } = await createOrder(client);
+      const photos: string[] = [];
+      for (let index = 0; index < 4; index += 1) {
+        photos.push(await addAttachment(client, orderId));
+      }
+
+      const error = await captureError(client, () =>
+        receive(client, orderId, [{ lineId: lineIds[0], quantity: "1" }], {
+          deliveryPhotos: photos,
+        }),
+      );
+      return { error, receipts: await receiptCount(client, orderId) };
+    });
+
+    expect(result.error.code).toBe("22023");
+    expect(result.error.message).toBe(
+      "A delivery carries at most three photos.",
+    );
+    expect(result.receipts).toBe(0);
+  });
+
   it("refuses a photo from another order and leaves no receipt", async () => {
     const result = await asUser(ids.owner, async (client) => {
       const first = await createOrder(client, { supplierId: ids.supplier });
       const second = await createOrder(client, {
         supplierId: ids.secondSupplier,
       });
-      const foreignPhoto = await addAttachment(client, second.orderId);
+      const foreignPhoto = await addAttachment(client, second.orderId, {
+        lineId: second.lineIds[0],
+      });
       const before = await counter(client);
 
       const error = await captureError(client, () =>
@@ -689,7 +758,9 @@ describe("evidence and delivered by", () => {
     });
 
     expect(result.error.code).toBe("22023");
-    expect(result.error.message).toBe("attachment not on this order");
+    expect(result.error.message).toBe(
+      "A photo can only prove the line it was taken for.",
+    );
     expect(result.receipts).toBe(0);
     expect(result.after).toBe(result.before);
   });
@@ -706,7 +777,9 @@ describe("evidence and delivered by", () => {
     });
 
     expect(result.error.code).toBe("22023");
-    expect(result.error.message).toBe("attachment not on this order");
+    expect(result.error.message).toBe(
+      "A photo can only prove the line it was taken for.",
+    );
     expect(result.receipts).toBe(0);
   });
 
@@ -736,8 +809,12 @@ describe("evidence and delivered by", () => {
   it("keeps a cited photo, and still removes an unreferenced one", async () => {
     const result = await asUser(ids.owner, async (client) => {
       const { orderId, lineIds } = await createOrder(client);
-      const cited = await addAttachment(client, orderId);
-      const spare = await addAttachment(client, orderId);
+      const cited = await addAttachment(client, orderId, {
+        lineId: lineIds[0],
+      });
+      const spare = await addAttachment(client, orderId, {
+        lineId: lineIds[0],
+      });
 
       await receive(client, orderId, [{ lineId: lineIds[0], quantity: "1" }], {
         evidence: { [lineIds[0]]: [cited] },
@@ -928,13 +1005,17 @@ describe("demo reset", () => {
       ids.owner,
       async (client) => {
         const { orderId, lineIds } = await createOrder(client);
-        const attachmentId = await addAttachment(client, orderId);
+        const attachmentId = await addAttachment(client, orderId, {
+          lineId: lineIds[0],
+        });
+        const deliveryPhoto = await addAttachment(client, orderId);
         await receive(
           client,
           orderId,
           [{ lineId: lineIds[0], quantity: "2" }],
           {
             evidence: { [lineIds[0]]: [attachmentId] },
+            deliveryPhotos: [deliveryPhoto],
           },
         );
         await client.query(
@@ -951,6 +1032,7 @@ describe("demo reset", () => {
         const cleared = await client.query<{
           receipts: number;
           evidence: number;
+          receipt_photos: number;
           attachments: number;
           counters: number;
           settings: number;
@@ -958,6 +1040,7 @@ describe("demo reset", () => {
           `select
            (select count(*)::int from purchase_receipts where business_id = $1) as receipts,
            (select count(*)::int from purchase_receipt_line_evidence where business_id = $1) as evidence,
+           (select count(*)::int from purchase_receipt_photos where business_id = $1) as receipt_photos,
            (select count(*)::int from purchase_order_attachments where business_id = $1) as attachments,
            (select count(*)::int from business_receipt_counters where business_id = $1) as counters,
            (select count(*)::int from business_document_settings where business_id = $1) as settings`,
@@ -982,6 +1065,7 @@ describe("demo reset", () => {
         expect(cleared.rows[0]).toEqual({
           receipts: 0,
           evidence: 0,
+          receipt_photos: 0,
           attachments: 0,
           counters: 0,
           settings: 0,

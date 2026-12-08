@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_DELIVERY_PHOTOS, MAX_LINE_PHOTOS } from "./photo-limits";
 
 /**
  * Purchase order form validation and the status vocabulary the screens share.
@@ -227,7 +228,7 @@ export const receiptLineSchema = z
             "Choose a photo from this order.",
           ),
       )
-      .max(6, "A line takes at most six photos.")
+      .max(MAX_LINE_PHOTOS, "A line takes at most two photos.")
       .default([]),
     accepted: splitQuantity("what was accepted"),
     damaged: splitQuantity("what was damaged"),
@@ -260,6 +261,23 @@ export const receiptSchema = z.object({
       (value) => z.uuid().safeParse(value).success,
       "Reload the order and try again.",
     ),
+  /**
+   * The delivery's own photos, printed once after the lines. Line photos travel
+   * with their line; these prove the delivery as a whole, so the receipt cites
+   * them itself (R5).
+   */
+  deliveryPhotos: z
+    .array(
+      z
+        .string()
+        .trim()
+        .refine(
+          (value) => z.uuid().safeParse(value).success,
+          "Choose a photo from this order.",
+        ),
+    )
+    .max(MAX_DELIVERY_PHOTOS, "A delivery takes at most three photos.")
+    .default([]),
   lines: z
     .array(receiptLineSchema)
     .min(1, "Enter a quantity for at least one line.")

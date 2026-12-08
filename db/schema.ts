@@ -608,6 +608,8 @@ export const purchaseOrderAttachments = pgTable(
       .notNull()
       .references(() => businesses.id, { onDelete: "cascade" }),
     purchaseOrderId: uuid("purchase_order_id").notNull(),
+    /** The line the photo was taken for; null means the delivery as a whole. */
+    purchaseOrderLineId: uuid("purchase_order_line_id"),
     storagePath: text("storage_path").notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
@@ -633,6 +635,10 @@ export const purchaseOrderAttachments = pgTable(
       t.purchaseOrderId,
       t.createdAt,
     ),
+    index("purchase_order_attachments_line_idx").on(
+      t.businessId,
+      t.purchaseOrderLineId,
+    ),
     check(
       "purchase_order_attachments_mime_type_check",
       sql`${t.mimeType} in ('image/jpeg', 'image/png', 'image/webp')`,
@@ -657,6 +663,11 @@ export const purchaseOrderAttachments = pgTable(
       name: "purchase_order_attachments_order_fk",
       columns: [t.businessId, t.purchaseOrderId],
       foreignColumns: [purchaseOrders.businessId, purchaseOrders.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "purchase_order_attachments_line_fk",
+      columns: [t.businessId, t.purchaseOrderLineId],
+      foreignColumns: [purchaseOrderLines.businessId, purchaseOrderLines.id],
     }).onDelete("cascade"),
   ],
 );
@@ -701,6 +712,52 @@ export const purchaseReceiptLineEvidence = pgTable(
     }).onDelete("cascade"),
     foreignKey({
       name: "purchase_receipt_line_evidence_attachment_fk",
+      columns: [t.businessId, t.attachmentId],
+      foreignColumns: [
+        purchaseOrderAttachments.businessId,
+        purchaseOrderAttachments.id,
+      ],
+    }).onDelete("restrict"),
+  ],
+);
+
+/**
+ * The delivery's own photos (max three), printed once after the lines (R5). A line
+ * photo proves one line; this proves the delivery as a whole, so it is cited here
+ * rather than from a line, and a photo can only be cited once.
+ *
+ * Written only by `private.receive_purchase_order`, in the same transaction as the
+ * receipt.
+ */
+export const purchaseReceiptPhotos = pgTable(
+  "purchase_receipt_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    receiptId: uuid("receipt_id").notNull(),
+    attachmentId: uuid("attachment_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_photos_receipt_attachment_key").on(
+      t.receiptId,
+      t.attachmentId,
+    ),
+    index("purchase_receipt_photos_attachment_idx").on(
+      t.businessId,
+      t.attachmentId,
+    ),
+    foreignKey({
+      name: "purchase_receipt_photos_receipt_fk",
+      columns: [t.businessId, t.receiptId],
+      foreignColumns: [purchaseReceipts.businessId, purchaseReceipts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "purchase_receipt_photos_attachment_fk",
       columns: [t.businessId, t.attachmentId],
       foreignColumns: [
         purchaseOrderAttachments.businessId,

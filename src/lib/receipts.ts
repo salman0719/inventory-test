@@ -41,6 +41,15 @@ export type ReceiptEvidence = {
   caption: string | null;
 };
 
+/** One photo the receipt carries as a whole, printed once after the lines (R5). */
+export type ReceiptDeliveryPhoto = {
+  id: string;
+  storagePath: string;
+  width: number;
+  height: number;
+  caption: string | null;
+};
+
 export type ReceiptDocument = {
   id: string;
   number: string;
@@ -77,6 +86,8 @@ export type ReceiptDocument = {
   lines: ReceiptDocumentLine[];
   /** The photos the lines cite, newest last, for the appendix (R5). */
   evidence: ReceiptEvidence[];
+  /** The delivery's own photos, printed once after the lines (R5). */
+  deliveryPhotos: ReceiptDeliveryPhoto[];
   /** Null when the reader may not see money. */
   totals: { accepted: string; damaged: string; rejected: string } | null;
 };
@@ -214,6 +225,22 @@ export async function getReceiptDocument(
       [businessId, receiptId],
     );
 
+    const deliveryPhotos = await client.query<{
+      id: string;
+      storage_path: string;
+      width: number;
+      height: number;
+      caption: string | null;
+    }>(
+      `select a.id, a.storage_path, a.width, a.height, a.caption
+         from purchase_receipt_photos p
+         join purchase_order_attachments a
+           on a.business_id = p.business_id and a.id = p.attachment_id
+        where p.business_id = $1 and p.receipt_id = $2
+        order by p.created_at, a.id`,
+      [businessId, receiptId],
+    );
+
     const lines = await client.query<LineRow>(
       `select rl.id, p.name as product_name, p.sku, p.unit_of_measure,
               pl.quantity_ordered::text as quantity_ordered,
@@ -288,6 +315,13 @@ export async function getReceiptDocument(
       evidence: evidence.rows.map((photo) => ({
         id: photo.id,
         lineId: photo.line_id,
+        storagePath: photo.storage_path,
+        width: photo.width,
+        height: photo.height,
+        caption: photo.caption,
+      })),
+      deliveryPhotos: deliveryPhotos.rows.map((photo) => ({
+        id: photo.id,
         storagePath: photo.storage_path,
         width: photo.width,
         height: photo.height,
@@ -401,11 +435,21 @@ export async function listReceipts(
             where rl.business_id = r.business_id and rl.receipt_id = r.id
          ) lines
          cross join lateral (
-           select count(distinct e.attachment_id)::int as photo_count
-             from purchase_receipt_line_evidence e
-             join purchase_receipt_lines rl
-               on rl.business_id = e.business_id and rl.id = e.receipt_line_id
-            where rl.business_id = r.business_id and rl.receipt_id = r.id
+           select count(distinct c.attachment_id)::int as photo_count
+             from (
+               select e.attachment_id
+                 from purchase_receipt_line_evidence e
+                 join purchase_receipt_lines rl
+                   on rl.business_id = e.business_id
+                  and rl.id = e.receipt_line_id
+                where rl.business_id = r.business_id
+                  and rl.receipt_id = r.id
+               union all
+               select p.attachment_id
+                 from purchase_receipt_photos p
+                where p.business_id = r.business_id
+                  and p.receipt_id = r.id
+             ) c
          ) photos
         where r.business_id = $1
           and ($2::text is null

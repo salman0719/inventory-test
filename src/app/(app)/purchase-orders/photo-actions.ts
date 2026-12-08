@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { getActiveBusiness } from "@/lib/businesses";
 import {
   addOrderPhoto,
-  countOrderPhotos,
+  countPendingPhotos,
   orderAcceptsPhotos,
+  orderLineAcceptsPhotos,
   removeOrderPhoto,
   removeUploadedPhoto,
   signOrderPhotoUrls,
@@ -23,7 +24,8 @@ import {
 } from "@/lib/photo-input";
 import {
   isOrderPhotoPath,
-  MAX_ORDER_PHOTOS,
+  MAX_DELIVERY_PHOTOS,
+  MAX_LINE_PHOTOS,
   ORDER_PHOTO_BUCKET,
   photoStoragePath,
 } from "@/lib/photo-limits";
@@ -32,14 +34,19 @@ import { getSessionUser } from "@/lib/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
- * The order photo gallery's writes (S4, R4/R10/R11).
+ * The receiving form's photo writes (S4, R4/R5/R10/R11).
  *
  * Uploading is three steps so the browser never holds a privileged key: ask for a
  * path and a short-lived signed upload URL, PUT the downscaled bytes there, then
  * report the result. The report is verified against the object before a row exists,
  * and the business always comes from the session, never from the request.
  *
- * Removing deletes the row first: the evidence foreign key is what refuses a cited
+ * A photo is taken for one line or for the delivery as a whole, so the request says
+ * which. The cap follows the scope — two per line, three per delivery — and counts
+ * only photos no receipt cites yet, because a cited photo belongs to the receipt
+ * that holds it and this form is collecting the next delivery.
+ *
+ * Removing deletes the row first: the evidence foreign keys are what refuse a cited
  * photo, and the object is removed only after the row is gone.
  */
 
@@ -61,6 +68,13 @@ async function readSession(): Promise<
   return { ok: true, session: { userId: user.id, businessId: active.id } };
 }
 
+/** The sentence a full scope gives: which limit was reached and what to do. */
+function fullScopeError(lineId: string | undefined): string {
+  return lineId
+    ? `This line already has ${MAX_LINE_PHOTOS} photos. Remove one first.`
+    : `This delivery already has ${MAX_DELIVERY_PHOTOS} photos. Remove one first.`;
+}
+
 export async function requestPhotoUpload(
   input: unknown,
 ): Promise<PhotoUploadTarget> {
@@ -77,19 +91,26 @@ export async function requestPhotoUpload(
   }
 
   const { userId, businessId } = auth.session;
-  const { orderId, mimeType } = parsed.data;
+  const { orderId, lineId, mimeType } = parsed.data;
 
   if (!(await orderAcceptsPhotos(userId, businessId, orderId))) {
     return { ok: false, error: "That order is not in this business." };
   }
-
-  const count = await countOrderPhotos(userId, businessId, orderId);
-  if (count >= MAX_ORDER_PHOTOS) {
-    return {
-      ok: false,
-      error: `This order already has ${MAX_ORDER_PHOTOS} photos. Remove one first.`,
-    };
+  if (
+    lineId &&
+    !(await orderLineAcceptsPhotos(userId, businessId, orderId, lineId))
+  ) {
+    return { ok: false, error: "That line is not on this order." };
   }
+
+  const count = await countPendingPhotos(
+    userId,
+    businessId,
+    orderId,
+    lineId ?? null,
+  );
+  const cap = lineId ? MAX_LINE_PHOTOS : MAX_DELIVERY_PHOTOS;
+  if (count >= cap) return { ok: false, error: fullScopeError(lineId) };
 
   const storagePath = photoStoragePath(
     businessId,
@@ -140,7 +161,7 @@ export async function confirmPhotoUpload(
   }
 
   const { userId, businessId } = auth.session;
-  const { orderId, storagePath, mimeType, sizeBytes, width, height } =
+  const { orderId, lineId, storagePath, mimeType, sizeBytes, width, height } =
     parsed.data;
 
   // The path is the upload's own name. A path built for another business or order
@@ -156,14 +177,24 @@ export async function confirmPhotoUpload(
     await removeUploadedPhoto(storagePath);
     return { ok: false, error: "That order is not in this business." };
   }
-
-  const count = await countOrderPhotos(userId, businessId, orderId);
-  if (count >= MAX_ORDER_PHOTOS) {
+  if (
+    lineId &&
+    !(await orderLineAcceptsPhotos(userId, businessId, orderId, lineId))
+  ) {
     await removeUploadedPhoto(storagePath);
-    return {
-      ok: false,
-      error: `This order already has ${MAX_ORDER_PHOTOS} photos. Remove one first.`,
-    };
+    return { ok: false, error: "That line is not on this order." };
+  }
+
+  const count = await countPendingPhotos(
+    userId,
+    businessId,
+    orderId,
+    lineId ?? null,
+  );
+  const cap = lineId ? MAX_LINE_PHOTOS : MAX_DELIVERY_PHOTOS;
+  if (count >= cap) {
+    await removeUploadedPhoto(storagePath);
+    return { ok: false, error: fullScopeError(lineId) };
   }
 
   const problem = await verifyUploadedPhoto(storagePath, sizeBytes);
@@ -171,6 +202,7 @@ export async function confirmPhotoUpload(
 
   const saved = await addOrderPhoto(userId, businessId, orderId, {
     orderId,
+    lineId,
     storagePath,
     mimeType,
     sizeBytes,
@@ -181,7 +213,7 @@ export async function confirmPhotoUpload(
 
   if (!saved.ok) {
     // No row, so the object would never be shown: remove it rather than keep an
-    // orphan the gallery cannot reach.
+    // orphan no screen can reach.
     await removeUploadedPhoto(storagePath);
     return { ok: false, error: saved.error };
   }

@@ -35,6 +35,7 @@ const ids = {
   receiptLine: randomUUID(),
   citedPhoto: randomUUID(),
   freePhoto: randomUUID(),
+  deliveryPhoto: randomUUID(),
 };
 
 const businessIds = [ids.business, ids.otherBusiness];
@@ -42,6 +43,7 @@ const userIds = [ids.owner, ids.staff, ids.otherOwner];
 
 const citedPath = `${ids.business}/purchase-orders/${ids.order}/${ids.citedPhoto}.jpg`;
 const freePath = `${ids.business}/purchase-orders/${ids.order}/${ids.freePhoto}.jpg`;
+const deliveryPath = `${ids.business}/purchase-orders/${ids.order}/${ids.deliveryPhoto}.jpg`;
 
 beforeAll(async () => {
   const client = await pool.connect();
@@ -101,8 +103,9 @@ beforeAll(async () => {
       [ids.receiptLine, ids.business, ids.receipt, ids.line],
     );
 
-    // Two photos on the order, at distinct times so the gallery's own order is a
-    // read of `created_at` rather than an accident of insertion.
+    // Three photos on the order, at distinct times so the read order is
+    // `created_at` rather than an accident of insertion: one a line cites, one the
+    // receipt cites as a delivery photo, and one nothing has used yet.
     await client.query(
       `insert into purchase_order_attachments
          (id, business_id, purchase_order_id, storage_path, mime_type,
@@ -110,7 +113,9 @@ beforeAll(async () => {
        values ($1, $2, $3, $4, 'image/jpeg', 240000, 1600, 1200, $5,
                '2026-11-02T10:00:00Z'),
               ($6, $2, $3, $7, 'image/jpeg', 180000, 1200, 1600, $5,
-               '2026-11-02T10:05:00Z')`,
+               '2026-11-02T10:05:00Z'),
+              ($8, $2, $3, $9, 'image/jpeg', 120000, 1600, 1200, $5,
+               '2026-11-02T10:10:00Z')`,
       [
         ids.citedPhoto,
         ids.business,
@@ -119,6 +124,8 @@ beforeAll(async () => {
         ids.owner,
         ids.freePhoto,
         freePath,
+        ids.deliveryPhoto,
+        deliveryPath,
       ],
     );
     await client.query(
@@ -126,6 +133,12 @@ beforeAll(async () => {
          (business_id, receipt_line_id, attachment_id)
        values ($1, $2, $3)`,
       [ids.business, ids.receiptLine, ids.citedPhoto],
+    );
+    await client.query(
+      `insert into purchase_receipt_photos
+         (business_id, receipt_id, attachment_id)
+       values ($1, $2, $3)`,
+      [ids.business, ids.receipt, ids.deliveryPhoto],
     );
 
     await client.query("commit");
@@ -156,26 +169,23 @@ async function photoRows(): Promise<number> {
 }
 
 describe("the order photos", () => {
-  it("lists them with the receipt that cites each one", async () => {
+  it("lists only the photos no receipt cites, as the next delivery's", async () => {
     const photos = await listOrderPhotos(ids.owner, ids.business, ids.order);
 
-    expect(photos.map((photo) => photo.id)).toEqual([
-      ids.citedPhoto,
-      ids.freePhoto,
-    ]);
+    // The line photo and the delivery photo are on receipts now; the spare is what
+    // the receiving form would show for the next delivery.
+    expect(photos.map((photo) => photo.id)).toEqual([ids.freePhoto]);
     expect(photos[0]).toMatchObject({
-      storagePath: citedPath,
-      width: 1600,
-      height: 1200,
-      citedBy: ["RCPT-0007"],
+      storagePath: freePath,
+      width: 1200,
+      height: 1600,
+      lineId: null,
     });
-    expect(photos[1]?.storagePath).toBe(freePath);
-    expect(photos[1]?.citedBy).toEqual([]);
   });
 
   it("counts each photo once for the order list", async () => {
     const detail = await getPurchaseOrder(ids.owner, ids.business, ids.order);
-    expect(detail?.order.photoCount).toBe(2);
+    expect(detail?.order.photoCount).toBe(3);
   });
 
   it("finds a photo's path for the business that owns it", async () => {
@@ -193,7 +203,7 @@ describe("the order photos", () => {
     ).toBeNull();
   });
 
-  it("refuses a cited photo and names the receipt", async () => {
+  it("refuses a cited line photo and names the receipt", async () => {
     const refused = await removeOrderPhoto(
       ids.owner,
       ids.business,
@@ -205,7 +215,22 @@ describe("the order photos", () => {
     if (!refused.ok) {
       expect(refused.error).toContain("RCPT-0007");
     }
-    expect(await photoRows()).toBe(2);
+    expect(await photoRows()).toBe(3);
+  });
+
+  it("refuses a photo the receipt carries as its delivery photo", async () => {
+    const refused = await removeOrderPhoto(
+      ids.owner,
+      ids.business,
+      ids.order,
+      ids.deliveryPhoto,
+    );
+
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) {
+      expect(refused.error).toContain("RCPT-0007");
+    }
+    expect(await photoRows()).toBe(3);
   });
 
   it("keeps the foreign key as the authority when the route check is skipped", async () => {
@@ -214,7 +239,7 @@ describe("the order photos", () => {
         ids.citedPhoto,
       ]),
     ).rejects.toMatchObject({ code: "23503" });
-    expect(await photoRows()).toBe(2);
+    expect(await photoRows()).toBe(3);
   });
 
   it("leaves another member's photo to them", async () => {
@@ -229,7 +254,7 @@ describe("the order photos", () => {
         expect(refused.ok).toBe(false);
       })(),
     ).resolves.toBeUndefined();
-    expect(await photoRows()).toBe(2);
+    expect(await photoRows()).toBe(3);
   });
 
   it("hides the order from another business", async () => {
@@ -244,7 +269,7 @@ describe("the order photos", () => {
       ids.freePhoto,
     );
     expect(refused.ok).toBe(false);
-    expect(await photoRows()).toBe(2);
+    expect(await photoRows()).toBe(3);
   });
 
   it("refuses a path that points at another business", async () => {
@@ -272,7 +297,7 @@ describe("the order photos", () => {
     );
 
     expect(removed).toEqual({ ok: true, storagePath: freePath });
-    expect(await photoRows()).toBe(1);
+    expect(await photoRows()).toBe(2);
   });
 
   it("does not report a second removal as a success", async () => {

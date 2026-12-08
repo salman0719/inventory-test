@@ -12,7 +12,6 @@ import { canReceive, outstandingQuantity } from "@/lib/purchase-order-input";
 import type { PurchaseOrderDetail } from "@/lib/purchase-orders";
 import { CloseShortForm } from "./close-short-form";
 import { OrderActions } from "./order-actions";
-import { OrderPhotoGallery } from "./order-photo-gallery";
 import { OrderStatusLabel } from "./order-status-label";
 import { ReceiveForm, type ReceivableLine } from "./receive-form";
 
@@ -45,7 +44,7 @@ export function PurchaseOrderPanel({
   canReceiveStock = true,
 }: {
   detail: PurchaseOrderDetail;
-  /** The order's photos, already signed for this request. */
+  /** The order's photos no receipt cites yet, already signed for this request. */
   photos: OrderPhoto[];
   currency: string;
   saved: string;
@@ -241,12 +240,6 @@ export function PurchaseOrderPanel({
           </Table>
         </div>
       </div>
-
-      <OrderPhotoGallery
-        orderId={order.id}
-        photos={photos}
-        canEdit={canReceiveStock}
-      />
 
       {canReceiveStock && receivable.length > 0 ? (
         <div className="border-t border-line px-3 py-3">

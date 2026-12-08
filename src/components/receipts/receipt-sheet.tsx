@@ -27,15 +27,27 @@ export type ReceiptAppendixPhoto = {
   url: string | null;
 };
 
+/** One signed photo of the delivery as a whole, printed once after the lines. */
+export type ReceiptDeliveryPhoto = {
+  id: string;
+  width: number;
+  height: number;
+  caption: string | null;
+  url: string | null;
+};
+
 export function ReceiptSheet({
   receipt,
   photos,
+  deliveryPhotos,
   logoUrl = null,
   printable = true,
 }: {
   receipt: ReceiptDocument;
   /** The photos the receipt's lines cite, already signed (R5). */
   photos: ReceiptAppendixPhoto[];
+  /** The delivery's own photos, already signed (R5). */
+  deliveryPhotos: ReceiptDeliveryPhoto[];
   /**
    * The business logo, signed for this request. Null prints the wordmark, which is
    * also the fallback when a stored logo could not be signed (S6).
@@ -264,62 +276,74 @@ export function ReceiptSheet({
         </section>
       ) : null}
 
-      {letterhead.showEvidence && photos.length > 0 ? (
+      {letterhead.showEvidence &&
+      (photos.length > 0 || deliveryPhotos.length > 0) ? (
         <section className="receipt-section receipt-appendix">
           <h2>Photo evidence</h2>
-          <div className="receipt-photos">
-            {photos.map((photo) => {
-              const line = lines.find((item) => item.id === photo.lineId);
-              const amounts: string[] = [];
-              if (line && Number(line.damaged) > 0) {
-                amounts.push(
-                  `${formatQuantity(line.damaged)} ${line.unitOfMeasure} damaged`,
-                );
-              }
-              if (line && Number(line.rejected) > 0) {
-                amounts.push(
-                  `${formatQuantity(line.rejected)} ${line.unitOfMeasure} rejected`,
-                );
-              }
-              return (
-                <figure key={photo.id} className="receipt-photo">
-                  {photo.url ? (
-                    <>
-                      {/* The signed storage URL, printed as itself: no optimiser
-                          sits between the bucket and the paper (R4). */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={photo.url}
-                        width={photo.width}
-                        height={photo.height}
-                        alt={
-                          photo.caption ??
-                          `Photo of ${line?.productName ?? "a delivered line"}`
-                        }
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </>
-                  ) : (
-                    <div className="receipt-photo-missing">
-                      Photo unavailable — open the receipt online to view it.
-                    </div>
-                  )}
-                  <figcaption>
-                    <strong>{line?.productName ?? "Unknown item"}</strong>
-                    <span className="amounts">
-                      {amounts.length > 0
-                        ? amounts.join(" · ")
-                        : "Accepted in full"}
-                    </span>
-                    {photo.caption ? (
-                      <span className="caption">{photo.caption}</span>
-                    ) : null}
-                  </figcaption>
-                </figure>
+          {/* One block per line, in the table's order: every photo is printed once,
+              under the line it was taken for. The old sheet titled each copy of a
+              photo with its line, so a shared photo printed twice. */}
+          {lines.map((line) => {
+            const linePhotos = photos.filter(
+              (photo) => photo.lineId === line.id,
+            );
+            if (linePhotos.length === 0) return null;
+
+            const amounts: string[] = [];
+            if (Number(line.damaged) > 0) {
+              amounts.push(
+                `${formatQuantity(line.damaged)} ${line.unitOfMeasure} damaged`,
               );
-            })}
-          </div>
+            }
+            if (Number(line.rejected) > 0) {
+              amounts.push(
+                `${formatQuantity(line.rejected)} ${line.unitOfMeasure} rejected`,
+              );
+            }
+
+            return (
+              <div key={line.id} className="receipt-evidence-line">
+                <h3>
+                  {line.productName}
+                  <span className="amounts">
+                    {amounts.length > 0
+                      ? amounts.join(" · ")
+                      : "Accepted in full"}
+                  </span>
+                </h3>
+                <div className="receipt-photos">
+                  {linePhotos.map((photo) => (
+                    <ReceiptFigure
+                      key={photo.id}
+                      photo={photo}
+                      alt={
+                        photo.caption ??
+                        `Photo of ${line.productName} on arrival`
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+
+          {deliveryPhotos.length > 0 ? (
+            <div className="receipt-evidence-line">
+              <h3>
+                Delivery
+                <span className="amounts">The whole delivery</span>
+              </h3>
+              <div className="receipt-photos">
+                {deliveryPhotos.map((photo) => (
+                  <ReceiptFigure
+                    key={photo.id}
+                    photo={photo}
+                    alt={photo.caption ?? "Photo of the delivery on arrival"}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -334,5 +358,48 @@ export function ReceiptSheet({
         <footer className="receipt-foot">{letterhead.footer}</footer>
       ) : null}
     </article>
+  );
+}
+
+/** One printed photo, with the caption the uploader gave it when there was one. */
+function ReceiptFigure({
+  photo,
+  alt,
+}: {
+  photo: {
+    width: number;
+    height: number;
+    caption: string | null;
+    url: string | null;
+  };
+  alt: string;
+}) {
+  return (
+    <figure className="receipt-photo">
+      {photo.url ? (
+        <>
+          {/* The signed storage URL, printed as itself: no optimiser sits between
+              the bucket and the paper (R4). */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photo.url}
+            width={photo.width}
+            height={photo.height}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </>
+      ) : (
+        <div className="receipt-photo-missing">
+          Photo unavailable — open the receipt online to view it.
+        </div>
+      )}
+      {photo.caption ? (
+        <figcaption>
+          <span className="caption">{photo.caption}</span>
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }

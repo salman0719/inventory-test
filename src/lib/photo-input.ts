@@ -23,6 +23,11 @@ const uuid = z.string().trim().regex(UUID_SHAPE, "Unknown id.");
 
 const photoMetadata = z.object({
   orderId: uuid,
+  /**
+   * The line the photo was taken for. Absent means it belongs to the delivery as a
+   * whole, which is the only other scope a photo has (R4).
+   */
+  lineId: uuid.optional(),
   mimeType: z.enum(PHOTO_MIME_TYPES),
   sizeBytes: z.coerce
     .number()

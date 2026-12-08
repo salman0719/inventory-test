@@ -2,16 +2,25 @@
  * What an order photo is allowed to be (R4, R11), in one place so the browser, the
  * server action and the tests agree.
  *
- * No zod here: the gallery imports this module into the client bundle, and the
- * schemas that validate a request belong on the server side of the boundary
+ * No zod here: the receiving form imports this module into the client bundle, and
+ * the schemas that validate a request belong on the server side of the boundary
  * (`./photo-input`).
  */
 
 /** The private bucket both the migration and the routes name. */
 export const ORDER_PHOTO_BUCKET = "attachments";
 
-/** R4's cap. A route rule, not a database one. */
-export const MAX_ORDER_PHOTOS = 6;
+/**
+ * Photos belong to a line or to the delivery as a whole, never to the order: a
+ * photo of one line says nothing about the other two, and printing it on each of
+ * them was the duplication this replaced (R4).
+ */
+
+/** At most two photos of what arrived on one line. */
+export const MAX_LINE_PHOTOS = 2;
+
+/** At most three photos of the delivery, printed once after the lines. */
+export const MAX_DELIVERY_PHOTOS = 3;
 
 /** The guard against picking the wrong file, not a quality bar (R11). */
 export const PHOTO_SOURCE_MAX_BYTES = 10 * 1024 * 1024;

@@ -499,6 +499,64 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-08 — PO photos: one scope per photo, printed once** (branch
+  `feature/po-receipts-attachments`, uncommitted). RCPT-0009 printed its two photos
+  twice and RCPT-0010 printed the same two three times, once per delivered line,
+  because a photo belonged to the order and every line cited every photo. The
+  sentence `Every photo on the order goes on the receipt.` described that coupling
+  from a form that no longer owned the photos, so it read as disconnected. Photos
+  now have one scope: the order line they were taken for (`purchase_order_line_id`)
+  or, with no line, the delivery as a whole. The order-wide `Photos` gallery is
+  deleted; the receiving form is the only place photos are added, with a strip under
+  each line (`This line's photos — n of 2`) and one strip after all the lines
+  (`Delivery photos — n of 3 — Printed once, after the lines.`). The receipt prints
+  a block per line, then one Delivery block, so a photo appears exactly once.
+  Migration `0044_line_and_delivery_photos` adds the scope column, the
+  `purchase_receipt_photos` table (cited by the receipt, RESTRICT on the attachment),
+  and a `private.receive_purchase_order` that takes the delivery's photos as a sixth
+  argument, refuses a photo scoped to another line, a fourth delivery photo or an
+  already-cited photo, and records both kinds in the receipt's transaction. Legacy
+  order-scope citations are folded into each receipt's delivery photos and their
+  duplicated per-line rows removed, so the two reported receipts were corrected
+  rather than re-recorded. Verified: `npm run check` 0 (after Prettier),
+  `npm run test` 423 passed in 59 files, `npm run test:db` 263 passed in 26 files,
+  `npm run build` 0, `npm run secrets:check` ok; focused suites `receive-form` and
+  `receipt-sheet` 16/16 and `receipt-documents`/`order-photos`/`receipt-evidence`
+  33/33 after formatting. In the browser (headless Chromium, fresh `next dev`):
+  RCPT-0010 renders 2 figures from 2 distinct sources under one Delivery block (was
+  6 figures), and the PO-0004 receive form renders 3 pickers, `0 of 2` on each line,
+  `1 of 3` for the delivery and no gallery link or old sentence. Not walked: a full
+  receive carrying line photos end to end — the per-line appendix block is covered by
+  `tests/unit/receipt-sheet.test.ts` and the storage by the database tests, not by
+  submitting one in the browser.
+
+- **2026-12-08 — PO photos: one photo section, one picker** (branch
+  `feature/po-receipts-attachments`, uncommitted). The order panel showed the same
+  six photos twice on one scroll: a `Photos` gallery with `Add photo` and "No photos
+  yet. Add what arrived, up to six.", then `Photos of what arrived` inside Receive a
+  delivery with its own `+ Photo`, its own count, its own empty state, a second set
+  of remove badges, and its own `useState` copy of the list that had to be
+  reconciled by `router.refresh()`. Real inventory apps keep one collection with one
+  upload affordance and a read-mostly record view — ServiceTitan photographs the PO
+  at _Mark as Arrived_, CartonCloud adds Documents at receipt on mobile and at any
+  status on the web, Logiwa photographs a damaged line under its report, First
+  Resonance puts Attachments below the PO's lines — and none of them presents the
+  same list as two headings with two empty states. So the receiving form keeps no
+  picker: one line reads `Photos (2 of 6) — Every photo on the order goes on the
+receipt.` and links to `#order-photos` on the gallery, which is now the only place
+  a photo is added or removed. The receipt sentence moved out of the quantity
+  paragraph onto that line, and the gallery's empty state is now "No photos yet — up
+  to six per order." `recordReceipt`, `receiptSchema` and the hidden
+  `photos-{lineId}` fields are untouched; the form writes them from its `photos`
+  prop. `ReceiveForm` lost its photo state, its uploader, its remove handler, its
+  photo error and its `router.refresh()`. Verified:
+  `tests/unit/receive-form.test.ts` (4 cases: a refused delivery keeps the typed
+  split; every photo posts with every line and nothing is tickable; the form has no
+  file input and only its submit button, with one link naming the count and the
+  receipt rule; the count still reads at zero). Not walked in a browser: the
+  anchor's scroll position inside the panel and the line's wrapping on a narrow
+  screen were not seen.
+
 - **2026-12-06 — signed-in pages looped back to `/sign-in`** (found printing S2 in a
   browser; `src/lib/verified-session.ts`). The proxy verified the session and
   forwarded it in `x-verified-user-id`, but the render path parsed that id with
@@ -664,6 +722,63 @@ check` 0, `npm run test` 414 passed in 58 files, `npm run test:db` 258 in 26,
   shortcut, no caption editor, and no settings toggle for printing the appendix
   (it prints whenever a cited photo exists; the toggle belongs to S6's Receipts
   card). Committed on this branch.
+
+- **2026-12-07 — PO receipts: the delivery's photos go on the receipt, and one
+  round icon removes them** (branch `feature/po-receipts-attachments`). Choosing
+  photos per line was a second decision on top of the one the operator had already
+  made by uploading the file: every upload arrived ticked, “Photo 1”/“Photo 2”
+  invented a name for a picture that has none, and a press on the tile took the
+  tick off again. The form now shows the order's photos once above the lines, at
+  70 px, and writes the same hidden `photos-{lineId}` fields the
+  action already read, so every delivered line cites all of them and a line left at
+  zero still cites nothing; there is nothing to select, and the header counts
+  “n of 6”. The remove control in both the form and the gallery is one round 20 px
+  SVG icon with a hairline border, hanging half outside the thumbnail's top-right
+  corner so it covers as little of the picture as the target allows, replacing the
+  “×” badge that grew into “Remove?” and the gallery's underlined “Remove” word,
+  and it asks through
+  `window.confirm` before deleting — the native prompt is the only confirmation
+  the application has. A captioned photo shows its caption, an uncaptioned one
+  shows nothing, and a cited photo still reads “Used by RCPT-0007” with no
+  control. Verified: `tests/unit/receive-form.test.ts` (6 cases: both lines carry
+  every photo with no checkbox, “Photo 1” is not rendered, an accepted prompt
+  removes the photo from both lines and refreshes, a cancelled prompt keeps it, a
+  cited photo has no control, a refused removal keeps the photo and prints the
+  reason). The badge keeps its circle through `.photo-remove` in `globals.css`:
+  the app's control shape (30 px floor and 8 px corner from 900 px, 44 px below)
+  is written for form controls and would have stretched a 20 px badge into a
+  lozenge. Not walked in a browser: the tile sizes, the badge over a photo and the
+  prompt itself were not seen.
+
+- **2026-12-07 — PO receipts: line photos open full size and are ticked, not
+  pressed** (branch `feature/po-receipts-attachments`). The receiving form offered
+  the order's photos as 32 px chips whose only gesture was a click that chose the
+  photo: nothing said what a press did, and a 32 px thumbnail cannot be read. Each
+  line now shows them as 64 px tiles with the name underneath, and the two gestures
+  are separate and named: the image is a link that opens the photo full size in a
+  new window, and the checkbox beside the name ticks it as evidence for that line,
+  with the count reading “n ticked”. The checkbox is the `photos-{lineId}` field
+  itself, so unticking submits nothing and the hidden fields are gone. The remove
+  badge still sits on an uncited photo's corner, and a cited one reads “Used by
+  RCPT-0007”. The gallery above uses two wider columns, states that a click opens
+  the photo, and its 64 px thumbnails are now 96 px. Verified:
+  `tests/unit/receive-form.test.ts` (5 cases; the photo cases now tick and untick
+  checkboxes, and removal still clears both lines). Not walked in a browser.
+
+- **2026-12-07 — PO receipts: a mistaken photo is removable from the receiving
+  form** (branch `feature/po-receipts-attachments`). An upload is a row on the
+  order as soon as it finishes, so a file picked by mistake in the receiving form
+  could only be deleted from the gallery above it. Each chip in the form now
+  carries a remove control: one press asks, the second deletes, and because a photo
+  belongs to the order rather than the line, it leaves every line's chosen set as
+  well as the strip. A cited photo still reads “Used by RCPT-0007” and offers no
+  control, and the server refuses the same removal; the form shows that refusal in
+  its photo message. The gallery now re-reads the server's list when it arrives, so
+  a photo removed from the form disappears above it too. Verified:
+  `tests/unit/receive-form.test.ts` (5 cases, three new: a photo chosen on two
+  lines leaves both hidden `photos-{lineId}` fields after one confirmation and the
+  panel refreshes, a cited photo offers no control, and a refused removal keeps the
+  photo and shows the reason). Not walked in a browser.
 
 - **2026-12-06 — PO receipts S4: the purchase order photo gallery** (branch
   `feature/po-receipts-attachments`). Migration `0042_purchase_order_photo_storage.sql`

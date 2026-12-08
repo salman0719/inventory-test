@@ -236,6 +236,7 @@ numbering restarts at `RCPT-0001`.
 - id
 - business_id
 - purchase_order_id (composite FK to `purchase_orders (business_id, id)`)
+- purchase_order_line_id (nullable; composite FK to `purchase_order_lines`)
 - storage_path: `{business_id}/purchase-orders/{order_id}/{uuid}.jpg`
 - mime_type: JPEG, PNG or WebP (no SVG, decision D8)
 - size_bytes: at most 307,200 (300 KiB)
@@ -243,13 +244,19 @@ numbering restarts at `RCPT-0001`.
 - caption (nullable, up to 200 characters)
 - created_by, created_at
 
-Photos belong to the order rather than to a receipt, so one delivery photo can prove
-several receipts. Objects live in the private `attachments` bucket and are shown
-through short-lived signed URLs; the app never renders them through an image
-optimiser. Checks pin the path to the row's own business and order, and to the
-downscaled limits, because the browser is not the authority. `authenticated` may
-insert (as itself, owner or staff) and delete (owner any, staff only its own), never
-update. The cap of six photos per order is a route rule, not a database one.
+A photo has one scope. With `purchase_order_line_id` set it was taken for that line
+(at most two); null means it belongs to the delivery as a whole (at most three).
+Photos belong to the order so they can be uploaded while the delivery is being
+received, but each is cited by exactly one receipt, so the sheet prints it once —
+the earlier order-wide gallery cited every photo from every delivered line and
+printed the same two photos once per line. Objects live in the private `attachments`
+bucket and are shown through short-lived signed URLs; the app never renders them
+through an image optimiser. Checks pin the path to the row's own business and order,
+and to the downscaled limits, because the browser is not the authority.
+`authenticated` may insert (as itself, owner or staff) and delete (owner any, staff
+only its own), never update. The two-per-line and three-per-delivery caps are route
+rules repeated by the receiving function, not database constraints; a photo line
+deleted by a draft edit takes its photos with it (cascade).
 
 ### purchase_receipt_line_evidence
 
@@ -262,7 +269,22 @@ update. The cap of six photos per order is a route rule, not a database one.
 Unique on `(receipt_line_id, attachment_id)`: linking, not copying. The attachment
 side is `ON DELETE RESTRICT`, so a photo a receipt cites cannot be removed from the
 order (R10); the receipt side cascades. Written only by the receiving function, in
-the transaction that writes the line, and only for a photo on the same order.
+the transaction that writes the line, and only for a photo taken for that same order
+line: the function refuses a photo scoped to another line, and one a receipt already
+cites.
+
+### purchase_receipt_photos
+
+- id
+- business_id
+- receipt_id (composite FK to `purchase_receipts`)
+- attachment_id (composite FK to `purchase_order_attachments`, RESTRICT)
+- created_at
+
+Unique on `(receipt_id, attachment_id)`: the delivery's own photos, cited by the
+receipt rather than by a line, so the sheet prints them once after the lines. Written
+only by `private.receive_purchase_order` in the same transaction as the receipt;
+members may read. The demo reset removes them with the receipt.
 
 ### business_document_settings
 

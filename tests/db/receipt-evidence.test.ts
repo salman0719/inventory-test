@@ -32,6 +32,7 @@ const ids = {
   otherLine: randomUUID(),
   photoA: randomUUID(),
   photoB: randomUUID(),
+  deliveryPhoto: randomUUID(),
   foreignPhoto: randomUUID(),
 };
 
@@ -105,14 +106,17 @@ beforeAll(async () => {
 
     await client.query(
       `insert into purchase_order_attachments
-         (id, business_id, purchase_order_id, storage_path, mime_type,
-          size_bytes, width, height, created_by, created_at)
-       values ($1, $4, $5, $6, 'image/jpeg', 240000, 1600, 1200, $7,
+         (id, business_id, purchase_order_id, purchase_order_line_id,
+          storage_path, mime_type, size_bytes, width, height, created_by,
+          created_at)
+       values ($1, $4, $5, $11, $6, 'image/jpeg', 240000, 1600, 1200, $7,
                '2026-11-02T10:00:00Z'),
-              ($2, $4, $5, $8, 'image/jpeg', 180000, 1200, 1600, $7,
+              ($2, $4, $5, $11, $8, 'image/jpeg', 180000, 1200, 1600, $7,
                '2026-11-02T10:05:00Z'),
-              ($3, $4, $9, $10, 'image/jpeg', 150000, 1600, 1600, $7,
-               '2026-11-02T10:10:00Z')`,
+              ($3, $4, $9, $12, $10, 'image/jpeg', 150000, 1600, 1600, $7,
+               '2026-11-02T10:10:00Z'),
+              ($13, $4, $5, null, $14, 'image/jpeg', 120000, 1600, 1200, $7,
+               '2026-11-02T10:15:00Z')`,
       [
         ids.photoA,
         ids.photoB,
@@ -124,6 +128,10 @@ beforeAll(async () => {
         photoPath(ids.order, ids.photoB),
         ids.otherOrder,
         photoPath(ids.otherOrder, ids.foreignPhoto),
+        ids.lineTomatoes,
+        ids.otherLine,
+        ids.deliveryPhoto,
+        photoPath(ids.order, ids.deliveryPhoto),
       ],
     );
 
@@ -159,6 +167,7 @@ describe("per-line photo evidence", () => {
     const result = await receiveDelivery(ids.owner, ids.business, {
       orderId: ids.order,
       idempotencyKey: randomUUID(),
+      deliveryPhotos: [ids.deliveryPhoto],
       lines: [
         {
           lineId: ids.lineTomatoes,
@@ -199,6 +208,11 @@ describe("per-line photo evidence", () => {
     ).toBe(true);
     expect(document?.evidence[0]?.width).toBe(1600);
     expect(document?.evidence[0]?.caption).toBeNull();
+
+    // The delivery's own photo is cited by the receipt, once, not by a line.
+    expect(document?.deliveryPhotos.map((photo) => photo.id)).toEqual([
+      ids.deliveryPhoto,
+    ]);
   });
 
   it("refuses a photo from another order and records no second receipt", async () => {
@@ -207,6 +221,7 @@ describe("per-line photo evidence", () => {
     const result = await receiveDelivery(ids.owner, ids.business, {
       orderId: ids.order,
       idempotencyKey: randomUUID(),
+      deliveryPhotos: [],
       lines: [
         {
           lineId: ids.lineMilk,
@@ -221,7 +236,9 @@ describe("per-line photo evidence", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toContain("attachment not on this order");
+      expect(result.error).toContain(
+        "A photo can only prove the line it was taken for.",
+      );
     }
     expect(await receiptIds(ids.order)).toEqual(before);
   });
@@ -230,6 +247,7 @@ describe("per-line photo evidence", () => {
     const result = await receiveDelivery(ids.staff, ids.business, {
       orderId: ids.otherOrder,
       idempotencyKey: randomUUID(),
+      deliveryPhotos: [],
       lines: [
         {
           lineId: ids.otherLine,
