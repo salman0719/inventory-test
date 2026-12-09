@@ -210,7 +210,10 @@ tbody[data-skeleton] {
     min-height: 44px;
   }
 
-  main table tbody td a {
+  /* A document link inside the receipt sheet is not a tap target: the padding
+     would print as a blank line above and below the number, because the print
+     page (A4, 794px) is under this breakpoint too. */
+  main table tbody td a:not(.receipt-earlier-link) {
     display: inline-block;
     padding-block: 13px;
   }
