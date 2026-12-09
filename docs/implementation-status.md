@@ -499,6 +499,29 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-09 — receipt lines read as ordered, before, received, total, due**
+  (branch `feature/po-receipts-attachments`, commits `ec13671`, `0afdbdd`,
+  `d7a9e4d`). A second delivery printed only its own quantities, so a line that had
+  already taken 15 of 24 read as short. Each line now prints Ordered, Before (what
+  earlier receipts on the same order line took), Received, the running Total and Due
+  (ordered minus everything received, floored at zero, a dash when nothing is
+  outstanding), with the earlier receipt numbers under the item name.
+  `earlierNumbers` became `earlierReceipts` (id plus number) so each number is a link
+  to its receipt page; the link takes the accent colour and an underline on screen,
+  and a print rule returns it to plain text so the paper is unchanged. The phone
+  padding rule for links inside table cells (`@media (max-width: 899px)`) also
+  matched the print page, because an A4 page is 794px wide, so each number printed as
+  a 38px box with an empty line above and below it; the receipt's document links are
+  excluded from that rule now. Verified: `npm run check` 0, `npm run test` 423 passed
+  in 59 files, `npm run build` 0, `npm run secrets:check` ok. In a browser on PO-0014's
+  three deliveries (RCPT-0022/0023/0024, cups 7/8/9 of 24): the first prints Before
+  `—` and Due 17, the second prints `Earlier: RCPT-0022` with Before 7, Total 15, Due
+  9, the third prints `Earlier: RCPT-0022, RCPT-0023` with Before 15, Total 24, Due
+  `—`; the numbers open RCPT-0022 and RCPT-0023. A Chromium A4 PDF of RCPT-0024 reads
+  its item cell as three lines (name, unit, `Earlier: RCPT-0022, RCPT-0023`) with no
+  blank line between them. Not walked: a physical printer, another browser's PDF
+  export, and a phone-width view of the sheet.
+
 - **2026-12-08 — PO photos: one scope per photo, printed once** (branch
   `feature/po-receipts-attachments`, uncommitted). RCPT-0009 printed its two photos
   twice and RCPT-0010 printed the same two three times, once per delivered line,

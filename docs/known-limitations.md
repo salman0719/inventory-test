@@ -533,3 +533,17 @@ whole, and the sheet prints it under that scope once.
 | The two-per-line and three-per-delivery caps are route and function rules, not checks  | low      | The upload routes count pending photos before signing and the receiving function refuses a third per delivery or a fourth per line; a hand-written insert could still exceed them | No           | By design           |
 | A photo added and then abandoned stays pending until the next delivery uses it         | low      | Pending photos are what the receive form lists, so reopening the order shows them again and they can be removed; nothing is stranded or printed unasked                           | No           | By design           |
 | Receipts recorded before the migration print their photos under Delivery, not per line | low      | The migration folded each receipt's old order-wide citations into its delivery photos and removed the duplicated rows; the receipts remain correct documents                      | No           | Resolved 2026-12-08 |
+
+## Receipt columns and earlier-receipt links — 2026-12-09
+
+A receipt line printed only the delivery it recorded, so a part delivery that had
+already taken 15 of 24 ordered units looked like a shortage. The line now prints
+Ordered, Before, Received, Total and Due, and names the earlier receipts under the
+item. Those numbers are links on screen only; the printed sheet is unchanged.
+
+| Limitation or risk                                                                          | Severity | Workaround                                                                                                                                         | Blocks demo? | Status        |
+| ------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------- |
+| An earlier receipt number is a link on screen only; the paper copy has no address to follow | low      | The sheet is the signed paper record; a manager opens the receipt page and clicks the number to see the earlier delivery                           | No           | By design     |
+| Before and Due are computed from receipts earlier in `(received_at, receipt_number)` order  | low      | The comparison uses the receipt's own date and number, not today's totals, so a reprint shows the columns the receipt had on the day it was issued | No           | By design     |
+| The earlier number is an 8px link inside the sheet and gets no tap padding                  | low      | The phone view shows the same document; zoom to open a number, or open the earlier receipt from the receipts list                                  | No           | By design     |
+| The printed cell was checked only in Chromium's A4 PDF                                      | low      | The receipt rules are plain print media with no vendor prefixes; check one other browser before a hosted demo                                      | No           | Until checked |
