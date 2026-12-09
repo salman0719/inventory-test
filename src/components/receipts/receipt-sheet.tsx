@@ -169,10 +169,13 @@ export function ReceiptSheet({
             <tr>
               <th>Item</th>
               <th className="num">Ordered</th>
+              <th className="num">Before</th>
               <th className="num">Received</th>
               <th className="num">Accepted</th>
               <th className="num">Damaged</th>
               <th className="num">Rejected</th>
+              <th className="num">Total</th>
+              <th className="num">Due</th>
               {showMoney ? (
                 <>
                   <th className="num">Unit cost</th>
@@ -189,12 +192,28 @@ export function ReceiptSheet({
                   <span className="receipt-item-meta">
                     {line.unitOfMeasure}
                   </span>
+                  {line.earlierNumbers.length > 0 ? (
+                    <span className="receipt-item-meta">
+                      Earlier: {line.earlierNumbers.join(", ")}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="num">{formatQuantity(line.quantityOrdered)}</td>
+                <td className="num">
+                  {Number(line.receivedBefore) > 0
+                    ? formatQuantity(line.receivedBefore)
+                    : "—"}
+                </td>
                 <td className="num">{formatQuantity(line.received)}</td>
                 <td className="num">{formatQuantity(line.accepted)}</td>
                 <td className="num">{formatQuantity(line.damaged)}</td>
                 <td className="num">{formatQuantity(line.rejected)}</td>
+                <td className="num">{formatQuantity(line.totalReceived)}</td>
+                <td className="num">
+                  {Number(line.stillDue) > 0
+                    ? formatQuantity(line.stillDue)
+                    : "—"}
+                </td>
                 {showMoney ? (
                   <>
                     <td className="num">
@@ -210,6 +229,15 @@ export function ReceiptSheet({
           </tbody>
         </table>
       </div>
+
+      {/* A part delivery reads as a shortage unless the sheet says which numbers
+          belong to the order and which to this drop. */}
+      <p className="receipt-note">
+        Ordered is the whole order. Before is what earlier deliveries on it
+        already took, and Received is this delivery. Total is everything
+        received on the line so far. Due has not arrived yet; a dash means the
+        line is complete.
+      </p>
 
       <div className="receipt-summary">
         <p className="receipt-disclaimer">
@@ -308,7 +336,7 @@ export function ReceiptSheet({
                   <span className="amounts">
                     {amounts.length > 0
                       ? amounts.join(" · ")
-                      : "Accepted in full"}
+                      : "No damage or rejection"}
                   </span>
                 </h3>
                 <div className="receipt-photos">

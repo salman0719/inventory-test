@@ -493,6 +493,14 @@ tbody[data-skeleton] {
   font-size: 8px;
 }
 
+/* What the columns mean when the order arrived in parts (R2). */
+.receipt-note {
+  margin: 2mm 0 0;
+  color: var(--ink-muted);
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
 .receipt-summary {
   display: flex;
   flex-wrap: wrap;
@@ -799,6 +807,13 @@ tbody[data-skeleton] {
 
   .receipt-table-wrap {
     overflow: visible;
+  }
+
+  /* On paper the item column keeps room for the name and the receipt it came on,
+     so ten columns cannot squeeze it into a stack of single words. */
+  .receipt-table th:first-child,
+  .receipt-table td:first-child {
+    min-width: 38mm;
   }
 
   .receipt-parties,

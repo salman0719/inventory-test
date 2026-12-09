@@ -21,10 +21,18 @@ export type ReceiptDocumentLine = {
   unitOfMeasure: string;
   /** On the order, so a part delivery shows what was expected. */
   quantityOrdered: string;
+  /** What earlier deliveries of this order already took on the same line. */
+  receivedBefore: string;
+  /** The receipts those quantities came from, oldest first; empty on the first. */
+  earlierNumbers: string[];
   received: string;
   accepted: string;
   damaged: string;
   rejected: string;
+  /** Everything received on the line up to and including this delivery. */
+  totalReceived: string;
+  /** Ordered minus totalReceived, never below zero: what has not arrived yet. */
+  stillDue: string;
   reason: string | null;
   /** Null when the reader may not see money. */
   unitCost: string | null;
@@ -129,10 +137,14 @@ type LineRow = {
   sku: string;
   unit_of_measure: string;
   quantity_ordered: string;
+  received_before: string;
+  earlier_numbers: string[];
   received: string;
   accepted: string;
   damaged: string;
   rejected: string;
+  total_received: string;
+  still_due: string;
   discrepancy_reason: string | null;
   unit_cost?: string | null;
   accepted_value?: string | null;
@@ -248,6 +260,13 @@ export async function getReceiptDocument(
               rl.quantity_accepted::text as accepted,
               rl.quantity_damaged::text as damaged,
               rl.quantity_rejected::text as rejected,
+              before.received_before::text as received_before,
+              before.earlier_numbers,
+              (before.received_before + rl.quantity_received)::text as total_received,
+              greatest(
+                pl.quantity_ordered - before.received_before - rl.quantity_received,
+                0
+              )::text as still_due,
               rl.discrepancy_reason,
               ${
                 canSeePrices
@@ -259,9 +278,25 @@ export async function getReceiptDocument(
            on pl.business_id = rl.business_id
           and pl.id = rl.purchase_order_line_id
          join products p on p.business_id = pl.business_id and p.id = pl.product_id
+         cross join lateral (
+           -- Everything the same order line took on receipts issued before this
+           -- one. The pair orders a reprint by the position the receipt had on
+           -- the day it was issued, not by today's totals.
+           select coalesce(sum(prev.quantity_received), 0) as received_before,
+                  coalesce(array_agg(
+                    pr.receipt_number
+                    order by pr.received_at, pr.receipt_number
+                  ) filter (where prev.quantity_received > 0), '{}') as earlier_numbers
+             from purchase_receipt_lines prev
+             join purchase_receipts pr
+               on pr.business_id = prev.business_id and pr.id = prev.receipt_id
+            where prev.business_id = rl.business_id
+              and prev.purchase_order_line_id = rl.purchase_order_line_id
+              and (pr.received_at, pr.receipt_number) < ($3::timestamptz, $4::text)
+         ) before
         where rl.business_id = $1 and rl.receipt_id = $2
         order by lower(p.name)`,
-      [businessId, receiptId],
+      [businessId, receiptId, row.received_at, row.receipt_number],
     );
 
     return {
@@ -304,10 +339,14 @@ export async function getReceiptDocument(
         sku: line.sku,
         unitOfMeasure: line.unit_of_measure,
         quantityOrdered: line.quantity_ordered,
+        receivedBefore: line.received_before,
+        earlierNumbers: line.earlier_numbers,
         received: line.received,
         accepted: line.accepted,
         damaged: line.damaged,
         rejected: line.rejected,
+        totalReceived: line.total_received,
+        stillDue: line.still_due,
         reason: line.discrepancy_reason,
         unitCost: line.unit_cost ?? null,
         acceptedValue: line.accepted_value ?? null,
