@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { formatAbn } from "@/lib/format-abn";
 import { formatDay, formatMoment } from "@/lib/format-dates";
 import { formatMoney, formatQuantity } from "@/lib/product-input";
@@ -6,9 +7,12 @@ import type { ReceiptDocument } from "@/lib/receipts";
 /**
  * The A4 sheet (R2, R12).
  *
- * It is a document, not a screen: no chips, no row actions, no links. Every value
- * comes from the receipt, the order it belongs to and the business's letterhead, so
- * the same markup is what the browser prints — screen and paper cannot disagree.
+ * It is a document, not a screen: no chips and no row actions. The one link is the
+ * earlier receipt number on a line. On screen the accent colour and the underline
+ * mark it as a link; the print rule in globals.css puts it back to plain text, so the
+ * paper reads exactly as it did before the link existed. Every value comes from the
+ * receipt, the order it belongs to and the business's letterhead, so the same markup
+ * is what the browser prints — screen and paper cannot disagree.
  *
  * Amounts are decided in two steps that do not mix: the query omits them for anyone
  * but an owner (R7, decision 0018), and this business setting hides them on the
@@ -192,9 +196,21 @@ export function ReceiptSheet({
                   <span className="receipt-item-meta">
                     {line.unitOfMeasure}
                   </span>
-                  {line.earlierNumbers.length > 0 ? (
+                  {line.earlierReceipts.length > 0 ? (
                     <span className="receipt-item-meta">
-                      Earlier: {line.earlierNumbers.join(", ")}
+                      Earlier:{" "}
+                      {line.earlierReceipts.map((earlier, index) => (
+                        <Fragment key={earlier.id}>
+                          {index > 0 ? ", " : null}
+                          <a
+                            className="receipt-earlier-link"
+                            href={`/receipts/${earlier.id}`}
+                            title={`Open ${earlier.number}`}
+                          >
+                            {earlier.number}
+                          </a>
+                        </Fragment>
+                      ))}
                     </span>
                   ) : null}
                 </td>

@@ -23,8 +23,12 @@ export type ReceiptDocumentLine = {
   quantityOrdered: string;
   /** What earlier deliveries of this order already took on the same line. */
   receivedBefore: string;
-  /** The receipts those quantities came from, oldest first; empty on the first. */
-  earlierNumbers: string[];
+  /**
+   * The receipts those quantities came from, oldest first; empty on the first. The
+   * id is carried so the sheet can link each number on screen; the print shows the
+   * number as plain text.
+   */
+  earlierReceipts: { id: string; number: string }[];
   received: string;
   accepted: string;
   damaged: string;
@@ -138,7 +142,7 @@ type LineRow = {
   unit_of_measure: string;
   quantity_ordered: string;
   received_before: string;
-  earlier_numbers: string[];
+  earlier_receipts: { id: string; number: string }[];
   received: string;
   accepted: string;
   damaged: string;
@@ -261,7 +265,7 @@ export async function getReceiptDocument(
               rl.quantity_damaged::text as damaged,
               rl.quantity_rejected::text as rejected,
               before.received_before::text as received_before,
-              before.earlier_numbers,
+              before.earlier_receipts,
               (before.received_before + rl.quantity_received)::text as total_received,
               greatest(
                 pl.quantity_ordered - before.received_before - rl.quantity_received,
@@ -283,10 +287,10 @@ export async function getReceiptDocument(
            -- one. The pair orders a reprint by the position the receipt had on
            -- the day it was issued, not by today's totals.
            select coalesce(sum(prev.quantity_received), 0) as received_before,
-                  coalesce(array_agg(
-                    pr.receipt_number
+                  coalesce(json_agg(
+                    json_build_object('id', pr.id, 'number', pr.receipt_number)
                     order by pr.received_at, pr.receipt_number
-                  ) filter (where prev.quantity_received > 0), '{}') as earlier_numbers
+                  ) filter (where prev.quantity_received > 0), '[]'::json) as earlier_receipts
              from purchase_receipt_lines prev
              join purchase_receipts pr
                on pr.business_id = prev.business_id and pr.id = prev.receipt_id
@@ -340,7 +344,7 @@ export async function getReceiptDocument(
         unitOfMeasure: line.unit_of_measure,
         quantityOrdered: line.quantity_ordered,
         receivedBefore: line.received_before,
-        earlierNumbers: line.earlier_numbers,
+        earlierReceipts: line.earlier_receipts,
         received: line.received,
         accepted: line.accepted,
         damaged: line.damaged,

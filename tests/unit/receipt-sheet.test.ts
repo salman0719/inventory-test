@@ -56,7 +56,7 @@ function receipt(overrides: Partial<ReceiptDocument> = {}): ReceiptDocument {
         unitOfMeasure: "kg",
         quantityOrdered: "10",
         receivedBefore: "0",
-        earlierNumbers: [],
+        earlierReceipts: [],
         received: "10",
         accepted: "9",
         damaged: "1",
