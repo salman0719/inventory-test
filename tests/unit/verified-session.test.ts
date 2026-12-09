@@ -27,6 +27,18 @@ describe("the verified session headers", () => {
     expect(session).toEqual({ id: USER_ID, email: "owner@cafe.test" });
   });
 
+  it("accepts the demo fixture ids, which carry no version bits", () => {
+    // `aaaaaaaa-…` is not a versioned UUID, so `z.uuid()` rejected it and every
+    // demo account read as signed out: each page bounced to `/sign-in` and back.
+    const session = sessionFromHeaders(
+      headers({ "x-verified-user-id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }),
+    );
+    expect(session).toEqual({
+      id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      email: null,
+    });
+  });
+
   it("treats a missing email as no email, not as a broken session", () => {
     const session = sessionFromHeaders(
       headers({ "x-verified-user-id": USER_ID }),

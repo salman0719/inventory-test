@@ -463,6 +463,10 @@ export const purchaseReceipts = pgTable(
     notes: text("notes"),
     receivedBy: uuid("received_by"),
     idempotencyKey: uuid("idempotency_key").notNull(),
+    /** Issued from business_receipt_counters inside the receiving transaction. */
+    receiptNumber: text("receipt_number").notNull(),
+    /** Optional driver or supplier contact who handed the goods over (D9). */
+    deliveredBy: text("delivered_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -471,6 +475,18 @@ export const purchaseReceipts = pgTable(
     uniqueIndex("purchase_receipts_business_idempotency_key").on(
       t.businessId,
       t.idempotencyKey,
+    ),
+    uniqueIndex("purchase_receipts_business_number_key").on(
+      t.businessId,
+      t.receiptNumber,
+    ),
+    check(
+      "purchase_receipts_number_check",
+      sql`${t.receiptNumber} ~ '^RCPT-[0-9]{4,}$'`,
+    ),
+    check(
+      "purchase_receipts_delivered_by_check",
+      sql`${t.deliveredBy} is null or (${t.deliveredBy} = btrim(${t.deliveredBy}) and char_length(${t.deliveredBy}) between 1 and 120)`,
     ),
     uniqueIndex("purchase_receipts_business_id_key").on(t.businessId, t.id),
     foreignKey({
@@ -530,6 +546,11 @@ export const purchaseReceiptLines = pgTable(
       "purchase_receipt_lines_parts_check",
       sql`${t.quantityAccepted} >= 0 and ${t.quantityDamaged} >= 0 and ${t.quantityRejected} >= 0`,
     ),
+    // Referenced by the evidence join's composite foreign key.
+    uniqueIndex("purchase_receipt_lines_business_id_key").on(
+      t.businessId,
+      t.id,
+    ),
     foreignKey({
       name: "purchase_receipt_lines_receipt_fk",
       columns: [t.businessId, t.receiptId],
@@ -540,6 +561,268 @@ export const purchaseReceiptLines = pgTable(
       columns: [t.businessId, t.purchaseOrderLineId],
       foreignColumns: [purchaseOrderLines.businessId, purchaseOrderLines.id],
     }),
+  ],
+);
+
+/**
+ * The receipt number's source (S1, decision D1). One row per business holding the
+ * last number handed out; `private.receive_purchase_order` increments it with
+ * `UPDATE … RETURNING` inside the receiving transaction, so two receivers queue on
+ * the row instead of drawing the same number, and no number is ever reused.
+ *
+ * No application writes: only the receiving function touches it. The demo reset
+ * deletes the row with the receipts it numbers.
+ */
+export const businessReceiptCounters = pgTable(
+  "business_receipt_counters",
+  {
+    businessId: uuid("business_id")
+      .primaryKey()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    lastNumber: integer("last_number").notNull().default(0),
+  },
+  (t) => [
+    check(
+      "business_receipt_counters_last_number_check",
+      sql`${t.lastNumber} >= 0`,
+    ),
+  ],
+);
+
+/**
+ * Photos of what arrived, attached to the order rather than to a receipt, so one
+ * delivery photo can prove several receipts (R4, R10). Private bucket objects; the
+ * path carries the tenant and the order and the checks below say so, which is what
+ * stops a row pointing at another business's object.
+ *
+ * `size_bytes` and the dimensions are the downscaled limits from R11, enforced
+ * again here because the browser is not the authority. The application role may
+ * insert and delete (staff only their own), never update; a photo a receipt cites
+ * is held by the evidence foreign key.
+ */
+export const purchaseOrderAttachments = pgTable(
+  "purchase_order_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    /** The line the photo was taken for; null means the delivery as a whole. */
+    purchaseOrderLineId: uuid("purchase_order_line_id"),
+    storagePath: text("storage_path").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    caption: text("caption"),
+    /** FK to auth.users is added by the migration, as elsewhere in this file. */
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_order_attachments_business_id_key").on(
+      t.businessId,
+      t.id,
+    ),
+    uniqueIndex("purchase_order_attachments_storage_path_key").on(
+      t.storagePath,
+    ),
+    index("purchase_order_attachments_order_idx").on(
+      t.businessId,
+      t.purchaseOrderId,
+      t.createdAt,
+    ),
+    index("purchase_order_attachments_line_idx").on(
+      t.businessId,
+      t.purchaseOrderLineId,
+    ),
+    check(
+      "purchase_order_attachments_mime_type_check",
+      sql`${t.mimeType} in ('image/jpeg', 'image/png', 'image/webp')`,
+    ),
+    check(
+      "purchase_order_attachments_size_check",
+      sql`${t.sizeBytes} between 1 and 307200`,
+    ),
+    check(
+      "purchase_order_attachments_dimensions_check",
+      sql`${t.width} between 1 and 1600 and ${t.height} between 1 and 1600`,
+    ),
+    check(
+      "purchase_order_attachments_caption_check",
+      sql`${t.caption} is null or (${t.caption} = btrim(${t.caption}) and char_length(${t.caption}) between 1 and 200)`,
+    ),
+    check(
+      "purchase_order_attachments_path_check",
+      sql`${t.storagePath} ~ ('^' || ${t.businessId}::text || '/purchase-orders/' || ${t.purchaseOrderId}::text || '/[0-9a-f-]{36}\\.(jpg|png|webp)$')`,
+    ),
+    foreignKey({
+      name: "purchase_order_attachments_order_fk",
+      columns: [t.businessId, t.purchaseOrderId],
+      foreignColumns: [purchaseOrders.businessId, purchaseOrders.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "purchase_order_attachments_line_fk",
+      columns: [t.businessId, t.purchaseOrderLineId],
+      foreignColumns: [purchaseOrderLines.businessId, purchaseOrderLines.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * Which photo proves which receipt line (R5). Linking, not copying: one object can
+ * support several receipts, and the attachment side of the foreign key is RESTRICT
+ * so a cited photo cannot be deleted out from under its receipt (R10).
+ *
+ * Written only by `private.receive_purchase_order`, in the same transaction as the
+ * line it belongs to.
+ */
+export const purchaseReceiptLineEvidence = pgTable(
+  "purchase_receipt_line_evidence",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    receiptLineId: uuid("receipt_line_id").notNull(),
+    attachmentId: uuid("attachment_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_line_evidence_line_attachment_key").on(
+      t.receiptLineId,
+      t.attachmentId,
+    ),
+    index("purchase_receipt_line_evidence_attachment_idx").on(
+      t.businessId,
+      t.attachmentId,
+    ),
+    foreignKey({
+      name: "purchase_receipt_line_evidence_line_fk",
+      columns: [t.businessId, t.receiptLineId],
+      foreignColumns: [
+        purchaseReceiptLines.businessId,
+        purchaseReceiptLines.id,
+      ],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "purchase_receipt_line_evidence_attachment_fk",
+      columns: [t.businessId, t.attachmentId],
+      foreignColumns: [
+        purchaseOrderAttachments.businessId,
+        purchaseOrderAttachments.id,
+      ],
+    }).onDelete("restrict"),
+  ],
+);
+
+/**
+ * The delivery's own photos (max three), printed once after the lines (R5). A line
+ * photo proves one line; this proves the delivery as a whole, so it is cited here
+ * rather than from a line, and a photo can only be cited once.
+ *
+ * Written only by `private.receive_purchase_order`, in the same transaction as the
+ * receipt.
+ */
+export const purchaseReceiptPhotos = pgTable(
+  "purchase_receipt_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    receiptId: uuid("receipt_id").notNull(),
+    attachmentId: uuid("attachment_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("purchase_receipt_photos_receipt_attachment_key").on(
+      t.receiptId,
+      t.attachmentId,
+    ),
+    index("purchase_receipt_photos_attachment_idx").on(
+      t.businessId,
+      t.attachmentId,
+    ),
+    foreignKey({
+      name: "purchase_receipt_photos_receipt_fk",
+      columns: [t.businessId, t.receiptId],
+      foreignColumns: [purchaseReceipts.businessId, purchaseReceipts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "purchase_receipt_photos_attachment_fk",
+      columns: [t.businessId, t.attachmentId],
+      foreignColumns: [
+        purchaseOrderAttachments.businessId,
+        purchaseOrderAttachments.id,
+      ],
+    }).onDelete("restrict"),
+  ],
+);
+
+/**
+ * Branding and receipt options, one row per business (decision D6). The logo is the
+ * business mark and is meant to carry to emails and shared pages, so it lives here
+ * rather than inside a receipt-only card or on `businesses`.
+ *
+ * A business without a row falls back to the wordmark and the defaults; the
+ * settings screen creates it on first save. `receipt_show_amounts` can hide money
+ * for an owner but can never show it to staff or a viewer: that is the role rule
+ * (decision 0018), enforced in the payload, not here.
+ */
+export const businessDocumentSettings = pgTable(
+  "business_document_settings",
+  {
+    businessId: uuid("business_id")
+      .primaryKey()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    logoPath: text("logo_path"),
+    documentAddress: text("document_address"),
+    abn: text("abn"),
+    documentEmail: text("document_email"),
+    receiptFooter: text("receipt_footer"),
+    receiptShowAmounts: boolean("receipt_show_amounts").notNull().default(true),
+    receiptIncludeEvidence: boolean("receipt_include_evidence")
+      .notNull()
+      .default(true),
+    receiptShowSignatures: boolean("receipt_show_signatures")
+      .notNull()
+      .default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "business_document_settings_logo_check",
+      sql`${t.logoPath} is null or (${t.logoPath} like ${t.businessId}::text || '/branding/%' and ${t.logoPath} ~ '\\.(png|webp)$')`,
+    ),
+    check(
+      "business_document_settings_abn_check",
+      sql`${t.abn} is null or ${t.abn} ~ '^[0-9]{11}$'`,
+    ),
+    check(
+      "business_document_settings_email_check",
+      sql`${t.documentEmail} is null or (${t.documentEmail} = lower(btrim(${t.documentEmail})) and ${t.documentEmail} ~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$')`,
+    ),
+    check(
+      "business_document_settings_address_check",
+      sql`${t.documentAddress} is null or char_length(${t.documentAddress}) <= 500`,
+    ),
+    check(
+      "business_document_settings_footer_check",
+      sql`${t.receiptFooter} is null or char_length(${t.receiptFooter}) <= 400`,
+    ),
   ],
 );
 

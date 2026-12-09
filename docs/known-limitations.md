@@ -485,3 +485,65 @@ Decision 0020 makes every invite link name one email address. What that does not
 | An address that joins after the link was minted                     | low      | The mint check is a point-in-time read: if the address becomes a member before the link is claimed, the claim refuses it with `23505` before `used_at` and the link stays unclaimed — revoke it | No           | Accepted        |
 | Links minted before `0032` for an existing member                   | low      | They keep the 0019/0020 behaviour, now with the function's own sentence passed through; revoke them                                                                                             | No           | Until expiry    |
 | `0030`–`0032` are local only                                        | medium   | Applied locally (32 tracked). Run `db:migrate:hosted` and `db:app-role` before a hosted demo, because the visitor path is granted by both                                                       | No           | Applied locally |
+
+## PO receipts S6 role walk (2026-12-06)
+
+Staff and viewer were walked in a browser against local Supabase
+(`local/roles-check.mjs`, local only, 50/50), signing in as the seeded
+`staff@demo-cafe.invalid` and `viewer@demo-cafe.invalid`. Settings showed the stored
+branding and receipt options read-only, with only the shell's sign-out form; a
+settings update through PostgREST changed 0 rows and a branding upload through
+Storage was refused with `new row violates row-level security policy` for both
+roles. The receipt rendered the quantity columns with no cost, value or totals
+anywhere in the page, and the viewer's copy carried no print control, print media
+hid the sheet for that role and showed the refusal, and the staff copy still
+printed. The receipts list and the order panel — the only other screens near a
+receipt — render no sheet and no print control; the panel links to the receipt page.
+The fixture settings row and receipt were removed afterwards.
+
+| Limitation or risk                              | Severity | Workaround                                                                                                                                                                                                                             | Blocks demo? | Status              |
+| ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
+| A viewer could print a receipt from the browser | low      | The toolbar follows `canExportReports`, and print media hides the marked sheet, so the browser's own print command yields the refusal sentence rather than the document. A screen photograph remains possible, which the scope accepts | No           | Resolved 2026-12-06 |
+| The demo seed had no viewer account             | low      | `viewer@demo-cafe.invalid` (`dddddddd-…`) is now in `DEMO_USERS` with a seeded viewer membership, created by `db:seed:auth` and `db:seed`; role walks sign in as it instead of changing the staff role                                 | No           | Resolved 2026-12-06 |
+
+## Order photo links — 2026-12-07
+
+A signed photo URL lasts `PHOTO_URL_SECONDS` (five minutes), and the gallery linked
+straight at it. An order panel left open longer than that answered a click with
+storage's `{"statusCode":"400","error":"InvalidJWT","message":"\"exp\" claim
+timestamp check failed"}` in the new tab. The link and the thumbnails now name the
+photo and `/api/purchase-orders/photos/<id>` re-signs and streams the object, so the
+address in the tab is as valid as the session is.
+
+| Limitation or risk                                                                            | Severity | Workaround                                                                                                                                                                                | Blocks demo? | Status              |
+| --------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
+| A photo link in an order panel outlived its signed URL and answered `InvalidJWT`              | low      | Fixed 2026-12-07: the gallery and the receiving form load photos through `/api/purchase-orders/photos/<id>`, which checks the session and the business, then signs and streams the object | No           | Resolved 2026-12-07 |
+| A receipt sheet or the settings letterhead left open past five minutes keeps its expired URLs | low      | Those pages sign once while rendering; reload the page (or print) rather than reusing a tab left open for longer than `PHOTO_URL_SECONDS`                                                 | No           | By design           |
+| Every photo now costs one app request that signs and streams it                               | low      | At most two per line and three per delivery, 300 KiB each; the bytes still come from storage and the route adds a signature and one hop                                                   | No           | By design           |
+
+## Photo scope — 2026-12-08
+
+A photo belonged to the order, and every delivered line cited every photo, so a
+receipt printed the same picture once per line (twice on RCPT-0009, three times on
+RCPT-0010). A photo now belongs to the line it was taken for or to the delivery as a
+whole, and the sheet prints it under that scope once.
+
+| Limitation or risk                                                                     | Severity | Workaround                                                                                                                                                                        | Blocks demo? | Status              |
+| -------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------- |
+| The two-per-line and three-per-delivery caps are route and function rules, not checks  | low      | The upload routes count pending photos before signing and the receiving function refuses a third per delivery or a fourth per line; a hand-written insert could still exceed them | No           | By design           |
+| A photo added and then abandoned stays pending until the next delivery uses it         | low      | Pending photos are what the receive form lists, so reopening the order shows them again and they can be removed; nothing is stranded or printed unasked                           | No           | By design           |
+| Receipts recorded before the migration print their photos under Delivery, not per line | low      | The migration folded each receipt's old order-wide citations into its delivery photos and removed the duplicated rows; the receipts remain correct documents                      | No           | Resolved 2026-12-08 |
+
+## Receipt columns and earlier-receipt links — 2026-12-09
+
+A receipt line printed only the delivery it recorded, so a part delivery that had
+already taken 15 of 24 ordered units looked like a shortage. The line now prints
+Ordered, Before, Received, Total and Due, and names the earlier receipts under the
+item. Those numbers are links on screen only; the printed sheet is unchanged.
+
+| Limitation or risk                                                                          | Severity | Workaround                                                                                                                                         | Blocks demo? | Status        |
+| ------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------- |
+| An earlier receipt number is a link on screen only; the paper copy has no address to follow | low      | The sheet is the signed paper record; a manager opens the receipt page and clicks the number to see the earlier delivery                           | No           | By design     |
+| Before and Due are computed from receipts earlier in `(received_at, receipt_number)` order  | low      | The comparison uses the receipt's own date and number, not today's totals, so a reprint shows the columns the receipt had on the day it was issued | No           | By design     |
+| The earlier number is an 8px link inside the sheet and gets no tap padding                  | low      | The phone view shows the same document; zoom to open a number, or open the earlier receipt from the receipts list                                  | No           | By design     |
+| The printed cell was checked only in Chromium's A4 PDF                                      | low      | The receipt rules are plain print media with no vendor prefixes; check one other browser before a hosted demo                                      | No           | Until checked |

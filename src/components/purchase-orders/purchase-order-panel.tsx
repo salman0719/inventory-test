@@ -2,9 +2,12 @@
 
 import type { ReactNode } from "react";
 import { PanelFrame } from "@/components/panel-frame";
+import { PendingLink } from "@/components/pending-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Table, TableHead, TableRow, Td, Th } from "@/components/ui/table";
+import { formatDay, formatMoment } from "@/lib/format-dates";
 import { formatMoney, formatQuantity } from "@/lib/product-input";
+import type { OrderPhoto } from "@/lib/order-photos";
 import { canReceive, outstandingQuantity } from "@/lib/purchase-order-input";
 import type { PurchaseOrderDetail } from "@/lib/purchase-orders";
 import { CloseShortForm } from "./close-short-form";
@@ -23,23 +26,6 @@ const SAVED_MESSAGES: Record<string, string> = {
     "Order closed short. The outstanding quantity will not be received.",
 };
 
-function formatMoment(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-AU", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
-function formatDay(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-AU", { dateStyle: "medium" }).format(date);
-}
-
 /**
  * One order: what was ordered, what has arrived, the one control that receives a
  * delivery, and the receipt history. Every number here is derived from the lines
@@ -47,6 +33,7 @@ function formatDay(value: string | null): string {
  */
 export function PurchaseOrderPanel({
   detail,
+  photos,
   currency,
   saved,
   closeHref,
@@ -57,6 +44,8 @@ export function PurchaseOrderPanel({
   canReceiveStock = true,
 }: {
   detail: PurchaseOrderDetail;
+  /** The order's photos no receipt cites yet, already signed for this request. */
+  photos: OrderPhoto[];
   currency: string;
   saved: string;
   closeHref: string;
@@ -261,6 +250,7 @@ export function PurchaseOrderPanel({
             orderId={order.id}
             idempotencyKey={idempotencyKey}
             lines={receivable}
+            photos={photos}
           />
         </div>
       ) : null}
@@ -284,6 +274,12 @@ export function PurchaseOrderPanel({
                 className="border-t border-line pt-1.5 first:border-t-0 first:pt-0"
               >
                 <div className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
+                  <PendingLink
+                    href={`/receipts/${receipt.id}`}
+                    className="font-mono font-medium hover:text-accent"
+                  >
+                    {receipt.number}
+                  </PendingLink>
                   <span className="text-ink-muted">
                     {formatMoment(receipt.receivedAt)}
                   </span>

@@ -95,7 +95,8 @@ const ITEMS: Item[] = [
     label: "Purchase orders",
     short: "POs",
     tab: "Orders",
-    also: ["/reorder"],
+    // Receipts are the paper an order produces, not a tenth destination.
+    also: ["/reorder", "/receipts"],
     icon: (
       <svg {...iconProps}>
         <path d="M6 3h9l3 3v15H6z" />

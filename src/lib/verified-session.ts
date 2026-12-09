@@ -18,8 +18,20 @@ import { z } from "zod";
 export const VERIFIED_USER_ID_HEADER = "x-verified-user-id";
 export const VERIFIED_USER_EMAIL_HEADER = "x-verified-user-email";
 
+/**
+ * A UUID's shape only, not its version and variant bits.
+ *
+ * The id here was written by the proxy from a verified token's subject, so it is a
+ * UUID by construction; this check exists to reject a request that arrived with no
+ * header at all. It is a shape check for the same reason `db/seed-auth.ts` uses one:
+ * the long-standing demo fixture ids (`aaaaaaaa-…`) predate the RFC's version and
+ * variant bits, and `z.uuid()` would turn every demo account into a signed-out one.
+ */
+const UUID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const verifiedSessionSchema = z.object({
-  id: z.uuid(),
+  id: z.string().regex(UUID_SHAPE),
   // Deliberately unvalidated beyond being a string: the id is what grants access,
   // and the email is display-only. Zod's `z.email()` rejects valid addresses such
   // as `josé@example.com`, which would turn a working session into "signed out".

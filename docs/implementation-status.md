@@ -499,6 +499,523 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-09 — receipt lines read as ordered, before, received, total, due**
+  (branch `feature/po-receipts-attachments`, commits `ec13671`, `0afdbdd`,
+  `d7a9e4d`). A second delivery printed only its own quantities, so a line that had
+  already taken 15 of 24 read as short. Each line now prints Ordered, Before (what
+  earlier receipts on the same order line took), Received, the running Total and Due
+  (ordered minus everything received, floored at zero, a dash when nothing is
+  outstanding), with the earlier receipt numbers under the item name.
+  `earlierNumbers` became `earlierReceipts` (id plus number) so each number is a link
+  to its receipt page; the link takes the accent colour and an underline on screen,
+  and a print rule returns it to plain text so the paper is unchanged. The phone
+  padding rule for links inside table cells (`@media (max-width: 899px)`) also
+  matched the print page, because an A4 page is 794px wide, so each number printed as
+  a 38px box with an empty line above and below it; the receipt's document links are
+  excluded from that rule now. Verified: `npm run check` 0, `npm run test` 423 passed
+  in 59 files, `npm run build` 0, `npm run secrets:check` ok. In a browser on PO-0014's
+  three deliveries (RCPT-0022/0023/0024, cups 7/8/9 of 24): the first prints Before
+  `—` and Due 17, the second prints `Earlier: RCPT-0022` with Before 7, Total 15, Due
+  9, the third prints `Earlier: RCPT-0022, RCPT-0023` with Before 15, Total 24, Due
+  `—`; the numbers open RCPT-0022 and RCPT-0023. A Chromium A4 PDF of RCPT-0024 reads
+  its item cell as three lines (name, unit, `Earlier: RCPT-0022, RCPT-0023`) with no
+  blank line between them. Not walked: a physical printer, another browser's PDF
+  export, and a phone-width view of the sheet.
+
+- **2026-12-08 — PO photos: one scope per photo, printed once** (branch
+  `feature/po-receipts-attachments`, uncommitted). RCPT-0009 printed its two photos
+  twice and RCPT-0010 printed the same two three times, once per delivered line,
+  because a photo belonged to the order and every line cited every photo. The
+  sentence `Every photo on the order goes on the receipt.` described that coupling
+  from a form that no longer owned the photos, so it read as disconnected. Photos
+  now have one scope: the order line they were taken for (`purchase_order_line_id`)
+  or, with no line, the delivery as a whole. The order-wide `Photos` gallery is
+  deleted; the receiving form is the only place photos are added, with a strip under
+  each line (`This line's photos — n of 2`) and one strip after all the lines
+  (`Delivery photos — n of 3 — Printed once, after the lines.`). The receipt prints
+  a block per line, then one Delivery block, so a photo appears exactly once.
+  Migration `0044_line_and_delivery_photos` adds the scope column, the
+  `purchase_receipt_photos` table (cited by the receipt, RESTRICT on the attachment),
+  and a `private.receive_purchase_order` that takes the delivery's photos as a sixth
+  argument, refuses a photo scoped to another line, a fourth delivery photo or an
+  already-cited photo, and records both kinds in the receipt's transaction. Legacy
+  order-scope citations are folded into each receipt's delivery photos and their
+  duplicated per-line rows removed, so the two reported receipts were corrected
+  rather than re-recorded. Verified: `npm run check` 0 (after Prettier),
+  `npm run test` 423 passed in 59 files, `npm run test:db` 263 passed in 26 files,
+  `npm run build` 0, `npm run secrets:check` ok; focused suites `receive-form` and
+  `receipt-sheet` 16/16 and `receipt-documents`/`order-photos`/`receipt-evidence`
+  33/33 after formatting. In the browser (headless Chromium, fresh `next dev`):
+  RCPT-0010 renders 2 figures from 2 distinct sources under one Delivery block (was
+  6 figures), and the PO-0004 receive form renders 3 pickers, `0 of 2` on each line,
+  `1 of 3` for the delivery and no gallery link or old sentence. Not walked: a full
+  receive carrying line photos end to end — the per-line appendix block is covered by
+  `tests/unit/receipt-sheet.test.ts` and the storage by the database tests, not by
+  submitting one in the browser.
+
+- **2026-12-08 — PO photos: one photo section, one picker** (branch
+  `feature/po-receipts-attachments`, uncommitted). The order panel showed the same
+  six photos twice on one scroll: a `Photos` gallery with `Add photo` and "No photos
+  yet. Add what arrived, up to six.", then `Photos of what arrived` inside Receive a
+  delivery with its own `+ Photo`, its own count, its own empty state, a second set
+  of remove badges, and its own `useState` copy of the list that had to be
+  reconciled by `router.refresh()`. Real inventory apps keep one collection with one
+  upload affordance and a read-mostly record view — ServiceTitan photographs the PO
+  at _Mark as Arrived_, CartonCloud adds Documents at receipt on mobile and at any
+  status on the web, Logiwa photographs a damaged line under its report, First
+  Resonance puts Attachments below the PO's lines — and none of them presents the
+  same list as two headings with two empty states. So the receiving form keeps no
+  picker: one line reads `Photos (2 of 6) — Every photo on the order goes on the
+receipt.` and links to `#order-photos` on the gallery, which is now the only place
+  a photo is added or removed. The receipt sentence moved out of the quantity
+  paragraph onto that line, and the gallery's empty state is now "No photos yet — up
+  to six per order." `recordReceipt`, `receiptSchema` and the hidden
+  `photos-{lineId}` fields are untouched; the form writes them from its `photos`
+  prop. `ReceiveForm` lost its photo state, its uploader, its remove handler, its
+  photo error and its `router.refresh()`. Verified:
+  `tests/unit/receive-form.test.ts` (4 cases: a refused delivery keeps the typed
+  split; every photo posts with every line and nothing is tickable; the form has no
+  file input and only its submit button, with one link naming the count and the
+  receipt rule; the count still reads at zero). Not walked in a browser: the
+  anchor's scroll position inside the panel and the line's wrapping on a narrow
+  screen were not seen.
+
+- **2026-12-06 — signed-in pages looped back to `/sign-in`** (found printing S2 in a
+  browser; `src/lib/verified-session.ts`). The proxy verified the session and
+  forwarded it in `x-verified-user-id`, but the render path parsed that id with
+  `z.uuid()`, which rejects the demo fixture ids (`aaaaaaaa-…`) because they carry
+  no RFC 4122 version bits. Every request from a demo account therefore rendered as
+  signed out: `/` redirected to `/sign-in`, the proxy redirected `/sign-in` back to
+  `/`, and the browser stopped with `ERR_TOO_MANY_REDIRECTS`. Measured with a real
+  session cookie and `redirect: "manual"`: `/`, `/purchase-orders` and
+  `/receipts/[id]` answered 307 to `/sign-in` on every attempt before the change and
+  200 after it. The id check is now a UUID shape check — the same relaxation
+  `db/seed-auth.ts` already documents for these fixture ids — and it still has to be
+  present and shaped like a UUID, so a request without the proxy's header still
+  fails closed. A hosted account with a versioned id was never affected, which is
+  why shipped flows and the existing unit tests passed. `tests/unit/verified-
+session.test.ts` gained a case for the fixture id. Not done: no test drives a real
+  token through the proxy into a page (that needs a running server), so the
+  end-to-end proof is the browser measurement above.
+
+- **2026-12-06 — PO receipts S6 fix: the preview shows the stored letterhead**
+  (branch `feature/po-receipts-attachments`, uncommitted; S6 itself is `6ba4366`).
+  Two divergences between the settings preview and the paper are gone. The save
+  actions returned only `{ ok }`, so the controlled fields kept what was typed — an
+  ABN without its grouping, an address with surrounding whitespace — while
+  `getReceiptDocument` printed the stored digits; and the sheet printed
+  `ABN 51824753556` where the preview printed the typed shape. Both actions now
+  return the values the database stored (`saved` / `options`) and the cards apply
+  them during render, guarded by the exact result that was already applied (React's
+  adjust-state-on-prop-change pattern, not an effect, which would flash the typed
+  value for one frame and is refused by `react-hooks/set-state-in-effect`). A refused
+  save still keeps what was typed. `src/lib/format-abn.ts` groups the eleven stored
+  digits once and is called by both the sheet and the preview, so the two cannot
+  choose different shapes.
+
+  The three print options are now switch buttons with hidden fields. A controlled
+  checkbox could not be trusted across a save: React resets the form after a server
+  action, and a checkbox whose `checked` prop did not change across that reset kept
+  its mount-time DOM value while the state (and the preview) said otherwise. A
+  switch reads its state every render and the hidden field posts the same `"on"` the
+  action already parsed.
+
+  Verified: `tests/unit/document-settings.test.ts` 6 (two new: the fields and
+  preview show trimmed/lowercase/grouped values after a branding save; the footer and
+  the toggles show the stored options after a receipt-options save) and
+  `tests/unit/receipt-sheet.test.ts` 7 (one new: the paper prints
+  `ABN 51 824 753 556` from the stored digits). A real file was then uploaded and
+  printed against local Supabase and the dev server
+  (`local/logo-print-check.mjs`, local only, 17/17): a generated 480×160 PNG uploaded
+  through the picker, served by a signed URL from the private bucket, replaced the
+  wordmark on the receipt, occupied 113.3×37.8 px in print media (37.8 px = 10 mm),
+  and the A4 PDF (114 KB) embeds it as an image. The paper's letterhead text equalled
+  the preview's character for character. The fixture receipt, its line, the settings
+  row this check created and the uploaded branding object were all removed
+  afterwards, with per-table counts back at `{receipts: 0, lines: 0, settings: 0}`;
+  `local/settings-check.mjs` re-ran 9/9 after the switch change. Gates: `npm run
+check` 0, `npm run test` 414 passed in 58 files, `npm run test:db` 258 in 26,
+  `npm run build` 0, `secrets:check ok`.
+
+  The options themselves were then walked end to end
+  (`local/options-print-check.mjs`, local only, 25/25): all three switches turned
+  off, a footer saved with surrounding whitespace, a full reload of `/settings`
+  showing them off and the footer trimmed from the stored row, the preview saying
+  amounts are hidden and the appendix is not printed, and a printed receipt with no
+  money columns, no totals block, no signature lines, no appendix and the footer —
+  in screen and print media, with a 93 KB PDF written. The fixture receipt, its line
+  and the settings row were removed afterwards and the counts were back at
+  `{receipts: 0, lines: 0, settings: 0}`.
+
+  Not done: the checks prove Chromium's print pipeline and the PDF bytes, not a
+  physical printer; the logo is a generated geometric mark rather than a customer
+  file, and the printed receipts carried no photo appendix.
+
+- **2026-12-06 — PO receipts S6: branding and receipt settings** (branch
+  `feature/po-receipts-attachments`). Settings gains the two document cards R6 asks
+  for, split because the logo is the business mark rather than a receipt asset:
+  **Branding** holds the logo and the letterhead (address, ABN, contact email), and
+  **Receipts** holds the footer note and the three print options
+  (`receipt_show_amounts`, `receipt_include_evidence`, `receipt_show_signatures`).
+  Migration `0043` (44 tracked) adds `receipt_include_evidence` — the toggle 0041
+  deliberately left out until a sheet could print an appendix — and owner-only
+  storage policies for `{business_id}/branding/logo-{uuid}.{png|webp}` in the
+  existing private bucket. The logo upload follows S4's flow (downscale in the
+  browser to a 640 px edge and under 300 KB, signed upload URL, read the object back
+  before the row points at it), keeps PNG/WebP and transparency, and removes the
+  object it replaced only after the row moves; removing the logo clears the path and
+  the receipt falls back to the wordmark in a fixed-height block, so the sheet does
+  not shift.
+
+  A live letterhead preview sits beside the cards and reuses the sheet's own markup,
+  so typing an address, changing the footer or turning an option off is visible
+  before saving. Each card saves through its own action and writes only the columns
+  it owns; both text actions and all three logo actions require the owner and return
+  a sentence for anyone else. `getReceiptDocument` carries `showEvidence`, the receipt
+  route signs the logo path together with the appendix photos (and signs no evidence
+  the options hide), and the sheet prints the logo in place of the wordmark.
+
+  Verified: `npm run db:migrate` applied 1 migration, 44 tracked; the new
+  `tests/db/document-settings.test.ts` 5/5 — defaults with no row, letterhead and
+  options round-tripping without erasing each other, a logo path replaced and cleared
+  with the previous path returned, a foreign-business logo refused with `23514`, and
+  staff writes refused while the owner's values stay readable and the appendix
+  default is true. `tests/unit/branding-input.test.ts` 13, `branding-limits.test.ts`
+  4, `document-settings.test.ts` 4 (jsdom: typing fills the preview, a toggle removes
+  the preview's signature lines, a refused save keeps the typed address, a
+  non-owner has no form) and `receipt-sheet.test.ts` 6 (wordmark fallback, signed
+  logo replacing it, a stored-but-unsigned logo falling back, appendix and signature
+  lines on and off). The branding storage policy was exercised against local Supabase
+  (`local/branding-storage-check.mjs`, local only, 9/9): an owner upload into the
+  branding folder, a signed URL serving it as `200 image/png`, a JPEG path and a
+  fixed `logo.png` both refused by the policy, and the object removed and gone. The
+  screen was rendered signed in against the dev server
+  (`local/settings-check.mjs`, local only, 9/9): 200, both cards and the preview, the
+  wordmark slot, the preview following typed text, the appendix note and signature
+  lines following their toggles, no console or request errors. Gates: `npm run check`
+  0 (lint, tsc, prettier), `npm run test` 411 passed in 58 files, `npm run test:db`
+  258 in 26, `npm run build` 0 with `/settings` in the route list,
+  `secrets:check ok`.
+
+  Not done: the logo canvas downscale and the upload buttons were not exercised with
+  a real file through the UI — the contracts on either side of the canvas and the
+  storage policy are tested, not the canvas loop — and no receipt has been printed
+  with an uploaded logo, so the 10 mm mark on paper is unobserved. The screen was
+  walked as the owner only; the staff and viewer read-only cards are covered by the
+  unit test, not a browser. Nothing applied to hosted.
+
+- **2026-12-06 — PO receipts S5: per-line photo evidence during receiving**
+  (branch `feature/po-receipts-attachments`). Each line of the receiving form now
+  carries a photo strip (R5): the order's existing photos are chips to toggle, and
+  “+ Photo” downscales and uploads another to the same order through S4's route and
+  selects it for that line at once. The choice posts as repeated `photos-{lineId}`
+  fields, so a photo travels with the line's quantities and nowhere else; the
+  schema takes at most six ids per line and refuses anything that is not an id
+  shape, while the receiving function remains the authority on whether a photo is
+  actually on this order. `receiveDelivery` builds the evidence map and passes it
+  to `private.receive_purchase_order` as `p_evidence`; nothing else writes the
+  join table.
+
+  The receipt sheet gains the photo appendix (R2, R5): one page of its own, two
+  photos to a row, each captioned with the product it proves and the damaged or
+  rejected quantity, or “Accepted in full” when the line arrived clean. It prints
+  the photos this receipt's lines cite, not the order's gallery, so one delivery
+  photo cited by two deliveries appears in both documents while the object stays
+  one. `getReceiptDocument` reads the citations and the page signs the URLs per
+  request; a storage that cannot answer prints “Photo unavailable” rather than an
+  empty figure. The shared upload flow moved to
+  `src/components/purchase-orders/upload-order-photo.ts`, so the gallery and the
+  receiving form cannot drift apart.
+
+  Verified: `tests/unit/purchase-order-input.test.ts` (23 cases, three new: photos
+  default to none, a non-id is refused, seven ids are refused) and
+  `tests/unit/receive-form.test.ts` (2 cases, one new: pressing a photo chip adds a
+  `photos-line-1` field and pressing it again removes it).
+  `tests/db/receipt-evidence.test.ts` (3 cases against real Postgres): receiving
+  through `receiveDelivery` links both chosen photos to the receipt's own line and
+  the document reads them back in the order they were added; a photo from another
+  order is refused with “attachment not on this order” and records no second
+  receipt; a staff member cites an existing photo on another order and the
+  document carries the evidence with no money columns.
+
+  Not done: the picking, the upload and the printed appendix were not walked in a
+  browser, so the chip row, the new-photo flow inside it and the appendix layout on
+  paper are unobserved; the query, the join and the refusal are what the database
+  test proves. Photos are chosen per line only — there is no “apply to all lines”
+  shortcut, no caption editor, and no settings toggle for printing the appendix
+  (it prints whenever a cited photo exists; the toggle belongs to S6's Receipts
+  card). Committed on this branch.
+
+- **2026-12-07 — PO receipts: the delivery's photos go on the receipt, and one
+  round icon removes them** (branch `feature/po-receipts-attachments`). Choosing
+  photos per line was a second decision on top of the one the operator had already
+  made by uploading the file: every upload arrived ticked, “Photo 1”/“Photo 2”
+  invented a name for a picture that has none, and a press on the tile took the
+  tick off again. The form now shows the order's photos once above the lines, at
+  70 px, and writes the same hidden `photos-{lineId}` fields the
+  action already read, so every delivered line cites all of them and a line left at
+  zero still cites nothing; there is nothing to select, and the header counts
+  “n of 6”. The remove control in both the form and the gallery is one round 20 px
+  SVG icon with a hairline border, hanging half outside the thumbnail's top-right
+  corner so it covers as little of the picture as the target allows, replacing the
+  “×” badge that grew into “Remove?” and the gallery's underlined “Remove” word,
+  and it asks through
+  `window.confirm` before deleting — the native prompt is the only confirmation
+  the application has. A captioned photo shows its caption, an uncaptioned one
+  shows nothing, and a cited photo still reads “Used by RCPT-0007” with no
+  control. Verified: `tests/unit/receive-form.test.ts` (6 cases: both lines carry
+  every photo with no checkbox, “Photo 1” is not rendered, an accepted prompt
+  removes the photo from both lines and refreshes, a cancelled prompt keeps it, a
+  cited photo has no control, a refused removal keeps the photo and prints the
+  reason). The badge keeps its circle through `.photo-remove` in `globals.css`:
+  the app's control shape (30 px floor and 8 px corner from 900 px, 44 px below)
+  is written for form controls and would have stretched a 20 px badge into a
+  lozenge. Not walked in a browser: the tile sizes, the badge over a photo and the
+  prompt itself were not seen.
+
+- **2026-12-07 — PO receipts: line photos open full size and are ticked, not
+  pressed** (branch `feature/po-receipts-attachments`). The receiving form offered
+  the order's photos as 32 px chips whose only gesture was a click that chose the
+  photo: nothing said what a press did, and a 32 px thumbnail cannot be read. Each
+  line now shows them as 64 px tiles with the name underneath, and the two gestures
+  are separate and named: the image is a link that opens the photo full size in a
+  new window, and the checkbox beside the name ticks it as evidence for that line,
+  with the count reading “n ticked”. The checkbox is the `photos-{lineId}` field
+  itself, so unticking submits nothing and the hidden fields are gone. The remove
+  badge still sits on an uncited photo's corner, and a cited one reads “Used by
+  RCPT-0007”. The gallery above uses two wider columns, states that a click opens
+  the photo, and its 64 px thumbnails are now 96 px. Verified:
+  `tests/unit/receive-form.test.ts` (5 cases; the photo cases now tick and untick
+  checkboxes, and removal still clears both lines). Not walked in a browser.
+
+- **2026-12-07 — PO receipts: a mistaken photo is removable from the receiving
+  form** (branch `feature/po-receipts-attachments`). An upload is a row on the
+  order as soon as it finishes, so a file picked by mistake in the receiving form
+  could only be deleted from the gallery above it. Each chip in the form now
+  carries a remove control: one press asks, the second deletes, and because a photo
+  belongs to the order rather than the line, it leaves every line's chosen set as
+  well as the strip. A cited photo still reads “Used by RCPT-0007” and offers no
+  control, and the server refuses the same removal; the form shows that refusal in
+  its photo message. The gallery now re-reads the server's list when it arrives, so
+  a photo removed from the form disappears above it too. Verified:
+  `tests/unit/receive-form.test.ts` (5 cases, three new: a photo chosen on two
+  lines leaves both hidden `photos-{lineId}` fields after one confirmation and the
+  panel refreshes, a cited photo offers no control, and a refused removal keeps the
+  photo and shows the reason). Not walked in a browser.
+
+- **2026-12-06 — PO receipts S4: the purchase order photo gallery** (branch
+  `feature/po-receipts-attachments`). Migration `0042_purchase_order_photo_storage.sql`
+  creates the private `attachments` bucket — 300 KiB, JPEG/PNG/WebP — and its three
+  `storage.objects` policies: members read, owner and staff insert, owner and staff
+  delete, with the delete policy itself refusing a path a receipt cites (R10). The
+  migration is hand-written rather than generated, because the bucket and its
+  policies are Supabase storage rather than Drizzle tables; only its journal entry
+  was added, so the schema the Drizzle snapshots describe is unchanged.
+
+  The order panel gains a Photos section (R4, R11). A picked file is decoded with
+  `createImageBitmap` (EXIF orientation applied), drawn on a white matte and
+  re-encoded as JPEG, stepping quality 0.8 → 0.4 and then the longest edge
+  1600 → 1040 px until the blob is at or under 300 KiB; the bytes are new, so EXIF
+  and GPS are gone. The browser then asks the server for a path and a short-lived
+  signed upload URL, PUTs the blob and reports back. `confirmPhotoUpload` re-checks
+  the MIME type, both dimensions and the byte count, verifies the stored object and
+  its size through the Storage API before any row exists, and signs the preview so
+  it appears without a reload. The bucket's own limits refuse an oversized or
+  wrong-typed object even when the browser skips its downscale. Previews are plain
+  `<img>` elements with explicit width and height over short-lived signed URLs, so
+  no photo passes through Vercel's image optimiser.
+
+  Removal deletes the row first, which is what makes the evidence foreign key the
+  authority: a cited photo comes back as “Used by RCPT-0007” and keeps its place,
+  and the object is removed only after its row is gone. A staff member can remove
+  only the photos they added, through the table's delete policy. The order list now
+  reads `photoCount` from one lateral count per order and shows it as a Photos
+  column, and as a card figure on phones (R4).
+
+  Verified: `tests/unit/photo-input.test.ts` (10 cases — the sizing maths including
+  a hairline image, the path shape and its refusals, the MIME/extension agreement,
+  and the three request schemas) and `tests/db/order-photos.test.ts` (9 cases
+  against real Postgres — listing in created order with `citedBy: ["RCPT-0007"]`,
+  the count of 2, the refusal naming the receipt, the raw `delete` refused with
+  `23503`, a staff member refused on a colleague's photo, another business seeing
+  nothing, a foreign-business path refused with `23514`, and an uncited photo
+  removed with its path returned). `npm run db:migrate` applied 1 migration, 43
+  tracked.
+
+  The bucket and its policies were exercised against local Supabase
+  (`local/photo-storage-check.mjs`, local only, 9/9): the demo owner signs in,
+  uploads an object into a real order's folder, a signed read URL serves it back as
+  `200 image/jpeg`, a 400 KB object is refused by the bucket, and an uncited object
+  can be removed and is gone afterwards.
+
+  Not done: the downscale is browser code and was not exercised in a browser, so
+  the 1600 px / 300 KiB result and the gallery's buttons are not yet observed — the
+  contract on either side of the canvas is tested, not the canvas loop itself, and
+  the panel's Photos section was not clicked through. Captions are stored but not
+  editable, photos are not reordered, and the six-photo cap is enforced by the
+  route's count rather than by a test that fills an order. Committed on this
+  branch.
+
+- **2026-12-06 — PO receipts S3: the receipts list** (branch
+  `feature/po-receipts-attachments`, committed as `5fa69da`). `/receipts` lists every receipt
+  newest first (R3): number, purchase order, supplier, received date and receiver,
+  line count, the damaged and rejected quantities, the cited photo count and, for an
+  owner only, the accepted value. Search covers the receipt number, the order number
+  and the supplier at once; a supplier filter and a received-date range sit beside it
+  (D7), with no bulk actions and no export. The damage, value and photo counts come
+  from two laterals over the receipt's own lines rather than from the join, so a
+  two-line receipt counts two lines and a photo cited by one line counts once. Money
+  is omitted in the query for staff and viewers (R7) exactly as on the document, so
+  the list and the sheet agree about what the reader may see. `src/lib/receipt-input.ts`
+  turns the URL into the three optional filters — a real calendar date, a
+  uuid-shaped supplier, and a backwards range turned around rather than emptied — and
+  has its own unit test, because a hand-edited link is an input too.
+
+  The rail does not gain a tenth destination: `/receipts` sits in Purchase orders'
+  `also` list, because a receipt is the paper an order produces. Entry links do:
+  the purchase orders header gains a Receipts button for every role, and each
+  delivery in the order panel's Deliveries group now leads with its number, linked
+  to the document (`PurchaseReceipt.number`, read from `receipt_number` in the same
+  query). The list caps at the 100 most recent receipts and says so.
+
+  Verified against real data: `tests/db/receipts-list.test.ts` (9 cases) reads three
+  committed receipts through `listReceipts`/`getReceiptsPage` as the application role
+  — exact counts and `16.50` accepted value for a two-line receipt, one photo from
+  one evidence row, search by receipt number, order number and supplier plus a prefix,
+  a supplier filter, a date range whose last day is counted whole, newest first, no
+  money at all for staff and viewer reads, another business's receipt absent, and the
+  filter offering only suppliers who have one. `npm run check` 0, `npm run test` 370
+  passed in 53 files, `npm run test:db` 241 in 23, `npm run build` 0 with `/receipts`
+  in the route list, `secrets:check ok`.
+
+  Rendered signed-in against the dev server (`local/receipts-list-check.mjs`, local
+  only): `/receipts` answered 200 with the Receipts heading, the search field and the
+  empty state, because the demo business has no receipts left after the S2 print
+  fixture was cleaned up; `/purchase-orders` showed the new Receipts link in its
+  header. So the route, its query and the entry link are proven to render — but not
+  a populated table, a supplier filter or a date range in a browser: those are
+  covered by the database test above and were not clicked through. The one console
+  error on every page is a 404 for `/favicon.ico`, which the app has never had.
+
+  Not done: the date range compares against the database's timezone while the row
+  prints the browser's, so a receipt received within a few hours of midnight can fall
+  on the next day in the list while still being inside the range — there is no
+  business timezone setting to settle that yet. The phone cards and the filter sheet
+  are the shared components the other lists use, unchanged. Nothing committed.
+
+- **2026-12-06 — PO receipts S2: the receipt document and its print stylesheet**
+  (branch `feature/po-receipts-attachments`, uncommitted; `cd7c118` carries S1).
+  `/receipts/[id]` renders one receipt as the A4 sheet (R2): wordmark or letterhead,
+  supplier, purchase order and dates, delivered-by and received-by, the line table
+  with ordered / received / accepted / damaged / rejected, unit cost and accepted
+  value for an owner, the written-off total, a section per line that came in damaged
+  or rejected with its reason, and signature lines. `src/lib/receipts.ts` reads it
+  from the receipt, its order, the supplier and `business_document_settings`, with
+  the defaults coalesced so a business without a settings row still prints. Money is
+  omitted in the query for anyone but an owner (R7) and can then be hidden for the
+  owner's own copy by `receipt_show_amounts`; the staff sheet is a complete document
+  with quantity columns and no money columns. The receiver's name comes from the
+  existing `private.business_members_list` lateral, so nothing reads `auth.users`
+  directly and an account that has left the team prints no name rather than a blank.
+  Print rules are explicit (R12) rather than inherited: a named `@page receipt` gives
+  A4 with 12 mm margins, the sheet drops its screen border, shadow and padding, the
+  toolbar and hint are hidden, the table stops scrolling and the letterhead, parties,
+  totals, signatures and discrepancies are kept off a page break. Printing is
+  `window.print()` in a small client button: no server renderer and no stored PDF.
+  `formatDay`/`formatMoment` moved to `src/lib/format-dates.ts` so the panel and the
+  document read one date one way.
+
+  Verified: a rolled-back data check (`local/check-receipt-document.ts`, local only)
+  against the real schema received a delivery with 7.5 accepted / 2.5 damaged at
+  $4.50, and read back `RCPT-0001`, delivered-by, "Amina Haddad" as receiver, $33.75
+  accepted against $11.25 written off, the reason, the letterhead defaults, an
+  unknown id returning null, and the same receipt with no money at all when read as
+  staff — then rolled the whole thing back, so demo data is untouched. `npm run
+check` 0, `npm run test` 367 passed in 52 files, `npm run test:db` 232 in 22,
+  `npm run build` 0 with `/receipts/[id]` in the route list, `secrets:check ok`.
+
+  The paper was then compared with the preview for real (`local/print-check.mjs`,
+  `local/print-measure.mjs`, local only). `local/print-fixture.ts` built three
+  receipts — 6, 14 and 40 lines, one of them a part delivery with damage and a
+  rejection — and the route was rendered by Playwright at A4 width and printed to
+  PDF through Chromium, then read back twice: from the PDF's own text matrices and
+  from the rendered page's pixels. Both readings agree. The page is 209.9 × 297 mm
+  with 12 mm margins on all four sides; the 6- and 14-line receipts print on one
+  page and the 40-line one on three, with the table's head repeated on every page
+  and no row split across a break — a receipt that runs to more than one page
+  carries no page number, because the print pipeline cannot place one without a
+  margin box Chrome does not implement. The toolbar, hint, rail and top bar are absent
+  from the paper, the tinted table head prints, and the summary block stays on the
+  same page as the last rows. The screen sheet and the paper share one text column —
+  703 px — because the screen padding is now the print margin of 12 mm rather than
+  22 px, so a line wraps in the same place in both, and a 40-line receipt is the
+  only case that differs at all, by pagination the preview has no equivalent for.
+  Everything the fixture wrote was removed afterwards and every affected demo table
+  compared before and after: no drift, and the receipt counter back to no row.
+
+  That check changed three things. The unused `receipt_include_evidence` setting was
+  dropped: nothing prints a photo appendix yet, so the toggle promised a document
+  the sheet cannot produce. 0041 is unreleased and was edited in place (re-apply,
+  then `db:migrate` applied 1 and 0); the type, the query and the schema test lost
+  the field with it. The line table gained an `sr-only` caption. And the copy with no
+  money columns no longer says so: "Amounts are not shown on this copy" was printed
+  on the sheet a staff member hands a supplier, announcing an omission on a document
+  that is meant to read as complete for its reader; the summary simply has no totals
+  block instead. Rows also refuse to split across a page break.
+
+  Not done: no physical print and no native print-dialog preview — the PDF came from
+  Chromium's own print pipeline, which is the engine the dialog uses, but the
+  checkbox a person sees ("Background graphics" is off by default there) was not
+  exercised. The logo waits for the branding upload (S6), the photo appendix for the
+  gallery and signed URLs (S4), and nothing links to this route until the receipts
+  list lands (S3). A receipt note is not printed because nothing writes
+  `purchase_receipts.notes` yet. Nothing committed.
+
+- **2026-12-06 — PO receipts S1: the schema a printed receipt needs** (branch
+  `feature/po-receipts-attachments`, uncommitted; the agreed scope is
+  `local/prototypes/po-receipts/scope.html`, decisions D1–D10). Migration `0041`
+  (42 tracked) adds `purchase_receipts.receipt_number` — `RCPT-0001`, unique per
+  business, backfilled in received order and the counter seeded from the result — and
+  `delivered_by`; adds `business_receipt_counters`, `purchase_order_attachments`,
+  `purchase_receipt_line_evidence` and `business_document_settings`, each with RLS,
+  grants and checks that pin a storage or logo path to its own tenant; and recreates
+  `private.receive_purchase_order` to accept `p_delivered_by` and `p_evidence`,
+  allocate the number from the counter only after every validation has passed, and
+  link evidence rows in the same transaction. The three-argument call still resolves
+  because the new arguments are defaulted, and the return gains `receipt_number` for
+  the replay case. The demo reset now clears evidence, photos, the counter and
+  document settings, so a reset business starts again at `RCPT-0001`. A cited photo
+  cannot be deleted: the evidence foreign key is RESTRICT, which is R10 in the
+  database rather than in a screen. Verified: `db:migrate` applied 1 migration, 42
+  tracked, a second run applied 0; `npm run test:db` 232 passed in 22 files,
+  including the 16 new cases in `tests/db/receipt-documents.test.ts` — first receipt
+  consecutive numbers read from the business counter, two committed concurrent
+  deliveries numbered in sequence with the second queued on the counter row, a
+  replay returning the same
+  id and number with the counter unchanged, a refused over-receipt spending no
+  number, a photo from another order and a photo from another business both refused
+  with "attachment not on this order" and no receipt written, a cited photo refused
+  with `23503` while an unreferenced one deletes, the storage path/type/size/
+  dimension checks, settings writable by an owner and refused for staff, and the
+  reset clearing all five tables then renumbering from one. `npm run check` 0,
+  `npm run test` 366 passed in 52 files, `npm run build` 0, `secrets:check ok`. The
+  existing receiving, ledger and tenant-isolation tests pass unchanged (their
+  three-argument calls run through the new defaults). Not done: no route, query or
+  screen reads any of this yet (S2–S6), nothing applied to hosted, nothing
+  committed.
+
+  Re-reviewed before commit. The two attachment path checks collapsed into one that
+  pins the tenant, the order and the file name; the counter lost an `updated_at`
+  nothing read; the receive body lost a second over-receipt check the locked first
+  read had already made unreachable, and now writes evidence in a single
+  `INSERT … SELECT DISTINCT` instead of aggregating into an array first. The
+  numbering tests read their base from the counter instead of asserting `RCPT-0001`,
+  so the file is order-independent. Re-verified: `db:migrate` applied 1 then 0,
+  `db:seed` twice in a row (239 products, 238 movements, 4 orders both times, no
+  receipt rows touched), `test:db` 232 in 22 files, the receipts file twice back to
+  back so the second run starts from a non-zero counter, `check` 0, `test` 366 in 52
+  files.
+
 - **2026-12-04 — Local Supabase replaces compose Postgres; the auth shim and sync path are deleted** (branch `feat/local-supabase-migration`, unmerged).
   `supabase@3.5.0` is pinned and `supabase start` provides Postgres 17, GoTrue,
   Storage, PostgREST and Inbucket on 54321–54324. All 14 accounts were recreated

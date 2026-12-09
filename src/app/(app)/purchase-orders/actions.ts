@@ -189,12 +189,18 @@ export async function recordReceipt(
       damaged: damaged[index] ?? "",
       rejected: rejected[index] ?? "",
       reason: reasons[index] ?? "",
+      // The picker posts one repeated field per line, so a photo taken for a line
+      // arrives beside that line's quantities and nowhere else.
+      photos: formValues(formData, `photos-${lineId}`).slice(0, 2),
     }))
     .filter((line) => !isEmptyDeliveryLine(line));
 
   const parsed = receiptSchema.safeParse({
     orderId: formValue(formData, "orderId"),
     idempotencyKey: formValue(formData, "idempotencyKey"),
+    // The delivery's own photos, posted once after the lines; a line's photos travel
+    // with that line.
+    deliveryPhotos: formValues(formData, "deliveryPhoto"),
     lines,
   });
   if (!parsed.success) {

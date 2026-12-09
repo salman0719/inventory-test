@@ -208,6 +208,99 @@ The movement ledger is the source of truth. Decide and document how opening bala
 - received_at
 - notes
 - received_by (nullable)
+- receipt_number: `RCPT-0001`, unique with `business_id` (0041)
+- delivered_by (nullable): who handed the goods over, 1–120 characters once trimmed
+  (0041, decision D9)
+- idempotency_key: one key per submit, unique with `business_id`
+
+A receipt is append-only: `authenticated` holds no INSERT, UPDATE or DELETE grant,
+and `private.receive_purchase_order` is the only writer. The number is allocated in
+that transaction from `business_receipt_counters`, so a repeat submit returns the
+first receipt and its number without consuming another, and two receivers queue on
+the counter row instead of drawing the same number. Numbers are never reused, and a
+refused delivery does not spend one; existing rows were numbered in received order
+by `0041`.
+
+### business_receipt_counters
+
+- business_id (primary key)
+- last_number (default 0)
+
+One row per business, created with its first receipt. `UPDATE … RETURNING
+last_number` is the lock — never `max(receipt_number) + 1`. Members may read it; only
+the receiving function writes it, and the demo reset deletes it with the receipts so
+numbering restarts at `RCPT-0001`.
+
+### purchase_order_attachments
+
+- id
+- business_id
+- purchase_order_id (composite FK to `purchase_orders (business_id, id)`)
+- purchase_order_line_id (nullable; composite FK to `purchase_order_lines`)
+- storage_path: `{business_id}/purchase-orders/{order_id}/{uuid}.jpg`
+- mime_type: JPEG, PNG or WebP (no SVG, decision D8)
+- size_bytes: at most 307,200 (300 KiB)
+- width, height: at most 1600 px on each edge (decision D10)
+- caption (nullable, up to 200 characters)
+- created_by, created_at
+
+A photo has one scope. With `purchase_order_line_id` set it was taken for that line
+(at most two); null means it belongs to the delivery as a whole (at most three).
+Photos belong to the order so they can be uploaded while the delivery is being
+received, but each is cited by exactly one receipt, so the sheet prints it once —
+the earlier order-wide gallery cited every photo from every delivered line and
+printed the same two photos once per line. Objects live in the private `attachments`
+bucket and are shown through short-lived signed URLs; the app never renders them
+through an image optimiser. Checks pin the path to the row's own business and order,
+and to the downscaled limits, because the browser is not the authority.
+`authenticated` may insert (as itself, owner or staff) and delete (owner any, staff
+only its own), never update. The two-per-line and three-per-delivery caps are route
+rules repeated by the receiving function, not database constraints; a photo line
+deleted by a draft edit takes its photos with it (cascade).
+
+### purchase_receipt_line_evidence
+
+- id
+- business_id
+- receipt_line_id (composite FK to `purchase_receipt_lines`)
+- attachment_id (composite FK to `purchase_order_attachments`)
+- created_at
+
+Unique on `(receipt_line_id, attachment_id)`: linking, not copying. The attachment
+side is `ON DELETE RESTRICT`, so a photo a receipt cites cannot be removed from the
+order (R10); the receipt side cascades. Written only by the receiving function, in
+the transaction that writes the line, and only for a photo taken for that same order
+line: the function refuses a photo scoped to another line, and one a receipt already
+cites.
+
+### purchase_receipt_photos
+
+- id
+- business_id
+- receipt_id (composite FK to `purchase_receipts`)
+- attachment_id (composite FK to `purchase_order_attachments`, RESTRICT)
+- created_at
+
+Unique on `(receipt_id, attachment_id)`: the delivery's own photos, cited by the
+receipt rather than by a line, so the sheet prints them once after the lines. Written
+only by `private.receive_purchase_order` in the same transaction as the receipt;
+members may read. The demo reset removes them with the receipt.
+
+### business_document_settings
+
+- business_id (primary key)
+- logo_path: `{business_id}/branding/…`, PNG or WebP
+- document_address, abn, document_email: the printed letterhead; the address is
+  also the future Reply-To
+- receipt_footer
+- receipt_show_amounts, receipt_show_signatures (booleans, default true). A
+  toggle for printing the photo appendix is not here yet: it arrives with the
+  appendix itself, so no setting can promise something the document cannot print.
+
+One row per business (decision D6), created by the settings screen on first save; a
+business without one falls back to the wordmark and the defaults. Owner-only writes.
+`receipt_show_amounts` can hide money for an owner but can never reveal it to staff
+or a viewer — that stays the role rule of decision 0018.
 
 ### purchase_receipt_lines
 
@@ -243,12 +336,15 @@ Never let an ordinary product edit silently change stock quantity.
 The receiving operation should:
 
 1. Lock or otherwise safely coordinate the purchase order and relevant lines.
-2. Validate the requested received quantities.
-3. Insert a receipt and receipt lines.
-4. Insert stock movements for actual received quantities.
-5. Update any stock cache if one exists.
-6. Recalculate line outstanding quantities and order status.
-7. Commit atomically.
+2. Validate the requested received quantities, the discrepancy reason and the
+   evidence photos (each must belong to this business and this order).
+3. Take the next receipt number from the business counter (`UPDATE … RETURNING`),
+   then insert the receipt and its lines.
+4. Link the chosen photos to their receipt lines, without copying an object.
+5. Insert stock movements for accepted quantities only.
+6. Update any stock cache if one exists.
+7. Recalculate line outstanding quantities and order status.
+8. Commit atomically.
 
 Test concurrent receiving and duplicate submission protection if feasible.
 

@@ -87,6 +87,7 @@ export function OrderPanelColumn() {
           return (
             <PurchaseOrderPanel
               detail={data.detail}
+              photos={data.photos}
               currency={data.currency}
               saved={data.saved}
               closeHref={closeHref}

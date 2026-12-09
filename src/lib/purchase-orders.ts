@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { recordActivity } from "./activity";
 import { runInTenant, withTenant } from "./db";
+import { listOrderPhotos, type StoredOrderPhoto } from "./order-photos";
 import type {
   OrderStatus,
   PurchaseOrderInput,
@@ -33,6 +34,8 @@ export type PurchaseOrderSummary = {
   closeReason: string | null;
   lineCount: number;
   receivedLines: number;
+  /** Photos of what arrived, so the list can show the gallery's count (R4). */
+  photoCount: number;
   /** What arrived unusable on this order's deliveries, across the lines. */
   damaged: string;
   rejected: string;
@@ -74,6 +77,8 @@ export type PurchaseReceiptLine = {
 
 export type PurchaseReceipt = {
   id: string;
+  /** The number on the printed receipt, so the panel can point at the paper. */
+  number: string;
   receivedAt: string;
   lineCount: number;
   /** What arrived, across the lines. */
@@ -157,6 +162,7 @@ function selectSummary(canSeePrices: boolean): string {
          count(l.id) filter (
            where l.received_quantity >= l.quantity_ordered
          )::int as received_lines,
+         ph.photo_count,
          ${canSeePrices ? "coalesce(sum(l.quantity_ordered * l.unit_cost), 0)::numeric(12, 2)::text" : "null::text"}
            as total_value,
          w.damaged, w.rejected, w.damaged_value, w.rejected_value
@@ -165,6 +171,12 @@ function selectSummary(canSeePrices: boolean): string {
     left join purchase_order_lines l
       on l.business_id = po.business_id and l.purchase_order_id = po.id
     left join lateral (${writtenOff}) w on true
+    left join lateral (
+      select count(*)::int as photo_count
+        from purchase_order_attachments a
+       where a.business_id = po.business_id
+         and a.purchase_order_id = po.id
+    ) ph on true
 `;
 }
 
@@ -173,7 +185,7 @@ function selectSummary(canSeePrices: boolean): string {
  * wherever the summary is grouped.
  */
 const GROUP_BY_ORDER =
-  "group by po.id, s.name, w.damaged, w.rejected, w.damaged_value, w.rejected_value";
+  "group by po.id, s.name, w.damaged, w.rejected, w.damaged_value, w.rejected_value, ph.photo_count";
 
 type SummaryRow = {
   id: string;
@@ -189,6 +201,7 @@ type SummaryRow = {
   close_reason: string | null;
   line_count: number;
   received_lines: number;
+  photo_count: number;
   damaged: string;
   rejected: string;
   total_value?: string | null;
@@ -211,6 +224,7 @@ function toSummary(row: SummaryRow): PurchaseOrderSummary {
     closeReason: row.close_reason,
     lineCount: row.line_count,
     receivedLines: row.received_lines,
+    photoCount: row.photo_count,
     damaged: row.damaged,
     rejected: row.rejected,
     totalValue: row.total_value ?? null,
@@ -349,6 +363,8 @@ export async function getOrderPanel(
   mode: "create" | "edit" | "detail";
   detail: PurchaseOrderDetail | null;
   options: OrderFormOptions | null;
+  /** The order's photos with their stored paths; the route signs them. */
+  photos: StoredOrderPhoto[];
 }> {
   return withTenant(userId, async (client) => {
     // A staff member can read an order but never open the editor, whose options
@@ -374,7 +390,10 @@ export async function getOrderPanel(
       mode === "detail"
         ? null
         : await getOrderFormOptions(userId, businessId, client);
-    return { mode, detail, options };
+    const photos = detail
+      ? await listOrderPhotos(userId, businessId, detail.order.id, client)
+      : [];
+    return { mode, detail, options, photos };
   });
 }
 
@@ -423,6 +442,7 @@ export async function getPurchaseOrder(
 
     const receipts = await client.query<{
       id: string;
+      receipt_number: string;
       received_at: Date;
       line_count: number;
       quantity: string;
@@ -430,7 +450,8 @@ export async function getPurchaseOrder(
       damaged: string;
       rejected: string;
     }>(
-      `select r.id, r.received_at, count(rl.id)::int as line_count,
+      `select r.id, r.receipt_number, r.received_at,
+              count(rl.id)::int as line_count,
               coalesce(sum(rl.quantity_received), 0)::text as quantity,
               coalesce(sum(rl.quantity_accepted), 0)::text as accepted,
               coalesce(sum(rl.quantity_damaged), 0)::text as damaged,
@@ -508,6 +529,7 @@ export async function getPurchaseOrder(
       })),
       receipts: receipts.rows.map((row) => ({
         id: row.id,
+        number: row.receipt_number,
         receivedAt: row.received_at.toISOString(),
         lineCount: row.line_count,
         quantity: row.quantity,
@@ -878,6 +900,14 @@ export async function receiveDelivery(
     })),
   );
 
+  // The evidence map is keyed by order line, because that is what the receiving
+  // form knows; the function links it to the receipt line it writes (R5). The
+  // delivery's own photos travel separately, because they prove no single line.
+  const evidence: Record<string, string[]> = {};
+  for (const line of input.lines) {
+    if (line.photos.length > 0) evidence[line.lineId] = line.photos;
+  }
+
   try {
     return await withTenant(userId, async (client) => {
       const owned = await client.query<{ order_number: string }>(
@@ -893,8 +923,17 @@ export async function receiveDelivery(
 
       const result = await client.query<{ receipt_id: string; status: string }>(
         `select receipt_id, status
-           from private.receive_purchase_order($1, $2::jsonb, $3::uuid)`,
-        [input.orderId, payload, input.idempotencyKey],
+           from private.receive_purchase_order(
+             $1, $2::jsonb, $3::uuid, $4::text, $5::jsonb, $6::jsonb
+           )`,
+        [
+          input.orderId,
+          payload,
+          input.idempotencyKey,
+          null,
+          JSON.stringify(evidence),
+          JSON.stringify(input.deliveryPhotos),
+        ],
       );
       const row = result.rows[0];
       if (!row) {
