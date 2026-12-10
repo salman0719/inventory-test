@@ -10,10 +10,15 @@ else: it covered the list, its Close link sat in the header, and its actions wer
 the last thing in the scroll. The chosen sheet keeps the record's identity and
 its buttons within reach of a thumb.
 
-One DOM tree serves both: the same wrapper is `fixed inset-x-0 bottom-0` below
-900px and `static … col-start-2 row-start-1 sticky top-3` above it. A second tree
-would duplicate every form, link, id and server action in the panel, and the
-panels are not small.
+One DOM tree serves both: the same wrapper is `max-[899px]:fixed inset-x-0
+bottom-0` below 900px and `sticky top-[58px] … col-start-2 row-start-1
+max-h-[calc(100dvh-70px)] overflow-y-auto` above it. A second tree would duplicate
+every form, link, id and server action in the panel, and the panels are not small.
+
+Amended 2026-12-10: the column was `sticky top-3` with no height cap, so a panel
+taller than the screen scrolled its own head off the top and a short one pinned
+under the 46px app header. It now pins below the header and scrolls inside itself
+(`docs/implementation-status.md`, 2026-12-10).
 
 Measured on the dev server at 390×844 with a stock row open: the sheet is 540px
 tall (304–844) because its content is shorter than the cap, `max-height` reads

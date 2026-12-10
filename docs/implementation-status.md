@@ -499,6 +499,28 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
 
 Add date, task, verification method, and result.
 
+- **2026-12-10 — the desktop detail panel stays pinned, and a long panel scrolls
+  inside itself** (branch `sticky-detail-panels`). The four list screens' panel was
+  `position: sticky`, but a panel taller than the screen scrolled its own head out
+  of the top, and a short one pinned at 12px, under the 46px app header — so in the
+  two cases an operator meets most, it did not read as pinned. The column now pins
+  at `top-[58px]` (46px header plus a 12px gap) and its height is capped at
+  `calc(100dvh - 70px)`, with its own scroll; `PanelFrame` keeps the head and the
+  footer still and scrolls the details between them from 900px up as well, instead
+  of switching to a plain block. The order form panel, which is not a `PanelFrame`,
+  scrolls in the column itself. The base position is now `max-[899px]:fixed`
+  instead of `fixed` plus `min-[900px]:static`, so the column has one position at
+  900px and above. Measured in Chromium 1280×800 with the built stylesheet on a
+  copy of the panel's markup (the dev server was not up this session, so this is
+  not a walk of the running app): with a 900px panel body the column is 730px tall
+  and its top stays at 58 after scrolling (it was −212 before), the body scrolls
+  262px with the footer held at 740–780, and at the end of the page it settles at
+  50 rather than pushing past the list; with a 300px body the panel is 392px and
+  stays at 58. At 390×844 the sheet is still `fixed` at 118–844 (86vh). Gates:
+  `npm run check` 0, `npm run test` 423 passed in 59 files, `npm run build` 0,
+  `npm run secrets:check` ok. Not done: a walk of the four screens with a seeded
+  database, and a real-device run.
+
 - **2026-12-09 — receipt lines read as ordered, before, received, total, due**
   (branch `feature/po-receipts-attachments`, commits `ec13671`, `0afdbdd`,
   `d7a9e4d`). A second delivery printed only its own quantities, so a line that had

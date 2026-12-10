@@ -208,7 +208,13 @@ describe("the detail panel", () => {
     expect(sheet().getAttribute("role")).toBeNull();
     expect(sheet().getAttribute("aria-modal")).toBeNull();
     expect(sheet().getAttribute("tabIndex")).toBeNull();
-    expect(sheet().className).toContain("min-[900px]:static");
+    // Pinned under the app header and capped to the screen, so a long panel does
+    // not scroll its own head out of view (2026-12-10).
+    expect(sheet().className).toContain("min-[900px]:sticky");
+    expect(sheet().className).toContain("min-[900px]:top-[58px]");
+    expect(sheet().className).toContain(
+      "min-[900px]:max-h-[calc(100dvh-70px)]",
+    );
     expect(sheet().className).toContain("min-[900px]:transition-none");
     // No sheet on the wide layout, so there is nothing to slide out.
     expect(sheet().className).not.toContain("translate-y-[105%]");
