@@ -314,6 +314,30 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   auth panel, where the old boxes were already 40 px. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
   `max-w-*`.
+- Dictation, 2026-12-10: `Input` and `Field` take a `dictation` prop, off by
+  default. No screen turns it on yet: which fields should offer a microphone is
+  still open, so the capability is committed and waits for that decision. When the
+  prop is on, `src/components/ui/dictation.tsx` renders a microphone to the right
+  of the control, outside its border, in a 4 px gap; the control gives up that
+  width, so a box that dictation can fill is narrower than one that cannot. The
+  words are written at the caret through the input's own value setter plus an
+  `input` event, so a controlled field sees a normal `onChange` and an uncontrolled
+  one updates as if typed into. The spoken text respects `maxLength`. The button is
+  a client component, so the thirty-odd fields that do not dictate ship no extra
+  JavaScript and no extra wrapper. Both shapes place the button the same way, so
+  the eye does not have to learn two rules: outside the box, to its right, level
+  with its first line. A multi-line box gets nothing drawn over its scrollbar or
+  its first line. Two fields were tried during the review, the close-short reason
+  (`<Input dictation>`) and the draft order's Notes box (`<Field dictation>`); both
+  props were removed again when the capability was committed.
+  The types come from local declarations because `lib.dom` has no Web Speech API.
+  While it listens the button keeps its 26 px, and the microphone becomes a stop
+  mark in the same place and size, drawn in the accent colour. The mark holds for
+  the whole session, so the button always says what a click will do. The listening
+  sentence sits after the row that holds the control and the button, and the row and
+  sentence share one column of their own: the message grows the page without moving
+  the button, and the `gap` of the field or form that holds it never opens a second
+  gap above the sentence.
 - Checkboxes, 2026-11-30 (72bbd52): `src/components/ui/checkbox.tsx` holds
   `Checkbox` at `sm` 14, `md` 16 and `lg` 20 px, with `accent-accent` and the
   disabled opacity named once. The reorder group's row and select-all boxes,

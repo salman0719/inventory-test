@@ -1,4 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
+import {
+  DictationButton,
+  DictationMessage,
+  DictationProvider,
+} from "@/components/ui/dictation";
 
 /**
  * One field shape for the whole app.
@@ -52,9 +57,12 @@ const SIZES: Record<FieldSize, string> = {
   lg: "px-2.5 text-[13px]",
 };
 
-/** Multi-line fields carry their own padding instead of a fixed height. */
+/**
+ * Multi-line fields carry their own padding instead of a fixed height. `min-w-0`
+ * lets one sit beside a dictation button and still shrink to the room left.
+ */
 const TEXTAREA =
-  "w-full rounded border px-2 py-1.5 text-[13px] text-ink outline-none disabled:bg-panel disabled:text-ink-muted";
+  "w-full min-w-0 rounded border px-2 py-1.5 text-[13px] text-ink outline-none disabled:bg-panel disabled:text-ink-muted";
 
 /** The control shape alone, for a field that brings its own behaviour. */
 export function fieldClass({
@@ -79,24 +87,71 @@ export function fieldClass({
     .join(" ");
 }
 
-/** A single-line text or number field. `mono` marks a code or a quantity. */
+/**
+ * The room the microphone takes on the right of a control. The button sits next
+ * to the control, not inside it, in a 4 px gap, and the control gives up that
+ * width: a text box that dictation can fill is narrower than one that cannot.
+ * `min-w-0` lets the control shrink inside the row, since a flex item otherwise
+ * refuses to go below its natural width.
+ */
+const DICTATION_ROW = "flex gap-1";
+const DICTATION_CONTROL = "min-w-0 flex-1";
+
+/**
+ * A single-line text or number field. `mono` marks a code or a quantity.
+ *
+ * `dictation` puts a microphone to the right of the field, outside its border; it
+ * is off by default and nothing shows unless a screen asks for it. The field sits
+ * in a row only when the button is on, so the layout of the thirty-odd fields that
+ * do not dictate is unchanged. A field the browser or the app has disabled, or one
+ * that is read-only, gets a disabled microphone rather than a button that can only
+ * refuse.
+ */
 export function Input({
   size = "md",
   mono = false,
   invalid = false,
+  dictation = false,
   className,
   ...rest
 }: Omit<ComponentProps<"input">, "size"> & {
   size?: FieldSize;
   mono?: boolean;
   invalid?: boolean;
+  /** Show the microphone, and take dictation into this field. */
+  dictation?: boolean;
 }) {
-  return (
+  const field = (
     <input
       {...rest}
       aria-invalid={invalid || undefined}
-      className={fieldClass({ size, mono, invalid, className })}
+      className={fieldClass({
+        size,
+        mono,
+        invalid,
+        className: dictation
+          ? [className, DICTATION_CONTROL].filter(Boolean).join(" ")
+          : className,
+      })}
     />
+  );
+
+  if (!dictation) return field;
+
+  // A span, not a div: `Field` wraps its control in a label, and a label may only
+  // hold phrasing content. The row and the sentence share a column of their own, so
+  // the gaps of whatever holds the field (`Field`'s own 4 px, or a form's) never
+  // reach between the box and the sentence; the sentence keeps its 4 px of margin.
+  return (
+    <DictationProvider disabled={rest.disabled || rest.readOnly}>
+      <span className="flex flex-col">
+        <span data-dictation-root className={`${DICTATION_ROW} items-center`}>
+          {field}
+          <DictationButton />
+        </span>
+        <DictationMessage />
+      </span>
+    </DictationProvider>
   );
 }
 
@@ -120,12 +175,19 @@ export function Select({
   );
 }
 
+/**
+ * A multi-line field. It takes no microphone of its own: a `Field` with `dictation`
+ * puts the button beside the box, at the top, so the caret's first line is never
+ * covered and the box's scrollbar stays clear of the button.
+ */
 export function Textarea({
   invalid = false,
   className,
   rows = 3,
   ...rest
-}: ComponentProps<"textarea"> & { invalid?: boolean }) {
+}: ComponentProps<"textarea"> & {
+  invalid?: boolean;
+}) {
   return (
     <textarea
       {...rest}
@@ -161,21 +223,49 @@ export function ErrorText({
  * A label, its control and an optional hint. The control is the child, so the
  * label stays associated the accessible way — by wrapping it — without an id on
  * every field.
+ *
+ * `dictation` puts the microphone to the right of the control, outside its border
+ * and level with its first line; the control gives up that width. The field it
+ * dictates into is the control inside this label — the label holds exactly one.
  */
 export function Field({
   label,
   hint,
+  dictation = false,
   children,
 }: {
   label: ReactNode;
   hint?: ReactNode;
+  /** Put a microphone at the right of the label row. */
+  dictation?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <label className="flex flex-col gap-1">
+  // The control and its button share a row, and the button is pinned to the top so
+  // it sits level with a text box's first line rather than its middle. The row and
+  // the sentence are one child, so the `gap-1` below spaces the label, that child
+  // and the hint, and never the sentence from its own box.
+  const content = (
+    <label
+      data-dictation-root={dictation ? "" : undefined}
+      className="flex flex-col gap-1"
+    >
       <span className={labelClass}>{label}</span>
-      {children}
+      {dictation ? (
+        <span className="flex flex-col">
+          <span className={`${DICTATION_ROW} items-start`}>
+            {children}
+            <DictationButton />
+          </span>
+          <DictationMessage />
+        </span>
+      ) : (
+        children
+      )}
       {hint ? <span className={hintClass}>{hint}</span> : null}
     </label>
   );
+
+  if (!dictation) return content;
+
+  return <DictationProvider>{content}</DictationProvider>;
 }

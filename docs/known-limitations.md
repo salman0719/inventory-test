@@ -547,3 +547,25 @@ item. Those numbers are links on screen only; the printed sheet is unchanged.
 | Before and Due are computed from receipts earlier in `(received_at, receipt_number)` order  | low      | The comparison uses the receipt's own date and number, not today's totals, so a reprint shows the columns the receipt had on the day it was issued | No           | By design     |
 | The earlier number is an 8px link inside the sheet and gets no tap padding                  | low      | The phone view shows the same document; zoom to open a number, or open the earlier receipt from the receipts list                                  | No           | By design     |
 | The printed cell was checked only in Chromium's A4 PDF                                      | low      | The receipt rules are plain print media with no vendor prefixes; check one other browser before a hosted demo                                      | No           | Until checked |
+
+## Dictation in fields — 2026-12-10
+
+`Input` and `Field` take a `dictation` prop, off by default, and no screen turns it
+on yet: which fields should offer a microphone is still an open decision. When the
+prop is on, a microphone writes what it hears at the caret; while it listens, that
+microphone becomes a stop mark in the same place and size, and a short sentence says
+it is listening. Both shapes put the button outside the control, to its right, with
+a gap the control gives up: a box that can dictate is narrower than one that cannot.
+The button sits level with the first line, so a multi-line box keeps its scrollbar
+and its first line clear. It was tried on the close-short reason and the draft
+order's Notes box, and both props were removed again after the review. It uses the
+browser's own Web Speech API; no audio leaves the page to this app's server.
+
+| Limitation or risk                                                                                      | Severity | Workaround                                                                                                     | Blocks demo? | Status                |
+| ------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- | ------------ | --------------------- |
+| Dictation was not yet used with a real microphone; only the build, the types and the rules were checked | high     | Dictate one short reason in Chrome on the machine that will run the demo before relying on it                  | No           | Unverified 2026-12-10 |
+| Chromium sends the recorded audio to Google's speech service, not to this app                           | medium   | Keep the prop off any field that may hold a name, phone number or price; on Firefox there is no service at all | No           | By design             |
+| Firefox does not implement the Web Speech API, so the button can only refuse there                      | low      | The button stays visible and answers the click with "This browser cannot dictate. Type the answer instead."    | No           | By design             |
+| The spoken words land as one run of text, with no punctuation of the operator's own                     | low      | Read the sentence back before closing the order; the field is the same one that was typed into                 | No           | By design             |
+| The dictation language is the page's language (`lang="en"`), not a per-field choice                     | low      | A business that dictates in another language needs a language decision first                                   | No           | Deferred              |
+| The button is a 26 px target, outside the field and 4 px from it                                        | low      | The tap is on a small area; check it on a phone before enabling dictation on a long form                       | No           | Until checked         |
