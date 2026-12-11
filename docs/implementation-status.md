@@ -325,9 +325,9 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   panel outside a grid is unchanged. Below 900px nothing moves: the sheet keeps
   its 86% cap. The panel keeps its own scroll, and its head and footer stay put.
 - Dictation, 2026-12-10: `Input` and `Field` take a `dictation` prop, off by
-  default. No screen turns it on yet: which fields should offer a microphone is
-  still open, so the capability is committed and waits for that decision. When the
-  prop is on, `src/components/ui/dictation.tsx` renders a microphone to the right
+  default. Which fields should offer a microphone is still open; two turn it on
+  today, to see how it performs: the close-short reason and the reason on each line
+  of the receive form (`<Input dictation>`). When the prop is on, `src/components/ui/dictation.tsx` renders a microphone to the right
   of the control, outside its border, in a 4 px gap; the control gives up that
   width, so a box that dictation can fill is narrower than one that cannot. The
   words are written at the caret through the input's own value setter plus an
@@ -337,9 +337,9 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   JavaScript and no extra wrapper. Both shapes place the button the same way, so
   the eye does not have to learn two rules: outside the box, to its right, level
   with its first line. A multi-line box gets nothing drawn over its scrollbar or
-  its first line. Two fields were tried during the review, the close-short reason
-  (`<Input dictation>`) and the draft order's Notes box (`<Field dictation>`); both
-  props were removed again when the capability was committed.
+  its first line. Both fields that use it today are single-line reasons, so both
+  spell `<Input dictation>`; `<Field dictation>` is the same button beside a
+  multi-line box and no screen enables it yet.
   The types come from local declarations because `lib.dom` has no Web Speech API.
   While it listens the button keeps its 26 px, and the microphone becomes a stop
   mark in the same place and size, drawn in the accent colour. The mark holds for

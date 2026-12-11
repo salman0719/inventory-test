@@ -550,16 +550,16 @@ item. Those numbers are links on screen only; the printed sheet is unchanged.
 
 ## Dictation in fields — 2026-12-10
 
-`Input` and `Field` take a `dictation` prop, off by default, and no screen turns it
-on yet: which fields should offer a microphone is still an open decision. When the
-prop is on, a microphone writes what it hears at the caret; while it listens, that
+`Input` and `Field` take a `dictation` prop, off by default. Which fields should
+offer a microphone is still an open decision; two turn it on today, to see how it
+performs: the close-short reason and the reason on each line of the receive form.
+When the prop is on, a microphone writes what it hears at the caret; while it listens, that
 microphone becomes a stop mark in the same place and size, and a short sentence says
 it is listening. Both shapes put the button outside the control, to its right, with
 a gap the control gives up: a box that can dictate is narrower than one that cannot.
 The button sits level with the first line, so a multi-line box keeps its scrollbar
-and its first line clear. It was tried on the close-short reason and the draft
-order's Notes box, and both props were removed again after the review. It uses the
-browser's own Web Speech API; no audio leaves the page to this app's server.
+and its first line clear. It uses the browser's own Web Speech API; no audio leaves
+the page to this app's server.
 
 | Limitation or risk                                                                                      | Severity | Workaround                                                                                                     | Blocks demo? | Status                |
 | ------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- | ------------ | --------------------- |

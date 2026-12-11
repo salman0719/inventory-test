@@ -266,6 +266,7 @@ export function ReceiveForm({
                   id={`reason-${line.id}`}
                   size="sm"
                   name="reason"
+                  dictation
                   maxLength={500}
                   placeholder="What was wrong? (needed for damaged or rejected)"
                   aria-label={`What was wrong with ${line.productName}`}
