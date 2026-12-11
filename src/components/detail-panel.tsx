@@ -12,9 +12,11 @@ import { useModalSheet } from "./use-modal-sheet";
  *
  * From 900px it is the sticky column the design specifies: pinned under the app
  * header (`top-[58px]` is the 46px header plus a 12px gap), with its height capped
- * to the screen and its own scroll. Without the cap a panel taller than the screen
- * scrolled its own head out of the top, which is the opposite of pinned; the
- * measured case is in `docs/implementation-status.md` (2026-12-10). Below 900px it
+ * to the room the screen has left and its own scroll. Without the cap a panel taller
+ * than the screen scrolled its own head out of the top, which is the opposite of
+ * pinned; without the measured cap the page grew past the screen and showed a page
+ * scrollbar beside the panel's (`--panel-max`, set by `PanelGrid`). The measured case
+ * is in `docs/implementation-status.md` (2026-12-10). Below 900px it
  * is the chosen sheet: 86% of the screen over the dimmed list, the record's head
  * pinned, its body scrolling and its actions pinned above the home indicator. It
  * covers the tab bar, so there is one obvious way out — the scrim, Close or Escape.
@@ -100,7 +102,7 @@ export function DetailPanel({
         inert={!open}
         tabIndex={compact ? -1 : undefined}
         onKeyDown={compact ? onKeyDown : undefined}
-        className={`panel-sheet max-[899px]:fixed inset-x-0 bottom-0 z-50 flex max-h-[86vh] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface shadow-lg outline-none transition-transform duration-[220ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none min-[900px]:sticky min-[900px]:top-[58px] min-[900px]:z-auto min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:max-h-[calc(100dvh-70px)] min-[900px]:overflow-y-auto min-[900px]:rounded-none min-[900px]:border-0 min-[900px]:bg-transparent min-[900px]:shadow-none min-[900px]:translate-y-0 min-[900px]:transition-none ${
+        className={`panel-sheet max-[899px]:fixed inset-x-0 bottom-0 z-50 flex max-h-[86vh] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface shadow-lg outline-none transition-transform duration-[220ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none min-[900px]:sticky min-[900px]:top-[58px] min-[900px]:z-auto min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:max-h-[var(--panel-max,calc(100dvh-70px))] min-[900px]:rounded-none min-[900px]:border-0 min-[900px]:bg-transparent min-[900px]:shadow-none min-[900px]:translate-y-0 min-[900px]:transition-none ${
           compact && !open ? "translate-y-[105%]" : ""
         }`}
       >

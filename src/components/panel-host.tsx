@@ -6,8 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useCompact } from "./use-compact";
 
@@ -159,6 +162,70 @@ export function PanelProvider({
  */
 const SHEET_EXIT_MS = 220;
 
+/**
+ * The gap the panel leaves below itself on a wide screen. It is the bottom half of
+ * the page's own `py-5`, so a capped panel fills the screen without touching the
+ * edge, and the page has nothing left to scroll for — see `usePanelHeight`.
+ */
+const PANEL_BOTTOM_GAP = 20;
+
+/**
+ * How tall the wide-screen panel may be, in px.
+ *
+ * The column is capped to the screen (0011), but a cap of its own height still
+ * leaves the panel as tall as it is wide: at rest it fills the rest of the viewport
+ * anyway, so the page grew past the screen and showed a page scrollbar beside the
+ * panel's. This measures the room from the grid's own top edge to the bottom of the
+ * screen, so the panel ends where the screen does and the page stops scrolling for
+ * it. The list keeps the page's scrollbar when it is long enough to need one.
+ *
+ * Re-measured on resize and when the region above the grid changes height (a wrapped
+ * page summary, a filter that grows); the value does not depend on the panel's own
+ * height, so the observer settles after one pass.
+ */
+function usePanelHeight(
+  grid: RefObject<HTMLDivElement | null>,
+  open: boolean,
+): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const element = grid.current;
+    if (!open || !element) return;
+
+    const measure = () => {
+      // Below 900px the panel is the sheet, which has its own 86% cap.
+      if (!window.matchMedia("(min-width: 900px)").matches) {
+        setHeight(null);
+        return;
+      }
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      const room = Math.round(window.innerHeight - top - PANEL_BOTTOM_GAP);
+      setHeight(room > 0 ? room : null);
+    };
+
+    // Out of the effect body and into a frame, so the first paint of an opening
+    // panel is measured rather than adjusted, and the state update is not a render
+    // the effect triggers on its own behalf.
+    const frame = requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (observer && element.parentElement) {
+      observer.observe(element.parentElement);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [grid, open]);
+
+  // Only an open panel is capped; a closed one keeps the last measurement for the
+  // frame it spends sliding out below 900px.
+  return open ? height : null;
+}
+
 export function PanelGrid({
   panel,
   label,
@@ -172,6 +239,8 @@ export function PanelGrid({
   const { href } = usePanels();
   const open = isPanelOpen(href);
   const compact = useCompact();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const panelHeight = usePanelHeight(gridRef, open);
   const [wasOpen, setWasOpen] = useState(open);
   const [leaving, setLeaving] = useState(false);
 
@@ -193,6 +262,12 @@ export function PanelGrid({
 
   return (
     <div
+      ref={gridRef}
+      style={
+        panelHeight === null
+          ? undefined
+          : ({ "--panel-max": `${panelHeight}px` } as CSSProperties)
+      }
       className={`grid gap-3 ${
         open
           ? "min-[900px]:grid-cols-[minmax(0,1fr)_360px] min-[900px]:items-start"

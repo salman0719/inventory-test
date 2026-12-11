@@ -61,6 +61,21 @@ function stubCompact(matches: boolean) {
   window.matchMedia = media as unknown as typeof window.matchMedia;
 }
 
+/** A wide screen: not compact, and the panel is allowed its measured height. */
+function stubWide() {
+  const media = (query: string) => ({
+    matches: query.includes("min-width: 900px"),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  });
+  window.matchMedia = media as unknown as typeof window.matchMedia;
+}
+
 beforeEach(() => {
   (
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -213,13 +228,29 @@ describe("the detail panel", () => {
     expect(sheet().className).toContain("min-[900px]:sticky");
     expect(sheet().className).toContain("min-[900px]:top-[58px]");
     expect(sheet().className).toContain(
-      "min-[900px]:max-h-[calc(100dvh-70px)]",
+      "min-[900px]:max-h-[var(--panel-max,calc(100dvh-70px))]",
     );
     expect(sheet().className).toContain("min-[900px]:transition-none");
     // No sheet on the wide layout, so there is nothing to slide out.
     expect(sheet().className).not.toContain("translate-y-[105%]");
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("caps the column to the room left on the screen above 900px", async () => {
+    stubWide();
+    await render("/inventory?product=p1");
+
+    // The cap is the screen minus the grid's own top edge and the gap below it, so
+    // the page has nothing to scroll for and only the panel's body scrolls.
+    // The measurement runs in a frame, so the first paint is not adjusted.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    const grid = sheet().parentElement as HTMLElement;
+    expect(grid.style.getPropertyValue("--panel-max")).toBe(
+      `${window.innerHeight - 20}px`,
+    );
   });
 
   it("takes the column out of the grid in the same frame above 900px", async () => {

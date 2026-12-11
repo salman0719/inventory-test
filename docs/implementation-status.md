@@ -314,6 +314,16 @@ check` 0, `npm run test` 339 passed in 42 files, `npm run build` exit 0
   auth panel, where the old boxes were already 40 px. Because the repo has no
   class-merge utility, the base is `w-full` and a narrower field caps itself with
   `max-w-*`.
+- Panel height, 2026-12-10: the wide-screen detail panel is capped to the room the
+  screen has left, not to a fixed `calc(100dvh - 70px)`. The fixed cap still left
+  the panel as tall as the rest of the viewport, so the page grew past the screen
+  and showed a page scrollbar beside the panel's own — two bars, 30 px apart, on
+  every list screen. `PanelGrid` now measures from its own top edge to the bottom
+  of the screen (less the page's 20 px bottom padding), re-measures on resize and
+  when the region above the grid changes height, and publishes the number as
+  `--panel-max`; `DetailPanel` reads it with the old calc as the fallback, so a
+  panel outside a grid is unchanged. Below 900px nothing moves: the sheet keeps
+  its 86% cap. The panel keeps its own scroll, and its head and footer stay put.
 - Dictation, 2026-12-10: `Input` and `Field` take a `dictation` prop, off by
   default. No screen turns it on yet: which fields should offer a microphone is
   still open, so the capability is committed and waits for that decision. When the
