@@ -73,6 +73,13 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+
+  /* Tailwind's reset leaves a button on the arrow cursor; a button that can be
+     pressed says so, and a disabled one keeps the arrow. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 /*
@@ -276,6 +283,26 @@ tbody[data-skeleton] {
 .photo-remove {
   min-height: 0;
   border-radius: 9999px;
+}
+
+/*
+ * The dictation microphone sits beside a field, so neither the 44 px tap floor nor
+ * the 30 px desktop floor is its shape: the glyph is a 26 px hit area, and the
+ * corner is round so the small target reads as a button next to the rounded field.
+ * Same reasoning as `.photo-remove` above, declared after the two shape blocks so it
+ * wins.
+ */
+.dictation-button {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 9999px;
+  /* The colour is the answer to the click, so it is eased rather than cut. */
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 /*

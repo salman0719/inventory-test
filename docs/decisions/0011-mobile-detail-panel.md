@@ -20,6 +20,11 @@ taller than the screen scrolled its own head off the top and a short one pinned
 under the 46px app header. It now pins below the header and scrolls inside itself
 (`docs/implementation-status.md`, 2026-12-10).
 
+Amended again 2026-12-10: the cap is the room the screen has left, measured by
+`PanelGrid` into `--panel-max` (`100dvh - 70px` remains the fallback), because a
+fixed cap let the panel grow the page and put a page scrollbar beside the panel's
+own. The column keeps its own scroll; the page no longer scrolls for it.
+
 Measured on the dev server at 390×844 with a stock row open: the sheet is 540px
 tall (304–844) because its content is shorter than the cap, `max-height` reads
 725.84px at 844 and 447.2px at a 520px viewport. At 1280×900 the same panel is

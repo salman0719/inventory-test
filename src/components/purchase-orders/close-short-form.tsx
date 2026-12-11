@@ -43,6 +43,7 @@ export function CloseShortForm({ orderId }: { orderId: string }) {
       </p>
       <Input
         name="reason"
+        dictation
         maxLength={500}
         required
         value={reason}
